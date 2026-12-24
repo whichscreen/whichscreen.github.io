@@ -26,7 +26,7 @@ function cleanSet(o){
   o=o&&typeof o==='object'?o:{};const list=(x,ok,n)=>(Array.isArray(x)?x:[]).filter(i=>i&&ok(i)).slice(0,n);
   const places=list(o.places,p=>text(p.id,40)&&p.id!=='auto'&&text(p.n,40)&&text(p.p,12)&&Array.isArray(p.g)&&p.g.length===2&&p.g.every(Number.isFinite),20).map(({id,n,p,g})=>({id,n,p,g}));
   return{mode:places.some(p=>p.id===o.mode)?o.mode:'auto',dist:[0,1,3,5,10].includes(o.dist)?o.dist:0,sort:['near','time','price','name'].includes(o.sort)?o.sort:'near',
-    cost:o.cost>=5&&o.cost<=30?+o.cost:30,font:text(o.font,20)?o.font:'avenir',approx:o.approx==='sign'?'sign':'ish',size:o.size===true,nolan:o.nolan===true,
+    cost:o.cost>=5&&o.cost<=30?+o.cost:30,font:text(o.font,20)?o.font:'avenir',approx:o.approx==='sign'?'sign':'ish',size:o.size===true,nolan:o.nolan===true,skin:/^[a-z]{3,12}$/.test(o.skin)?o.skin:'default',
     accts:Array.isArray(o.accts)?list(o.accts,k=>text(k,30),6):null,motion:typeof o.motion==='boolean'?o.motion:null,places,
     favs:list(o.favs,f=>text(f.v,120)&&text(f.n,200),100).map(({v,n})=>({v,n})),
     mem:Object.fromEntries(MEMBERSHIPS.filter(m=>o.mem&&typeof o.mem==='object'&&Object.hasOwn(o.mem,m.id)&&text(o.mem[m.id],30)&&Object.hasOwn(m.tiers,o.mem[m.id])).map(m=>[m.id,o.mem[m.id]])),stubs:cleanStubs(o.stubs)}}
@@ -59,7 +59,7 @@ function adopt(o){ // put synced settings into use
   const was=set.mode;Object.assign(set,o);const p=set.places.find(p=>p.id===set.mode);
   if(p)set.place={g:p.g,n:p.n};else if(was!=='auto'){set.place=null;located=false}
   if(!set.size)pickSize='';
-  adopting=true;keep();drawFonts();drawApprox();dress();if($('settings').open){drawSettings();switches();counts()}render();if(typeof drawStubs==='function'&&!stubForm)drawStubs();adopting=false}
+  adopting=true;keep();drawFonts();drawApprox();drawSkin();dress();if($('settings').open){drawSettings();switches();counts()}render();if(typeof drawStubs==='function'&&!stubForm)drawStubs();adopting=false}
 function runSync(){
   if(syncBusy){syncAgain=true;return syncBusy}
   clearTimeout(syncTimer);syncTimer=0;
