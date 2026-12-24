@@ -899,7 +899,7 @@ function render(){
 }
 let timer;$('q').oninput=()=>{clearTimeout(timer);timer=setTimeout(()=>{if(film)go({film:'',day:''});else render();scrollTo(0,0)},140)};
 $('q').onkeydown=e=>{if(e.key==='Enter')e.target.blur()};
-$('home').onclick=()=>{$('q').value='';go({film:'',day:''});scrollTo(0,0)};
+$('home').onclick=()=>{$('q').value='';if(set.nolan){set.nolan=false;keep()}go({film:'',day:''});render();scrollTo(0,0)};
 if(typeof PRICE_LOG!=='undefined'&&PRICE_LOG.checked)$('pdate').textContent=', last checked '+new Intl.DateTimeFormat('en-GB',{timeZone:'UTC',day:'numeric',month:'long'}).format(noon(PRICE_LOG.checked));
 pullSpare();dressSite();read();render();load();pullSite();
 if(syncing())addEventListener('load',()=>setTimeout(runSync,600)); // the listings come first
