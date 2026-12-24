@@ -32,3 +32,14 @@ seen_on,cinema,rate,price
 2026-12-24,institut-francais.org.uk,peak,14
 2026-12-24,institut-francais.org.uk,fee,1
 2026-12-24,davidleancinema.org.uk,all,10.5
+2026-12-24,princecharlescinema.com,mPeak,11.5
+2026-12-24,princecharlescinema.com,mMatinee,8
+2026-12-24,riocinema.org.uk,mMon,5
+2026-12-24,riocinema.org.uk,mTueThu,10
+2026-12-24,riocinema.org.uk,mFriSun,12.5
+2026-12-24,castlesidcup.com,mMon,6
+2026-12-24,castlesidcup.com,mMatinee,6
+2026-12-24,castlesidcup.com,mPeak,9.95
+2026-12-24,institut-francais.org.uk,mMon,10
+2026-12-24,institut-francais.org.uk,mMatinee,8.5
+2026-12-24,institut-francais.org.uk,mPeak,11.5

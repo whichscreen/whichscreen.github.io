@@ -182,7 +182,15 @@ footer p{margin:0 0 4px}
 #toast.on{opacity:1;visibility:visible;transform:translate(-50%,0)}
 .move #toast{transition:opacity .22s,transform .22s,visibility .22s}
 .move .star svg{transition:transform .3s cubic-bezier(.3,1.7,.5,1)}.move .star:active svg{transform:scale(.7)}
-/* Settings for Nerds */
+/* Menus inside settings */
+.menu{margin:0 0 16px}.menu .more{margin:0;border-radius:0;border-bottom-width:0}.menu .more:first-child{border-radius:6px 6px 0 0}.menu .more:last-child{border-radius:0 0 6px 6px;border-bottom-width:1px}
+.more span{color:var(--soft)}.more span::after{content:"›";margin-left:10px;color:var(--ink)}
+.hint.top0{margin:0 0 12px}.pane{padding-bottom:16px}#p-main{padding-bottom:0}
+.memrow{border-top:1px solid var(--line);padding:7px 0}.memrow label{display:grid;grid-template-columns:1fr minmax(0,1.1fr);gap:10px;align-items:center}.memrow .hint{margin:4px 0 2px}
+.steps{list-style:decimal;padding-left:20px;margin:0 0 14px}.steps li{margin-bottom:8px}
+.file{display:inline-block;position:relative;cursor:pointer}.file input{position:absolute;inset:0;opacity:0;cursor:pointer}.file:focus-within{outline:3px solid var(--focus);outline-offset:2px}
+.stub small.deal{color:#ffd574}.stub small.price s{color:var(--soft);font-weight:400;margin-right:5px}
+.film .links{display:block;font:400 .88rem/1.4 system-ui,sans-serif;letter-spacing:0;color:var(--soft);margin-top:3px}
 .more{display:flex;justify-content:space-between;align-items:center;width:100%;min-height:44px;margin:0 0 16px;padding:4px 14px;border:1px solid var(--line);border-radius:6px;background:var(--page)}
 .more:hover{border-color:#fff}
 .sub{display:flex;align-items:center;gap:4px;margin-bottom:14px}.sub h2{margin:0}
@@ -244,9 +252,9 @@ footer p{margin:0 0 4px}
     <p>Screening data from <a href="https://clusterflick.com">Clusterflick</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>), with listings grouped by film and non-film events left out. Posters shown through <a href="https://en.wikipedia.org">Wikipedia</a> and belong to their owners. Postcodes are looked up with <a href="https://postcodes.io">postcodes.io</a>. <span id="fresh"></span></p>
   </footer>
 </main>
-<dialog id="settings" aria-labelledby="sh"><form method="dialog" id="sform">
-  <div class="pane" id="smain">
-  <h2 id="sh">Settings</h2>
+<dialog id="settings" aria-labelledby="h-main"><form method="dialog" id="sform">
+  <div class="pane" id="p-main">
+  <h2 id="h-main">Settings</h2>
   <fieldset><legend>Measure distance from</legend>
     <div id="places"></div>
     <button type="button" class="link" id="addplace" aria-expanded="false" aria-controls="newplace">Add a place</button>
@@ -261,20 +269,39 @@ footer p{margin:0 0 4px}
     <label><span class="lab">Show cinemas</span><select id="sdist"><option value="0">At any distance</option><option value="1">Within 1 mile</option><option value="3">Within 3 miles</option><option value="5">Within 5 miles</option><option value="10">Within 10 miles</option></select></label>
     <label><span class="lab">Order by</span><select id="ssort"><option value="near">Nearest</option><option value="time">Earliest</option><option value="price">Cheapest</option><option value="name">A to Z</option></select></label>
   </div>
-  <fieldset><legend>Favourite cinemas</legend>
-    <ul id="favs"></ul>
-    <input type="text" id="fq" autocomplete="off" placeholder="Add a cinema" aria-label="Find a cinema to add to favourites">
-    <ul id="fhits"></ul>
-    <p class="hint">Favourites come first in the results. You can also tap the star beside a cinema.</p>
-  </fieldset>
   <fieldset><legend>Cinema accounts</legend>
     <div id="accounts"></div>
     <p class="hint">Sign in on the cinema's own site. If it keeps you signed in, tickets you open from here use your account.</p>
   </fieldset>
-  <button type="button" class="more" id="tonerd">Settings for Nerds<span aria-hidden="true">›</span></button>
+  <div class="menu">
+  <button type="button" class="more" data-pane="favs">Favourite cinemas<span id="nfavs"></span></button>
+  <button type="button" class="more" data-pane="mem">Memberships<span id="nmem"></span></button>
+  <button type="button" class="more" data-pane="lb">Letterboxd<span id="nlb"></span></button>
+  <button type="button" class="more" data-pane="nerd">Settings for Nerds<span></span></button>
   </div>
-  <div class="pane" id="snerd" hidden>
-  <div class="sub"><button type="button" class="back" id="unnerd" aria-label="Back to settings">‹</button><h2 id="nh">Settings for Nerds</h2></div>
+  </div>
+  <div class="pane" id="p-favs" hidden>
+  <div class="sub"><button type="button" class="back" data-back aria-label="Back to settings">‹</button><h2 id="h-favs">Favourite cinemas</h2></div>
+  <p class="hint top0">Favourites come first in the results, and the wand compares them. You can also tap the star beside a cinema.</p>
+  <ul id="favs"></ul>
+  <input type="text" id="fq" autocomplete="off" placeholder="Add a cinema" aria-label="Find a cinema to add to favourites">
+  <ul id="fhits"></ul>
+  </div>
+  <div class="pane" id="p-mem" hidden>
+  <div class="sub"><button type="button" class="back" data-back aria-label="Back to settings">‹</button><h2 id="h-mem">Memberships</h2></div>
+  <p class="hint top0">Prices then show what one member pays. Checked 24 December 2026.</p>
+  <div id="mems"></div>
+  </div>
+  <div class="pane" id="p-lb" hidden>
+  <div class="sub"><button type="button" class="back" data-back aria-label="Back to settings">‹</button><h2 id="h-lb">Letterboxd</h2></div>
+  <p class="hint top0">See which films on your watchlist are showing in London.</p>
+  <ol class="steps"><li>On the Letterboxd website, go to <a href="https://letterboxd.com/settings/data/" target="_blank" rel="noopener noreferrer">Settings, then Data</a>, and export your data.</li><li>Choose the downloaded file here. It can be the zip, or the watchlist.csv inside it.</li></ol>
+  <label class="main file">Choose file<input type="file" id="lbfile" accept=".zip,.csv,application/zip,text/csv"></label>
+  <p class="hint" id="lbnote" role="status"></p>
+  <button type="button" class="link" id="lbclear" hidden>Remove my watchlist</button>
+  </div>
+  <div class="pane" id="p-nerd" hidden>
+  <div class="sub"><button type="button" class="back" data-back aria-label="Back to settings">‹</button><h2 id="h-nerd">Settings for Nerds</h2></div>
   <fieldset><label class="switch">Animations<input type="checkbox" role="switch" id="smove"></label></fieldset>
   <fieldset><legend>Heading font</legend>
     <div id="fonts"></div>
@@ -285,6 +312,7 @@ footer p{margin:0 0 4px}
 <div id="toast" role="status"></div>
 <script src="price-log.js"></script>
 <script src="prices.js?2"></script>
+<script src="members.js?1"></script>
 <script>
 'use strict';
 const BASE='https://clusterflick.com/datasets/';
@@ -444,9 +472,10 @@ function poster(f,now){const n=el('span',{className:'poster'},el('em',{textConte
 /* ---------- State: day and film live in the address so a search can be sent to someone ---------- */
 const MAXCOST=30,OPEN=25; // At 25 or more, cinemas with no known price stay in the main list, so none in the West End are hidden.
 let day='',film='',pickTime='';
-let set={mode:'auto',place:null,dist:0,sort:'near',cost:MAXCOST,font:'avenir',motion:null,places:[],favs:[],v:2};
+let set={mode:'auto',place:null,dist:0,sort:'near',cost:MAXCOST,font:'avenir',motion:null,places:[],favs:[],mem:{},v:2};
 try{const old=JSON.parse(localStorage.getItem('settings')||'{}');if(old.v!==2)delete old.cost;set={...set,...old,v:2};
   for(const k of['places','favs'])if(!Array.isArray(set[k]))set[k]=[];
+  if(!set.mem||typeof set.mem!=='object')set.mem={};
   if(set.mode==='postcode'){const p=set.place;if(p&&p.n){set.places=[{id:'p1',n:p.n,p:p.n,g:p.g}];set.mode='p1'}else set.mode='auto'} // from before places had names
   else if(set.mode!=='auto'&&!set.places.some(p=>p.id===set.mode)){set.mode='auto';set.place=null}
 localStorage.removeItem('place')}catch{}
@@ -514,8 +543,8 @@ function card({f,n,first},rank){const b=el('button',{className:'card',onclick:()
   if(rank){const i=el('i',{textContent:rank});i.setAttribute('aria-hidden','true');b.append(i)}
   b.append(poster(f),el('strong',{textContent:f.title+(yearOf(f)&&yearOf(f)<new Date().getFullYear()-1?` (${yearOf(f)})`:'')}),
     el('span',{className:'note',textContent:n?plural(n,'cinema'):'From '+shortDay(first)}));return el('li',{},b)}
-function row(title,list,ranked){
-  if(list.length<3)return[];
+function row(title,list,ranked,least=3){
+  if(list.length<least)return[];
   if(!ranked){const bare=x=>!x.f.id||(art[x.f.id]&&!art[x.f.id][0]);list=[...list.filter(x=>!bare(x)),...list.filter(bare)]} // films with posters first
   const strip=el(ranked?'ol':'ul',{className:'strip'+(ranked?' ranked':'')},...list.map((x,i)=>card(x,ranked&&i+1)));
   const arrow=(c,t,l,d)=>{const b=el('button',{className:'arrow '+c,textContent:t,onclick:()=>strip.scrollBy({left:d*strip.clientWidth*.85,behavior:moving()?'smooth':'auto'})});b.setAttribute('aria-label',l+title);return b};
@@ -544,7 +573,9 @@ function drawHome(){
   $('hero').replaceChildren(hero(lead.f,lead.n?`On at ${plural(lead.n,'London cinema')} ${when}`:'From '+longDay(lead.first),el('button',{className:'main',textContent:'See times',onclick:()=>open(lead.f,document.querySelector('.hero .poster'))})));
   const soon=day?[]:all.filter(x=>!x.n&&!old(x)&&!stage(x)&&x.first<=addDays(today(),120)).sort((a,b)=>b.all-a.all).slice(0,24);
   const at=new Map([...document.querySelectorAll('.row')].map(r=>[r.firstChild.textContent,r.querySelector('.strip')?.scrollLeft]));
+  const mineToo=all.filter(x=>wanted4(x.f)).sort((a,b)=>b.n-a.n||a.first.localeCompare(b.first));
   $('out').replaceChildren(
+    ...row('On your watchlist',mineToo.slice(0,60),false,1),
     ...row(day?'Top 10 '+when:'Top 10 in London this week',top,true),
     ...row('More new films',rest.filter(x=>!old(x)&&!stage(x)&&(!yearOf(x.f)||yearOf(x.f)>=yr-1)).slice(0,30)),
     ...row('For the family',now.filter(x=>x.f.kids>x.f.n/3&&!stage(x)).slice(0,24)),
@@ -629,26 +660,76 @@ function starred(v,n,sec){ // the cinema jumps to its new place in the list, and
   const now=next&&document.querySelector(`.venue[data-v="${CSS.escape(next)}"]`);
   if(now){scrollBy({top:now.getBoundingClientRect().top-at,behavior:'instant'});now.querySelector('.star').focus({preventScroll:true})}
   toast(isFav(v)?n+' now comes first':n+' is no longer a favourite')}
-function drawSettings(){drawPlaces();drawFavs();$('sdist').value=set.dist;$('ssort').value=set.sort}
+/* Memberships */
+const mine=()=>MEMBERSHIPS.map(m=>({m,t:m.tiers[set.mem[m.id]]})).filter(x=>x.t);
+function deal(s){ // what the person's membership does to this showing
+  const x=mine().find(x=>x.m.on.test(s.v));if(!x)return null;
+  const d=dayOf(s.t),std=!s.special&&!s.tags.some(t=>PREMIUM.test(t)),got=x.t.deal({v:s.v,name:V[s.v]?.n||'',w:new Date(d+'T12:00:00Z').getUTCDay(),h:+fTime.format(s.t).slice(0,2),hol:BANK_HOLIDAYS.has(d),std,event:s.special,tags:s.tags,base:usual(s),r:PRICE_LOG?.rates[s.v]||{}});
+  return got?{...got,c:Number.isFinite(got.c)?Math.round(got.c*100)/100:null}:null}
+function drawMems(){$('mems').replaceChildren(...MEMBERSHIPS.map(m=>{const t=m.tiers[set.mem[m.id]];
+  return el('div',{className:'memrow'},el('label',{},m.n,el('select',{id:'m-'+m.id,onchange:e=>{if(e.target.value)set.mem[m.id]=e.target.value;else delete set.mem[m.id];keep();drawMems();$('m-'+m.id).focus();render()}},
+    el('option',{value:'',textContent:'None'}),...Object.entries(m.tiers).map(([k,x])=>el('option',{value:k,textContent:x.n,selected:set.mem[m.id]===k})))),...(t?[el('p',{className:'hint',textContent:t.say})]:[]))}))}
+
+/* Letterboxd: the person's own export, read here and kept in this browser */
+let watch={films:[],at:0};try{const w=JSON.parse(localStorage.getItem('watch')||'null');if(w&&Array.isArray(w.films))watch=w}catch{}
+let watchFor=null;
+function wanted4(f){ // the watchlist entry for a film: same title, and the same year give or take one when both are known
+  if(!watchFor){watchFor=new Map();for(const w of watch.films){const k=norm(w[0]);watchFor.has(k)?watchFor.get(k).push(w):watchFor.set(k,[w])}}
+  if(!watchFor.size)return null;const y=yearOf(f);
+  for(const t of new Set([f.title,...f.votes.keys()])){const hit=(watchFor.get(norm(t))||[]).find(w=>!y||!w[1]||Math.abs(w[1]-y)<=1);if(hit)return hit}
+  return null}
+function csv(text){const rows=[];let row=[],c='',q=false;text=text.replace(/^\uFEFF/,'');
+  for(let i=0;i<text.length;i++){const x=text[i];
+    if(q){if(x==='"'){if(text[i+1]==='"'){c+='"';i++}else q=false}else c+=x}
+    else if(x==='"')q=true;else if(x===','){row.push(c);c=''}else if(x==='\n'||x==='\r'){if(x==='\r'&&text[i+1]==='\n')i++;row.push(c);rows.push(row);row=[];c=''}else c+=x}
+  if(c||row.length){row.push(c);rows.push(row)}return rows}
+async function unzip(buf,want){ // one named file out of a zip
+  const d=new DataView(buf),u=new Uint8Array(buf);let e=buf.byteLength-22;while(e>=0&&d.getUint32(e,true)!==0x06054b50)e--;if(e<0)return null;
+  for(let p=d.getUint32(e+16,true),n=d.getUint16(e+10,true);n--;){
+    if(d.getUint32(p,true)!==0x02014b50)return null;
+    const how=d.getUint16(p+10,true),size=d.getUint32(p+20,true),nl=d.getUint16(p+28,true),at=d.getUint32(p+42,true),name=new TextDecoder().decode(u.subarray(p+46,p+46+nl));
+    if(want.test(name)){const s=at+30+d.getUint16(at+26,true)+d.getUint16(at+28,true),body=u.slice(s,s+size);
+      return how===0?new TextDecoder().decode(body):await new Response(new Blob([body]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text()}
+    p+=46+nl+d.getUint16(p+30,true)+d.getUint16(p+32,true)}
+  return null}
+async function takeWatchlist(file){
+  if(file.size>5e7)return'That file is too big to be a Letterboxd export.';
+  const buf=await file.arrayBuffer(),zip=new Uint8Array(buf,0,2).join()==='80,75',text=zip?await unzip(buf,/^(?!deleted\/|orphaned\/)([^/]+\/)?watchlist\.csv$/):new TextDecoder().decode(buf);
+  if(text==null)return'There is no watchlist in that zip. Export your data from Letterboxd and choose that file.';
+  const rows=csv(text),h=rows.findIndex(r=>r.includes('Name')&&r.includes('Year'));if(h<0||rows[h].includes('Rating')||rows[h].includes('Watched Date'))return'That does not look like a watchlist. Choose the zip, or the watchlist.csv inside it.';
+  const n=rows[h].indexOf('Name'),y=rows[h].indexOf('Year'),l=rows[h].indexOf('Letterboxd URI');
+  const list=rows.slice(h+1).filter(r=>r[n]).slice(0,10000).map(r=>[r[n],+r[y]||0,/^https:\/\/(boxd\.it|letterboxd\.com)\//.test(r[l]||'')?r[l]:'']);
+  if(!list.length)return'That watchlist is empty.';
+  watch={films:list,at:Date.now()};watchFor=null;try{localStorage.setItem('watch',JSON.stringify(watch))}catch{return'The watchlist was read, but this browser would not save it.'}
+  return''}
+function drawWatch(msg){const n=watch.films.length,on=n?[...films.values()].filter(f=>daysFor(f).size&&wanted4(f)).length:0;
+  $('lbclear').hidden=!n;$('lbnote').textContent=msg||(n?`${plural(n,'film')} on your watchlist, ${on||'none'} showing in London. Added ${say(dayOf(watch.at),{day:'numeric',month:'long'})}. Export again to update it.`:'Your watchlist stays in this browser.');counts()}
+$('lbfile').onchange=async e=>{const f=e.target.files[0];if(!f)return;let m;try{m=await takeWatchlist(f)}catch(x){console.warn(x);m='That file could not be read. Try the watchlist.csv from inside the zip.'}e.target.value='';drawWatch(m);render()};
+$('lbclear').onclick=()=>{watch={films:[],at:0};watchFor=null;try{localStorage.removeItem('watch')}catch{}drawWatch();render()};
+function drawSettings(){drawPlaces();drawFavs();drawMems();drawWatch();$('sdist').value=set.dist;$('ssort').value=set.sort}
 const FONTS={avenir:'Avenir Next',figtree:'Figtree',urbanist:'Urbanist',jakarta:'Plus Jakarta Sans',redhat:'Red Hat Display',bricolage:'Bricolage Grotesque'},STOCK='"Avenir Next",Avenir,"Segoe UI",system-ui,sans-serif';
 const face=k=>k==='avenir'?STOCK:`"WS ${FONTS[k]}",${STOCK}`;
 function drawFonts(){if(!Object.hasOwn(FONTS,set.font))set.font='avenir';document.documentElement.style.setProperty('--display',face(set.font));for(const b of $('fonts').children)b.setAttribute('aria-pressed',b.dataset.f===set.font)}
 $('fonts').append(...Object.entries(FONTS).map(([k,n])=>{const b=el('button',{type:'button',className:'chip',textContent:n,onclick:()=>{set.font=k;keep();drawFonts()}});b.dataset.f=k;b.style.fontFamily=face(k);return b}));
 drawFonts();
-function pane(nerd,turn){$('smain').hidden=nerd;$('snerd').hidden=!nerd;$('settings').setAttribute('aria-labelledby',nerd?'nh':'sh');$('settings').scrollTop=0;
-  for(const p of[$('smain'),$('snerd')]){p.classList.toggle('turn',!!turn);p.style.setProperty('--from',nerd?'26px':'-26px')}
-  if(turn)$(nerd?'unnerd':'tonerd').focus({preventScroll:true})}
-$('tonerd').onclick=()=>pane(true,true);$('unnerd').onclick=()=>pane(false,true);
+let shownPane='main';
+function pane(id,turn){const from=shownPane;shownPane=id;$('settings').setAttribute('aria-labelledby','h-'+id);$('settings').scrollTop=0;
+  for(const p of document.querySelectorAll('.pane')){p.hidden=p.id!=='p-'+id;p.classList.toggle('turn',!!turn);p.style.setProperty('--from',id==='main'?'-26px':'26px')}
+  counts();if(turn)(id==='main'?document.querySelector(`[data-pane="${from}"]`):$('p-'+id).querySelector('[data-back]')).focus({preventScroll:true})}
+function counts(){$('nfavs').textContent=set.favs.length||'';$('nmem').textContent=Object.keys(set.mem).length||'';$('nlb').textContent=watch.films.length?plural(watch.films.length,'film'):''}
+for(const b of document.querySelectorAll('[data-pane]'))b.onclick=()=>pane(b.dataset.pane,true);
+for(const b of document.querySelectorAll('[data-back]'))b.onclick=()=>pane('main',true);
 $('smove').onchange=e=>{set.motion=e.target.checked;keep();dress()};
-const openSettings=()=>{where=where==='Finding you'||set.mode==='auto'&&!set.place?where:'';$('fq').value=$('pn').value=$('pc').value='';showAdd(false);drawSettings();$('smove').checked=moving();pane(false);$('settings').showModal()};
+const openSettings=to=>{where=where==='Finding you'||set.mode==='auto'&&!set.place?where:'';$('fq').value=$('pn').value=$('pc').value='';showAdd(false);drawSettings();$('smove').checked=moving();pane(typeof to==='string'?to:'main');$('settings').showModal()};
 $('cog').onclick=openSettings;
 $('sdist').onchange=e=>{set.dist=+e.target.value;keep();render()};
 $('ssort').onchange=e=>{set.sort=e.target.value;keep();render()};
-$('sform').onsubmit=async e=>{e.preventDefault();if(await addPlace())$('settings').close();else pane(false)};
+$('sform').onsubmit=async e=>{e.preventDefault();if(await addPlace())$('settings').close();else pane('main')};
 $('settings').onclick=e=>{if(e.target===$('settings'))$('settings').close()};
 const PREMIUM=/IMAX|4DX|ScreenX|Dolby|Q&A|Premiere|Live score|conversation|Panel|Multi-film|3D/;
-const price=s=>priceOf(s,dayOf(s.t),fTime.format(s.t),!s.special&&!s.tags.some(t=>PREMIUM.test(t)));
-const money=(s,c)=>((PRICES[s.v]||{from:true}).from?'from £':'£')+(Number.isInteger(c)?c:c.toFixed(2));
+const usual=s=>priceOf(s,dayOf(s.t),fTime.format(s.t),!s.special&&!s.tags.some(t=>PREMIUM.test(t)));
+const price=s=>{const d=deal(s);return d&&d.c!=null?d.c:d&&d.t==='Extra to pay'?null:usual(s)};
+const money=(s,c)=>{const d=deal(s),mem=d&&d.c===c;return mem&&c===0?'Included':((mem?d.from:(PRICES[s.v]||{from:true}).from)?'from £':'£')+(Number.isInteger(c)?c:c.toFixed(2))};
 const miles=(a,b)=>{const r=Math.PI/180,x=Math.sin((b[0]-a[0])*r/2)**2+Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.sin((b[1]-a[1])*r/2)**2;return 7918*Math.asin(Math.sqrt(x))};
 
 /* ---------- One film: showings ---------- */
@@ -660,7 +741,9 @@ const ACCOUNTS=[['Cineworld','https://web.cineworld.co.uk/sign-in'],['Curzon','h
 $('accounts').append(...ACCOUNTS.map(([n,u])=>{const a=el('a',{className:'acct',textContent:n,...away(u)});a.setAttribute('aria-label',n+' account (opens in a new tab)');return a}));
 function stub({s,c},name){
   const a=el('a',{className:'stub'+(s.sold?' sold':''),...away(s.u)},el('b',{textContent:fTime.format(s.t)}));
-  if(s.sold)a.append(el('small',{textContent:'Sold out'}));else if(c!=null)a.append(el('small',{className:'price',textContent:money(s,c)}));
+  if(s.sold)a.append(el('small',{textContent:'Sold out'}));else{const d=deal(s),was=d&&d.c!=null&&usual(s);
+    if(c!=null)a.append(el('small',{className:'price'},...(was&&was>c?[el('s',{textContent:'£'+(Number.isInteger(was)?was:was.toFixed(2))})]:[]),money(s,c)));
+    if(d&&d.t&&d.t!=='Included'){a.append(el('small',{className:'deal',textContent:d.t}));name+=', '+d.t}}
   if(s.tags.length)a.append(el('small',{textContent:s.tags.join(', ')}));
   a.setAttribute('aria-label',`${fTime.format(s.t)}${s.sold?', sold out':', book'} at ${name}${c!=null&&!s.sold?', '+money(s,c):''}${s.tags.length?', '+s.tags.join(', '):''} (opens in a new tab)`);return a;
 }
@@ -675,7 +758,7 @@ function compare(list,f){
   const missing=set.favs.filter(x=>!list.some(c=>c.v0===x.v)).map(x=>V[x.v]?.n||x.n),on=longDay(day),out=[];
   if(!list.length){
     $('out').replaceChildren(el('div',{className:'empty'},el('p',{textContent:set.favs.length?`None of your favourite cinemas ${dayOf(Date.now())===day?'have any more showings of this today':'are showing this on '+on}. Try another day.`:'Tap the star beside the cinemas you like, then the wand compares their times and prices here.'}),
-      el('button',{className:'plain',textContent:set.favs.length?'Edit favourites':'Choose favourites',onclick:openSettings})));return}
+      el('button',{className:'plain',textContent:set.favs.length?'Edit favourites':'Choose favourites',onclick:()=>openSettings('favs')})));return}
   const hour=s=>{const h=+fTime.format(s.t).slice(0,2);return h<5?h+24:h},every=list.flatMap(c=>c.s).filter(x=>!x.s.sold&&x.c!=null),
     low=every.length?Math.min(...every.map(x=>x.c)):null,mark=low!=null&&(list.length>1||every.some(x=>x.c>low)),hours=[...new Set(list.flatMap(c=>c.s.map(x=>hour(x.s))))].sort((a,b)=>a-b);
   const head=c=>{const p=c.s.filter(x=>x.c!=null&&!x.s.sold).sort((a,b)=>a.c-b.c)[0],th=el('th',{scope:'col'},c.v.n,el('small',{textContent:(c.d!=null?c.d.toFixed(1)+' miles':'')}),el('small',{textContent:p?money(p.s,p.c).replace(/^£/,'from £'):'price not known'}));return th};
@@ -685,10 +768,10 @@ function compare(list,f){
     el('tbody',{},...hours.map(h=>el('tr',{},el('th',{scope:'row',textContent:String(h%24).padStart(2,'0')+':00'}),...list.map(c=>el('td',{},...c.s.filter(x=>hour(x.s)===h).map(cell)))))));
   const box=el('div',{className:'cmpbox'},t);
   if(mark){const at=[...new Set(list.filter(c=>c.s.some(x=>x.c===low&&!x.s.sold)).map(c=>c.v.n))],p=every.find(x=>x.c===low);
-    out.push(el('p',{className:'cmpnote'},'Lowest known price: ',el('b',{textContent:money(p.s,low).replace('from ','')}),' at '+at.join(', ')))}
+    out.push(el('p',{className:'cmpnote'},'Lowest known price: ',el('b',{textContent:money(p.s,low).replace('from ','')}),(low===0?' with your membership at ':' at ')+at.join(', ')))}
   if(missing.length)out.push(el('p',{className:'cmpnote',textContent:'Not showing it: '+missing.join(', ')}));
   const old=document.querySelector('.cmpbox.wide'),x=old?old.scrollLeft:0;
-  $('out').replaceChildren(el('div',{className:'head'},el('h2',{textContent:'Your favourites, all day'}),el('button',{className:'link',textContent:'Edit favourites',onclick:openSettings})),...out,box);
+  $('out').replaceChildren(el('div',{className:'head'},el('h2',{textContent:'Your favourites, all day'}),el('button',{className:'link',textContent:'Edit favourites',onclick:()=>openSettings('favs')})),...out,box);
   const wide=()=>box.classList.toggle('wide',50+list.length*96>box.clientWidth);wide();box.scrollLeft=x;box.fit=wide;
 }
 addEventListener('resize',()=>document.querySelector('.cmpbox')?.fit?.());
@@ -732,9 +815,10 @@ function render(){
   if(!film){drawHome();return stagger()}
   $('hero').replaceChildren();
   if(!f)return $('out').replaceChildren(...(loading?[]:[el('div',{className:'empty'},el('p',{textContent:'This film has no upcoming London showings.'}),el('button',{className:'plain',textContent:'See all films',onclick:()=>go({film:''})}))]));
-  const sig=f.key+f.title;
+  const sig=f.key+f.title+yearOf(f)+!!wanted4(f);
   if(shown!==sig){shown=sig;const b=el('button',{className:'back',textContent:'‹',onclick:()=>{const id=f.id;glide(()=>{$('q').value='';go({film:'',day:''});scrollTo(0,0)},document.querySelector('.film .poster'),()=>id&&[...document.querySelectorAll(`.poster[data-art="${id}"]`)].find(n=>{const q=n.getBoundingClientRect();return q.top<innerHeight&&q.left<innerWidth}))}});b.setAttribute('aria-label','All films');
-    const t=el('h1',{textContent:f.title+' ',id:'ftitle',tabIndex:-1});if(yearOf(f))t.append(el('small',{textContent:yearOf(f)}));$('film').replaceChildren(el('div',{className:'film'},b,poster(f,true),t))}
+    const t=el('h1',{textContent:f.title+' ',id:'ftitle',tabIndex:-1});if(yearOf(f))t.append(el('small',{textContent:yearOf(f)}));
+    const w=wanted4(f),lb=w&&w[2]||(f.id?`https://letterboxd.com/tmdb/${f.id}/`:'');if(w||lb)t.append(el('span',{className:'links'},...(w?['On your watchlist'+(lb?' · ':'')]:[]),...(lb?[el('a',{href:lb,target:'_blank',rel:'noopener noreferrer',textContent:'Letterboxd'})]:[])));$('film').replaceChildren(el('div',{className:'film'},b,poster(f,true),t))}
   drawFilters();drawFilm(f);stagger();locate();
 }
 let timer;$('q').oninput=()=>{clearTimeout(timer);timer=setTimeout(()=>{if(film)go({film:'',day:''});else render();scrollTo(0,0)},140)};
