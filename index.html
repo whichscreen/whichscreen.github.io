@@ -573,11 +573,11 @@ function drawHome(){
   const at=new Map([...document.querySelectorAll('.row')].map(r=>[r.firstChild.textContent,r.querySelector('.strip')?.scrollLeft]));
   $('out').replaceChildren(
     ...row(day?'Top 10 '+when:'Top 10 in London this week',top,true),
+    ...row('Coming soon, booking now',soon),
     ...row('More new films',rest.filter(x=>!old(x)&&!stage(x)&&(!yearOf(x.f)||yearOf(x.f)>=yr-1)).slice(0,30)),
     ...row('For the family',now.filter(x=>x.f.kids>x.f.n/3&&!stage(x)).slice(0,24)),
     ...row('On in IMAX',now.filter(x=>x.imax&&!stage(x)).slice(0,24)),
     ...row('Classics back on the big screen',now.filter(x=>old(x)&&!stage(x)).slice(0,30)),
-    ...row('Coming soon, booking now',soon),
     ...row('Theatre, opera and ballet on screen',now.concat(all.filter(x=>!x.n)).filter(stage).slice(0,20)));
   for(const r of document.querySelectorAll('.row'))if(at.get(r.firstChild.textContent))r.querySelector('.strip').scrollLeft=at.get(r.firstChild.textContent);
 }
