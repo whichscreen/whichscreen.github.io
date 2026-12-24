@@ -183,6 +183,7 @@ footer p{margin:0 0 4px}
 .stubgrid input,#sb-paste{min-height:42px;padding:8px 12px;border:1px solid #81777b;border-radius:6px;background:#171314;color:inherit;font:inherit;color-scheme:dark;-webkit-appearance:none;appearance:none}
 .how{margin:12px 0}.how summary{min-height:36px;display:list-item;align-content:center;cursor:pointer}
 .stubgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.stubgrid>div{min-width:0}.stubgrid .wide{grid-column:1/-1}.stubgrid input,.stubgrid select,#sb-paste{width:100%;min-width:0;box-sizing:border-box}
+.empty .plain+.plain{margin-left:10px}
 #notice{display:flex;align-items:center;gap:8px;margin:14px 0 0;padding:8px 6px 8px 16px;border:1px solid var(--line);border-left:4px solid var(--red);border-radius:8px;background:var(--card)}#notice[hidden]{display:none}#notice p{flex:1;margin:0;overflow-wrap:anywhere}#notice button{width:40px;height:40px;border:0;background:none;color:inherit;font-size:1.3rem}
 #stublist{list-style:none;margin:14px 0;padding:0}.keep{display:flex;justify-content:space-between;gap:12px;margin:0 0 10px;padding:12px 8px 12px 18px;border:1px solid var(--line);border-left:5px dotted #e11d3f;border-radius:4px;background:#171314;overflow-wrap:anywhere}.keep>div:first-child>*{display:block}.keep small,.keep span{color:var(--soft)}.keep .end{display:flex;align-items:center;gap:4px;flex:none}.keep button{width:40px;height:40px;border:0;background:none;color:inherit;font-size:1.2rem}
 #toast{position:fixed;left:50%;bottom:22px;z-index:9;width:max-content;max-width:calc(100vw - 28px);padding:11px 18px;border-radius:8px;background:#f6f2f3;color:#171314;font-weight:600;opacity:0;visibility:hidden;transform:translate(-50%,14px)}
@@ -329,6 +330,7 @@ footer p{margin:0 0 4px}
     <p class="hint" id="achint" role="status"></p>
     <div id="acspare"></div>
   </fieldset>
+  <fieldset><label class="switch">Nolan<input type="checkbox" role="switch" id="snolan"></label></fieldset>
   </div>
   <div class="pane" id="p-sync" hidden>
   <div class="sub"><button type="button" class="back" data-back aria-label="Back to settings">‹</button><h2 id="h-sync">Sync across devices</h2></div>
@@ -345,7 +347,7 @@ footer p{margin:0 0 4px}
 <script src="members.js?2"></script>
 <script src="screens.js?1"></script>
 <script src="site.js?1"></script>
-<script src="sync.js?6"></script>
+<script src="sync.js?7"></script>
 <script>
 'use strict';
 const BASE='https://clusterflick.com/datasets/';
@@ -411,7 +413,7 @@ async function pullSite(){try{const r=await fetch(`https://firestore.googleapis.
   SITE=now;try{localStorage.setItem('site',is)}catch{}dressSite();if(films.size){rebuild();render()}}catch{}}
 function rebuild(){
   films=new Map();const off=new Set(SITE.cinemas),gone=new Set(SITE.films.map(norm)),R=ROWS.filter(r=>!off.has(r.v));
-  const get=k=>{let f=films.get(k);if(!f)films.set(k,f={key:k,votes:new Map(),years:new Map(),shows:[],kids:0,n:0,id:0,seen:new Set()});return f};
+  const get=k=>{let f=films.get(k);if(!f)films.set(k,f={key:k,votes:new Map(),years:new Map(),shows:[],kids:0,n:0,id:0,m:new Set(),seen:new Set()});return f};
   const add=(f,r,bill)=>{for(const[t,u,sold,tags,scr]of r.p){
     if(!/^https?:\/\//i.test(u))continue;
     const sig=[r.v,t,scr].join('|'); if(f.seen.has(sig))continue; f.seen.add(sig);
@@ -420,7 +422,7 @@ function rebuild(){
   const vote=(m,k,n)=>m.set(k,(m.get(k)||0)+n);
   for(const r of R){
     const f=get(r.id?'t'+r.id:'n'+norm(tidy(r.t)));
-    vote(f.votes,tidy(r.t),r.p.length); f.id=r.id; f.n++; if(r.g)f.kids++; if(r.y)vote(f.years,String(r.y),1); add(f,r);
+    vote(f.votes,tidy(r.t),r.p.length); f.id=r.id; for(const i of r.m)f.m.add(i); f.n++; if(r.g)f.kids++; if(r.y)vote(f.years,String(r.y),1); add(f,r);
   }
   // A listing with no film id joins the one film of the same name, if there is exactly one.
   const named=new Map();
@@ -531,7 +533,7 @@ function poster(f,now){const n=el('span',{className:'poster'},el('em',{textConte
 /* ---------- State: day and film live in the address so a search can be sent to someone ---------- */
 const MAXCOST=30,OPEN=25; // At 25 or more, cinemas with no known price stay in the main list, so none in the West End are hidden.
 let day='',film='',pickTime='',pickSize='';
-let set={mode:'auto',place:null,dist:0,sort:'near',cost:MAXCOST,font:'avenir',approx:'ish',size:false,accts:null,motion:null,places:[],favs:[],mem:{},v:2};
+let set={mode:'auto',place:null,dist:0,sort:'near',cost:MAXCOST,font:'avenir',approx:'ish',size:false,nolan:false,accts:null,motion:null,places:[],favs:[],mem:{},v:2};
 try{const old=JSON.parse(localStorage.getItem('settings')||'{}');if(old.v!==2)delete old.cost;set={...set,...old,v:2};
   for(const k of['places','favs'])if(!Array.isArray(set[k]))set[k]=[];
   if(!set.mem||typeof set.mem!=='object')set.mem={};
@@ -614,15 +616,19 @@ function hero(f,line,btn){
   if(!blur()&&f.id){const w=setInterval(()=>{if(!h.isConnected||blur())clearInterval(w)},300)}
   return h;
 }
+// Every film Christopher Nolan has directed, by TMDB id, for the Nolan switch. Double bills count if one of theirs is in it
+const NOLAN=new Set([43629,11660,77,320,272,1124,155,27205,49026,157336,352114,374720,577922,872585,1368337]),isNolan=f=>NOLAN.has(f.id)||[...f.m].some(i=>NOLAN.has(i));
 function drawHome(){
+  $('q').placeholder=set.nolan?'Search Nolan films':'Search for a film';
   const words=norm($('q').value).split(' ').filter(Boolean),found=stats();
-  if(words.length){
+  if(words.length||set.nolan){
+    const every=()=>set.nolan?[el('button',{className:'plain',textContent:'Show all films',onclick:()=>{set.nolan=false;keep();render()}})]:[],fits=f=>(!set.nolan||isNolan(f))&&words.every(w=>f.find.includes(' '+w));
     $('hero').replaceChildren();
-    const hit=found.filter(x=>words.every(w=>x.f.find.includes(' '+w))),out=[];
-    if(hit.length)out.push(el('section',{className:'row'},el('h2',{textContent:plural(hit.length,'film')+(day?' on '+longDay(day):'')}),el('ul',{className:'grid'},...hit.slice(0,60).map(x=>card(x)))));
-    else if(!loading){const other=day&&[...films.values()].some(f=>words.every(w=>f.find.includes(' '+w))&&daysFor(f).size);
-      out.push(el('div',{className:'empty'},el('p',{textContent:other?`Nothing matching that on ${longDay(day)}.`:'No London listings match that title. Check the spelling, or try fewer words.'}),
-        ...(other?[el('button',{className:'plain',textContent:'Search any day',onclick:()=>go({day:''})})]:[])))}
+    const hit=found.filter(x=>fits(x.f)),out=[];
+    if(hit.length)out.push(el('section',{className:'row'},el('h2',{textContent:plural(hit.length,set.nolan?'Nolan film':'film')+(day?' on '+longDay(day):'')}),el('ul',{className:'grid'},...hit.slice(0,60).map(x=>card(x))),...every()));
+    else if(!loading){const other=day&&[...films.values()].some(f=>fits(f)&&daysFor(f).size);
+      out.push(el('div',{className:'empty'},el('p',{textContent:set.nolan&&!words.length?(other?`No Nolan films on ${longDay(day)}.`:'No Nolan films are listed in London at the moment.'):other?`Nothing matching that on ${longDay(day)}.`:set.nolan?'No Nolan films listed in London match that.':'No London listings match that title. Check the spelling, or try fewer words.'}),
+        ...(other?[el('button',{className:'plain',textContent:set.nolan&&!words.length?'Show any day':'Search any day',onclick:()=>go({day:''})})]:[]),...every()))}
     return $('out').replaceChildren(...out);
   }
   for(const x of found)wantArt(x.f.id);
@@ -755,8 +761,9 @@ function drawApprox(){if(set.approx!=='sign')set.approx='ish';for(const b of $('
 for(const b of $('approx').children){b.onclick=()=>{set.approx=b.dataset.a;keep();drawApprox();render()};b.setAttribute('aria-label',b.dataset.a==='ish'?'The word ish, as in 11 pounds ish':'The approximately symbol, as in about 11 pounds')}
 drawApprox();
 $('ssize').onchange=e=>{set.size=e.target.checked;pickSize='';keep();render()};
+$('snolan').onchange=e=>{set.nolan=e.target.checked;keep();render()};
 $('smove').onchange=e=>{set.motion=e.target.checked;keep();dress()};
-const switches=()=>{$('smove').checked=moving();$('ssize').checked=!!set.size};
+const switches=()=>{$('smove').checked=moving();$('ssize').checked=!!set.size;$('snolan').checked=!!set.nolan};
 const openSettings=to=>{where=where==='Finding you'||set.mode==='auto'&&!set.place?where:'';$('fq').value=$('pn').value=$('pc').value='';showAdd(false);drawSettings();switches();pane(typeof to==='string'?to:'main');$('settings').showModal();pull(2e3)};
 $('cog').onclick=openSettings;
 $('sdist').onchange=e=>{set.dist=+e.target.value;keep();render()};
