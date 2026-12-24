@@ -1,0 +1,35 @@
+name: Posters
+on:
+  schedule:
+    - cron: '50 6 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [log/posters.py, .github/workflows/posters.yml]
+permissions:
+  contents: write
+concurrency: posters
+jobs:
+  posters:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Find posters
+        run: mkdir "$RUNNER_TEMP/out" && python3 log/posters.py "$RUNNER_TEMP/out/posters.json"
+        env:
+          TMDB_KEY: ${{ secrets.TMDB_KEY }}
+      - name: Replace the posters branch, keeping no history
+        run: |
+          cd "$RUNNER_TEMP/out"
+          test -f posters.json || exit 0
+          git init -q -b posters
+          git config user.name "Which Screen"
+          git config user.email "which-screen@localhost"
+          git add posters.json
+          git commit -qm "Posters"
+          git push -qf "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY.git" posters
+        env:
+          GH_TOKEN: ${{ github.token }}

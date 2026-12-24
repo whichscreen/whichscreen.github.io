@@ -10,6 +10,9 @@ and keeps the download on their device until a new release is out.
 - TMDB metadata in those files is not covered by that licence, so only the TMDB id is used, to group titles.
 - Clusterflick's `data-combined` file is not licensed for reuse. Do not switch to it.
 - Posters and film years come from Wikipedia, found through Wikidata by film id, in the visitor's browser.
+- Films with no poster there use TMDB's. `log/posters.py` looks them up every morning (`.github/workflows/posters.yml`,
+  repository secret `TMDB_KEY`) and replaces the `posters` branch. TMDB's terms: non-commercial use, keep the logo and
+  notice in the footer, and keep nothing of theirs for over 6 months, so that list must never be committed to main.
 - Ticket prices: `log/collect.py` runs every morning on GitHub (`.github/workflows/prices.yml`) and writes the log in
   `log/` and `price-log.js`. `prices.js` holds each cinema's rule for which rate applies when.
   Nothing is averaged. The most recent price wins, for the same cinema, weekday, part of day, screen and format.

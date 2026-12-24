@@ -256,7 +256,8 @@ footer p{margin:0 0 4px}
   <div id="out"></div>
   <footer>
     <p>Times and prices can change, so check the cinema's page before you travel. Prices are a guide for one adult<span id="pdate"></span>.</p>
-    <p>Screening data from <a href="https://clusterflick.com">Clusterflick</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>), with listings grouped by film and non-film events left out. Posters shown through <a href="https://en.wikipedia.org">Wikipedia</a> and belong to their owners. Postcodes are looked up with <a href="https://postcodes.io">postcodes.io</a>. <a href="privacy.html">Privacy</a>. <span id="fresh"></span></p>
+    <p>Screening data from <a href="https://clusterflick.com">Clusterflick</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>), with listings grouped by film and non-film events left out. Posters shown through <a href="https://en.wikipedia.org">Wikipedia</a> and <a href="https://www.themoviedb.org">TMDB</a> and belong to their owners. Postcodes are looked up with <a href="https://postcodes.io">postcodes.io</a>. <a href="privacy.html">Privacy</a>. <span id="fresh"></span></p>
+    <p><a href="https://www.themoviedb.org"><img src="tmdb.svg" alt="TMDB" width="69" height="9" loading="lazy" style="margin-right:6px"></a>This website uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB.</p>
   </footer>
 </main>
 <dialog id="settings" aria-labelledby="h-main"><form method="dialog" id="sform">
@@ -384,7 +385,7 @@ function tagsOf(p){
   if(a.hardOfHearing&&a.subtitled)k.splice(k.indexOf('subtitled'),1);
   return[...new Set(k.map(x=>TAGS[x]).filter(Boolean))];
 }
-// Only listing facts are kept. Film metadata from TMDB is not ours to reuse, so only its id is used, to group titles.
+// Only listing facts are kept. The TMDB details in these files are not ours to reuse, so only the id is used, to group titles.
 function compact(vid,list){
   const rows=[];
   for(const s of list){
@@ -507,11 +508,21 @@ async function fetchArt(){
     if(!film)render();
   }catch(e){console.warn('Posters did not load',e)}}));
 }
-const bare=x=>!x.f.id||(art[x.f.id]?!art[x.f.id][0]:artless.has(String(x.f.id))); // no artwork: search only, not the home screen
+const bare=x=>!x.f.id||!artOf(x.f.id)&&(!!art[x.f.id]||artless.has(String(x.f.id))); // no artwork: search only, not the home screen
+// Posters from TMDB for films with none on Wikipedia: a small list remade every morning by log/posters.py, dropped here if it ever gets old
+const LIST='https://raw.githubusercontent.com/whichscreen/whichscreen.github.io/posters/posters.json';
+let spare={};
+function readSpare(x){const o={};if(Date.now()-Date.parse(x.made)<120*864e5)for(const i in x.posters)if(/^\/[\w-]+\.(jpg|png)$/.test(x.posters[i]))o[i]='https://image.tmdb.org/t/p/w342'+x.posters[i];spare=o}
+async function pullSpare(){let last=0;try{const x=JSON.parse(localStorage.getItem('spare'));readSpare(x);last=x.at}catch{}
+  if(Date.now()-last<6*36e5)return;
+  try{const r=await fetch(LIST,{credentials:'omit',signal:AbortSignal.timeout(20000)});if(!r.ok)return;const{made,posters}=await r.json();readSpare({made,posters});
+    try{localStorage.setItem('spare',JSON.stringify({made,posters,at:Date.now()}))}catch{}
+    for(const n of document.querySelectorAll('[data-art]'))fill(n);if(!film&&films.size)render()}catch{}}
+const artOf=id=>art[id]?.[0]||spare[id]||'';
 const seen=new Set(); // posters already faded in once
-function fill(n){const a=art[n.dataset.art];if(!a||!a[0]||n.querySelector('img'))return;
+function fill(n){const a=artOf(n.dataset.art);if(!a||n.querySelector('img'))return;
   const i=el('img',{alt:'',loading:n.dataset.now?'eager':'lazy',decoding:'async'});i.onerror=()=>i.remove();
-  if(!seen.has(a[0])){i.className='wait';i.onload=()=>{seen.add(a[0]);i.className=''}}i.src=a[0];n.append(i)}
+  if(!seen.has(a)){i.className='wait';i.onload=()=>{seen.add(a);i.className=''}}i.src=a;n.append(i)}
 function poster(f,now){const n=el('span',{className:'poster'},el('em',{textContent:f.title}));if(f.id){n.dataset.art=f.id;if(now)n.dataset.now=1;fill(n);wantArt(f.id)}return n}
 
 /* ---------- State: day and film live in the address so a search can be sent to someone ---------- */
@@ -595,7 +606,7 @@ function row(title,list,ranked){
   return[el('section',{className:'row'},el('h2',{textContent:title}),arrow('l','‹','Back in ',-1),arrow('r','›','More in ',1),strip)];
 }
 function hero(f,line,btn){
-  const h=el('section',{className:'hero'}),blur=()=>{const a=art[f.id];if(a&&a[0])h.prepend(el('img',{className:'blur',src:a[0],alt:''}));return a};
+  const h=el('section',{className:'hero'}),blur=()=>{const a=artOf(f.id);if(a)h.prepend(el('img',{className:'blur',src:a,alt:''}));return a||art[f.id]};
   h.append(el('div',{className:'wrap'},poster(f,true),el('div',{},el('h1',{textContent:f.title}),el('p',{textContent:line}),btn)));
   if(!blur()&&f.id){const w=setInterval(()=>{if(!h.isConnected||blur())clearInterval(w)},300)}
   return h;
@@ -868,7 +879,7 @@ let timer;$('q').oninput=()=>{clearTimeout(timer);timer=setTimeout(()=>{if(film)
 $('q').onkeydown=e=>{if(e.key==='Enter')e.target.blur()};
 $('home').onclick=()=>{$('q').value='';go({film:'',day:''});scrollTo(0,0)};
 if(typeof PRICE_LOG!=='undefined'&&PRICE_LOG.checked)$('pdate').textContent=', last checked '+new Intl.DateTimeFormat('en-GB',{timeZone:'UTC',day:'numeric',month:'long'}).format(noon(PRICE_LOG.checked));
-dressSite();read();render();load();pullSite();
+pullSpare();dressSite();read();render();load();pullSite();
 if(syncing())addEventListener('load',()=>setTimeout(runSync,600)); // the listings come first
 /* The Christmas greeting, only for someone arriving from /luke/. The address is tidied at once, so refreshing or saving it gives the normal page. */
 if(location.search==='?luke'){history.replaceState(history.state,'',location.pathname+location.hash);document.head.append(el('script',{src:'luke/snow.js'}))}
