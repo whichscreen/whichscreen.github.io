@@ -352,7 +352,8 @@ footer p{margin:0 0 4px}
   <fieldset><label class="switch">Animations<input type="checkbox" role="switch" id="smove"></label></fieldset>
   <fieldset><label class="switch">Screen size filter<input type="checkbox" role="switch" id="ssize" aria-describedby="sizehint"></label>
     <p class="hint" id="sizehint">Finds the big screens when you look at a film. It knows London's best-known ones, using sizes from an <a href="https://web.archive.org/web/20240508011006/https://en.wikipedia.org/wiki/List_of_premium_large_format_cinema_screens_in_the_UK" target="_blank" rel="noopener noreferrer">archived Wikipedia list</a>.</p></fieldset>
-  <fieldset><label class="switch">Synopsis and director<input type="checkbox" role="switch" id="sabout" aria-describedby="abouthint"></label>
+  <fieldset><label class="switch">Synopsis<input type="checkbox" role="switch" id="sabout" aria-describedby="abouthint"></label>
+    <label class="switch">Director<input type="checkbox" role="switch" id="sdirector" aria-describedby="abouthint"></label>
     <p class="hint" id="abouthint">Shown at the top of each film's page.</p></fieldset>
   <fieldset><legend>Front page rows</legend>
     <ol id="rows"></ol>
@@ -387,7 +388,7 @@ footer p{margin:0 0 4px}
 <script src="members.js?2"></script>
 <script src="screens.js?1"></script>
 <script src="site.js?1"></script>
-<script src="sync.js?9"></script>
+<script src="sync.js?10"></script>
 <script>
 'use strict';
 const BASE='https://clusterflick.com/datasets/';
@@ -603,7 +604,7 @@ async function wikiTale(id){
 function directors(f){ // as the cinemas list them. A name few of them give is a slip, so it is left out
   const g=new Map();for(const[d,n]of f.dirs){const k=norm(d),e=g.get(k)||{d,n:0,top:0};e.n+=n;if(n>e.top){e.top=n;e.d=d}g.set(k,e)}
   const l=[...g.values()].sort((a,b)=>b.n-a.n);return l.filter(x=>x.n>=l[0].n*.4).map(x=>x.d)}
-const byline=l=>'Directed by '+listed(l.length>4?[...l.slice(0,3),'others']:l);
+const byline=l=>(l.length>1?'Directors: ':'Director: ')+listed(l.length>4?[...l.slice(0,3),'others']:l);
 const listed=l=>l.length>1?l.slice(0,-1).join(', ')+' and '+l[l.length-1]:l[0]||'';
 function story(f,by){ // by: the line for the directors, still empty when no cinema names one
   const box=el('div',{className:'story wait'}),put=x=>{box.classList.remove('wait');if(by&&x?.d?.length)by.textContent=byline(x.d);else if(by)by.hidden=true;if(!x?.t)return box.remove();
@@ -620,8 +621,9 @@ addEventListener('resize',()=>document.querySelector('.story')?.fit?.());
 /* ---------- State: day and film live in the address so a search can be sent to someone ---------- */
 const MAXCOST=30,OPEN=25; // At 25 or more, cinemas with no known price stay in the main list, so none in the West End are hidden.
 let day='',film='',pickTime='',pickSize='';
-let set={mode:'auto',place:null,dist:0,sort:'near',cost:MAXCOST,font:'avenir',approx:'ish',size:false,nolan:false,about:true,rows:null,skin:'default',accts:null,motion:null,places:[],favs:[],mem:{},v:2};
+let set={mode:'auto',place:null,dist:0,sort:'near',cost:MAXCOST,font:'avenir',approx:'ish',size:false,nolan:false,about:true,director:undefined,rows:null,skin:'default',accts:null,motion:null,places:[],favs:[],mem:{},v:2};
 try{const old=JSON.parse(localStorage.getItem('settings')||'{}');if(old.v!==2)delete old.cost;set={...set,...old,v:2};
+  if(typeof set.director!=='boolean')set.director=set.about!==false; // these two were one switch at first
   for(const k of['places','favs'])if(!Array.isArray(set[k]))set[k]=[];
   if(!set.mem||typeof set.mem!=='object')set.mem={};
   if(set.mode==='postcode'){const p=set.place;if(p&&p.n){set.places=[{id:'p1',n:p.n,p:p.n,g:p.g}];set.mode='p1'}else set.mode='auto'} // from before places had names
@@ -851,6 +853,7 @@ function drawApprox(){if(set.approx!=='sign')set.approx='ish';for(const b of $('
 for(const b of $('approx').children){b.onclick=()=>{set.approx=b.dataset.a;keep();drawApprox();render()};b.setAttribute('aria-label',b.dataset.a==='ish'?'The word ish, as in 11 pounds ish':'The approximately symbol, as in about 11 pounds')}
 drawApprox();
 $('sabout').onchange=e=>{set.about=e.target.checked;keep();render()};
+$('sdirector').onchange=e=>{set.director=e.target.checked;keep();render()};
 function drawRows(key,dir){
   const now=rowOrder(),usual=Object.keys(HOMEROWS),put=l=>{set.rows=l.join()===usual.join()?null:l;keep();if(!film)render()};
   $('rows').replaceChildren(...now.map((k,i)=>{const move=d=>{const b=el('button',{type:'button',textContent:d<0?'↑':'↓',disabled:!now[i+d],onclick:()=>{const l=[...now];[l[i],l[i+d]]=[l[i+d],l[i]];put(l);drawRows(k,d);$('rowshint').textContent=HOMEROWS[k]+(i+d?' is now number '+(i+d+1):' is now the top row')}});
@@ -874,7 +877,7 @@ async function nolan(){ // only when the switch is turned on by hand, and never 
   try{await Promise.race([i.decode(),new Promise((_,no)=>setTimeout(no,3000))])}catch{return}
   if(!set.nolan||$('nolan'))return;box.setAttribute('aria-hidden','true');box.onanimationend=e=>{if(e.target===box)box.remove()};document.body.append(box)}
 $('smove').onchange=e=>{set.motion=e.target.checked;keep();dress()};
-const switches=()=>{$('smove').checked=moving();$('ssize').checked=!!set.size;$('sabout').checked=set.about!==false;drawRows();$('snolan').checked=!!set.nolan};
+const switches=()=>{$('smove').checked=moving();$('ssize').checked=!!set.size;$('sabout').checked=set.about!==false;$('sdirector').checked=set.director!==false;drawRows();$('snolan').checked=!!set.nolan};
 const openSettings=to=>{where=where==='Finding you'||set.mode==='auto'&&!set.place?where:'';$('fq').value=$('pn').value=$('pc').value='';showAdd(false);drawSettings();switches();pane(typeof to==='string'?to:'main');$('settings').showModal();pull(2e3)};
 $('cog').onclick=openSettings;
 $('sdist').onchange=e=>{set.dist=+e.target.value;keep();render()};
@@ -997,10 +1000,11 @@ function render(){
   if(!film){drawHome();return stagger()}
   $('hero').replaceChildren();
   if(!f)return $('out').replaceChildren(...(loading?[]:[el('div',{className:'empty'},el('p',{textContent:'This film has no upcoming London showings.'}),el('button',{className:'plain',textContent:'See all films',onclick:()=>go({film:''})}))]));
-  const by=set.about&&directors(f).length?byline(directors(f)):'',line=by||set.about&&f.id?el('p',{textContent:by||'\u00a0'}):null,sig=[f.key,f.title,yearOf(f),set.about,by].join('|');
+  const by=set.director&&directors(f).length?byline(directors(f)):'',line=by||set.director&&f.id?el('p',{textContent:by||'\u00a0'}):null,sig=[f.key,f.title,yearOf(f),set.about,set.director,by].join('|');
   if(shown!==sig){shown=sig;const b=el('button',{className:'back',textContent:'‹',onclick:()=>{const id=f.id;glide(()=>{$('q').value='';go({film:'',day:''});scrollTo(0,0)},document.querySelector('.film .poster'),()=>id&&[...document.querySelectorAll(`.poster[data-art="${id}"]`)].find(n=>{const q=n.getBoundingClientRect();return q.top<innerHeight&&q.left<innerWidth}))}});b.setAttribute('aria-label','All films');
     const t=el('h1',{textContent:f.title+' ',id:'ftitle',tabIndex:-1});if(yearOf(f))t.append(el('small',{textContent:yearOf(f)}));
-    $('film').replaceChildren(el('div',{className:'film'},b,poster(f,true),el('div',{},t,...(line?[line]:[]))),...(set.about&&f.id?[story(f,by?null:line)]:[]))}
+    $('film').replaceChildren(el('div',{className:'film'},b,poster(f,true),el('div',{},t,...(line?[line]:[]))),...(set.about&&f.id?[story(f,by?null:line)]:[]));
+    if(!set.about&&line&&!by)(about?shelf(f.id):Promise.resolve({})).then(x=>{const d=x[f.id]?.d;if(d?.length)line.textContent=byline(d);else line.hidden=true})}
   drawFilters();drawFilm(f);stagger();locate();
 }
 let timer;$('q').oninput=()=>{clearTimeout(timer);timer=setTimeout(()=>{if(film)go({film:'',day:''});else render();scrollTo(0,0)},140)};
