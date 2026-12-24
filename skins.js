@@ -12,17 +12,30 @@ const skinFx=(()=>{
   function rim(c,rgb,alpha,depth){for(const[x0,y0,x1,y1]of[[0,0,depth,0],[W,0,W-depth,0],[0,0,0,depth],[0,H,0,H-depth]]){const g=c.createLinearGradient(x0,y0,x1,y1);g.addColorStop(0,`rgba(${rgb},${alpha})`);g.addColorStop(1,`rgba(${rgb},0)`);c.fillStyle=g;c.fillRect(0,0,W,H)}}
   const draw={
     noir(c){grain(c,52)},
-    horror(c){
+    horror(c,n){
+      if(n===3){ // the big poster at the top is laid out by hand: one burst from the top right corner, answered by a little at the bottom left
+        const spray=(x,y,r,a,spread,count,far)=>{c.fillStyle='#8a060b';dot(c,x,y,r);for(let k=0;k<12;k++){const b=k*TAU/12+to(-.2,.2);dot(c,x+Math.cos(b)*r*.86,y+Math.sin(b)*r*.86,r*to(.2,.42))}
+          for(let k=0;k<count;k++){const t=(k+.5)/count*2-1,b=a+t*spread+to(-.05,.05),d=r*1.25+far*(1-t*t*.55)*to(.12,1),z=Math.max(.5,r*.2*(1-d/(far+r*1.6))+to(0,.8));c.fillStyle=k%3?'#8a060b':'#a50c12';c.save();c.translate(x+Math.cos(b)*d,y+Math.sin(b)*d);c.rotate(b);c.beginPath();c.ellipse(0,0,z*1.9,z,0,0,TAU);c.fill();c.restore()}};
+        spray(231,16,17,2.42,.8,34,78);spray(7,343,9,-.8,.75,15,40);
+        c.lineCap='round';for(const[x,l,w]of[[226,74,3.4],[211,43,2.4],[196,20,1.8]]){c.strokeStyle=c.fillStyle='#86060b';c.lineWidth=w;c.beginPath();c.moveTo(x,-4);c.lineTo(x,l);c.stroke();dot(c,x,l,w*.95)}
+        return}
       for(let i=0;i<9;i++){const[x,y,a]=edge(),r=to(4,12);c.fillStyle=['#6d0307','#8a060b','#a00a10'][i%3];dot(c,x,y,r);
         for(let k=0;k<9;k++)dot(c,x+to(-r,r)*1.3,y+to(-r,r)*1.3,to(1.5,r*.55));
         for(let k=0;k<13;k++){const b=a+to(-.95,.95),d=r+to(2,34)*rnd()+4,s=to(.5,2.6);c.save();c.translate(x+Math.cos(b)*d,y+Math.sin(b)*d);c.rotate(b);c.beginPath();c.ellipse(0,0,s*to(1,2.2),s,0,0,TAU);c.fill();c.restore()}}
       c.lineCap='round';for(let i=0;i<4;i++){const x=to(10,W-10),l=to(16,58),w=to(1.6,3.4);c.strokeStyle=c.fillStyle='#86060b';c.lineWidth=w;c.beginPath();c.moveTo(x,-4);c.lineTo(x,l);c.stroke();dot(c,x,l,w*.95)}
     },
-    scifi(c){rim(c,'214,240,255',.55,34);c.lineCap='round';
+    scifi(c,n){
+      if(n===3){for(let i=0;i<26;i++){c.fillStyle=`rgba(200,228,255,${to(.12,.55)})`;dot(c,to(0,W),to(0,H),to(.3,.85))}return} // a few stars, for the background
+      c.lineCap='round';
       const branch=(x,y,a,l,w,n)=>{const X=x+Math.cos(a)*l,Y=y+Math.sin(a)*l;c.lineWidth=w;c.beginPath();c.moveTo(x,y);c.lineTo(X,Y);c.stroke();
         if(n)for(let k=.3;k<1;k+=.22)for(const s of[-1,1])branch(x+(X-x)*k,y+(Y-y)*k,a+s*1.05,l*.42*(1.15-k),w*.65,n-1)};
-      for(let i=0;i<74;i++){const[x,y,a]=edge();c.strokeStyle=`rgba(232,248,255,${to(.25,.75)})`;branch(x,y,a+to(-.7,.7),to(12,i%9?34:68),to(.6,1.3),2)}
-      c.fillStyle='rgba(255,255,255,.55)';for(let i=0;i<90;i++)dot(c,to(0,W),to(0,H),to(.3,.9))},
+      // Ice takes hold in a few places and creeps out from them, thick in some corners and almost bare elsewhere
+      const holds=[[[0,H],[W,0],[W,H*.62]],[[W,H],[0,H*.2],[W*.6,0]],[[0,0],[W,H*.9],[W*.2,H]]][n].map((p,i)=>[...p,[1,.62,.4][i]*to(.85,1.15)]);
+      for(const[x,y,s]of holds){for(let i=0;i<5;i++){const X=x+to(-46,46)*s,Y=y+to(-60,60)*s,R=to(46,118)*s,g=c.createRadialGradient(X,Y,0,X,Y,R);g.addColorStop(0,`rgba(218,242,255,${.34*s+.08})`);g.addColorStop(1,'rgba(218,242,255,0)');c.fillStyle=g;c.fillRect(0,0,W,H)}
+        for(let i=0;i<46*s;i++){const u=(rnd()+rnd()-1)*150*s,side=x<=0||x>=W?(rnd()<.62):false,px=side?x:Math.min(W,Math.max(0,x+u)),py=side?Math.min(H,Math.max(0,y+u*1.2)):(y<=0||y>=H?y:y<H/2?0:H),a=Math.atan2(H/2-py,W/2-px)+to(-.75,.75);
+          c.strokeStyle=`rgba(234,249,255,${to(.22,.78)})`;branch(px,py,a,to(9,30)*(rnd()<.16?2.7:1)*(.6+s*.5),to(.5,1.35),2)}}
+      for(let i=0;i<9;i++){const[x,y,a]=edge();c.strokeStyle=`rgba(234,249,255,${to(.15,.4)})`;branch(x,y,a+to(-.6,.6),to(6,17),.6,1)}
+      c.fillStyle='rgba(255,255,255,.5)';for(let i=0;i<50;i++)dot(c,to(0,W),to(0,H),to(.3,.9))},
     western(c){rim(c,'58,30,8',.6,46);grain(c,88,1.5);
       for(let i=0;i<9;i++){const[x,y]=edge(),r=to(16,46),g=c.createRadialGradient(x,y,r*.2,x,y,r);g.addColorStop(0,'rgba(66,34,8,.5)');g.addColorStop(1,'rgba(66,34,8,0)');c.fillStyle=g;c.fillRect(0,0,W,H)}
       for(const[x0,y0,x1,y1]of[[0,H*.5,W,H*.505],[W*.5,0,W*.495,H]])for(const[o,s]of[[0,'rgba(255,236,200,.34)'],[1.2,'rgba(40,20,4,.34)']]){c.strokeStyle=s;c.lineWidth=1;c.beginPath();c.moveTo(x0+(x0===x1?o:0),y0+o);for(let k=1;k<=12;k++)c.lineTo(x0+(x1-x0)*k/12+to(-.7,.7)+(y0===0?o:0),y0+(y1-y0)*k/12+to(-.7,.7)+(x0===0?o:0));c.stroke()}
@@ -41,8 +54,14 @@ const skinFx=(()=>{
   const vary='li:nth-child(3n+2) .poster::before{background-image:var(--fx2),var(--tint)}li:nth-child(3n) .poster::before{background-image:var(--fx3),var(--tint)}';
   const CSS={
     noir:over(),
-    horror:':root{--tint:linear-gradient(rgba(120,0,6,.26),rgba(90,0,4,.34))}'+over('var(--tint)')+vary,
-    scifi:':root{--tint:linear-gradient(160deg,rgba(120,200,255,.26),rgba(20,90,170,.34))}'+over('var(--tint)')+vary+'.card .poster{box-shadow:0 0 0 1px rgba(190,232,255,.4)}',
+    horror:':root{--tint:linear-gradient(rgba(120,0,6,.26),rgba(90,0,4,.34))}'+over('var(--tint)')+vary+'.hero .poster::before,.ranked li:first-child .poster::before{background-image:var(--fx4),var(--tint)}',
+    scifi:':root{--tint:linear-gradient(160deg,rgba(120,200,255,.26),rgba(20,90,170,.34))}'+over('var(--tint)')+vary+`.card .poster{box-shadow:0 0 0 1px rgba(190,232,255,.22)}
+      /* Behind everything: a dark world rising at the foot of the screen, and something red far off, watching */
+      body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:
+        radial-gradient(circle at 50% calc(100% + 64vmax),#010205 0 84vmax,rgba(120,215,255,.5) calc(84vmax + 1px),rgba(40,130,200,.24) calc(84vmax + 12px),rgba(14,60,110,.12) calc(84vmax + 60px),transparent calc(84vmax + 170px)),
+        radial-gradient(circle at 84% 34%,rgba(255,70,50,.5) 0 2px,rgba(210,24,20,.2) 9px,rgba(150,10,14,.1) 60px,transparent 190px),
+        linear-gradient(rgba(0,0,0,.55),transparent 45%),var(--fx4) 0 0/240px 360px}
+      .move body::before{animation:loom 9s ease-in-out infinite alternate}@keyframes loom{from{opacity:.55}to{opacity:1}}`,
     cyberpunk:`.poster{isolation:isolate}.poster::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:repeating-linear-gradient(rgba(5,0,20,.2) 0 1px,transparent 1px 4px),linear-gradient(155deg,rgba(255,20,160,.42),rgba(110,30,220,.22) 48%,rgba(0,235,225,.36))}
       .brand{text-shadow:0 0 7px rgba(255,40,170,.75),0 0 20px rgba(255,40,170,.45)}.ranked .card>i{text-shadow:0 0 14px rgba(255,40,170,.7),0 0 34px rgba(255,40,170,.38)}
       .main{box-shadow:0 0 16px rgba(255,40,170,.55)}:is(.day,.chip)[aria-pressed=true]{box-shadow:0 0 14px rgba(69,239,224,.5)}.wand{box-shadow:0 0 10px rgba(255,228,92,.28)}.stub b{text-shadow:0 0 9px rgba(69,239,224,.55)}
@@ -54,7 +73,7 @@ const skinFx=(()=>{
   };
   const style=document.head.appendChild(document.createElement('style'));
   return async skin=>{if(skin===now)return;now=skin;if(!Object.hasOwn(CSS,skin)){style.textContent='';return}
-    if(!made.has(skin)){const n=!draw[skin]?0:/var\(--fx3\)/.test(CSS[skin])?3:1,urls=[];
+    if(!made.has(skin)){const n=!draw[skin]?0:/var\(--fx4\)/.test(CSS[skin])?4:/var\(--fx3\)/.test(CSS[skin])?3:1,urls=[];
       for(let i=0;i<n;i++){seed=4711+i*977;const v=Object.assign(document.createElement('canvas'),{width:W,height:H});draw[skin](v.getContext('2d'),i);const b=await new Promise(r=>v.toBlob(r));urls.push(b?`url(${URL.createObjectURL(b)})`:'none')}
       made.set(skin,`:root{${urls.map((u,i)=>`--fx${i+1}:${u}`).join(';')}}`)}
     if(now===skin)style.textContent=made.get(skin)+CSS[skin]};

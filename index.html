@@ -208,6 +208,11 @@ footer p{margin:0 0 4px}
 .more{display:flex;justify-content:space-between;align-items:center;width:100%;min-height:44px;margin:0 0 16px;padding:4px 14px;border:1px solid var(--line);border-radius:6px;background:var(--page)}
 .more:hover{border-color:var(--hi)}
 .sub{display:flex;align-items:center;gap:4px;margin-bottom:14px}.sub h2{margin:0}
+.sub.first{justify-content:space-between;margin:-6px 0 12px}#h-main{outline:none}
+.skins{position:relative;flex:none}.skins::before{content:"";position:absolute;left:12px;top:50%;width:12px;height:12px;margin-top:-6px;border-radius:50%;background:var(--red);pointer-events:none}
+.skins::after{content:"";position:absolute;right:14px;top:50%;width:6px;height:6px;margin-top:-5px;border:solid var(--soft);border-width:0 2px 2px 0;transform:rotate(45deg);pointer-events:none}
+.skins select{width:auto;min-height:40px;padding:4px 30px 4px 32px;border-radius:20px;font-weight:600;cursor:pointer;appearance:none;-webkit-appearance:none}
+@media(max-width:359px){#accounts,#acgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .switch{display:flex;justify-content:space-between;align-items:center;min-height:44px;font-weight:600;cursor:pointer}
 .switch input{appearance:none;-webkit-appearance:none;width:50px;height:30px;margin:0;border-radius:15px;background:var(--off);position:relative;cursor:pointer}
 .switch input::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff}
@@ -242,10 +247,9 @@ footer p{margin:0 0 4px}
 .move .top{view-transition-name:top}
 ::view-transition-group(*){animation-duration:.36s;animation-timing-function:cubic-bezier(.2,.8,.2,1)}
 ::view-transition-old(root),::view-transition-new(root){animation-duration:.22s}
-/* Genre colour schemes, picked in Settings for Nerds. --film is how posters are graded. The TMDB logo keeps its own colours, as TMDB asks */
+/* Genre colour schemes, picked at the top of settings. --film is how posters are graded. The TMDB logo keeps its own colours, as TMDB asks */
 [data-skin=noir]{--page:#000;--card:#141414;--lift:#262626;--ink:#fff;--soft:#bdbdbd;--line:#4a4a4a;--red:#fff;--hot:#cfcfcf;--on:#000;--redtext:#fff;--edge:#8c8c8c;--pick:#fff;--pickink:#000;--rank:#d9d9d9;--gold:#fff;--goldbg:#1f1f1f;--goldline:#9a9a9a;--hi:#fff;--picksoft:#000;--well:#000;--faint:#bdbdbd;--off:#8c8c8c;--star:#fff;--focus:#fff;--scrim:rgba(0,0,0,.45);--good:#fff;--goodbg:#333;--goodline:#fff;--film:grayscale(1) contrast(1.25)}
 [data-skin=horror]{--page:#050303;--card:#190a0a;--lift:#2c1111;--ink:#f3e8d8;--soft:#bda79b;--line:#571b1b;--red:#c4181b;--hot:#a11215;--on:#fff;--redtext:#ff7565;--edge:#946a66;--pick:#f3e8d8;--pickink:#1a0808;--rank:#c01418;--gold:#e9d6a8;--goldbg:#251a0d;--goldline:#8a6b35;--hi:#f3e8d8;--picksoft:#1a0808;--well:#050303;--faint:#bda79b;--off:#946a66;--star:#e9d6a8;--focus:#ff7565;--scrim:rgba(0,0,0,.45);--film:grayscale(.5) sepia(.75) hue-rotate(-42deg) saturate(2) contrast(1.12) brightness(.92)}
-[data-skin=giallo]{--page:#0f0c02;--card:#1e1906;--lift:#30290c;--ink:#fff8dc;--soft:#c9bd8d;--line:#574a12;--red:#f5c400;--hot:#d9ad00;--on:#171200;--redtext:#ffdc45;--edge:#93854a;--pick:#fff3b8;--pickink:#171200;--rank:#d3202c;--gold:#ff9a8f;--goldbg:#33100f;--goldline:#b03a34;--hi:#fff8dc;--picksoft:#171200;--well:#0f0c02;--faint:#c9bd8d;--off:#93854a;--star:#ff9a8f;--focus:#ffdc45;--scrim:rgba(0,0,0,.45);--film:contrast(1.08) saturate(1.15)}
 [data-skin=scifi]{--page:#040a13;--card:#0c1826;--lift:#15283c;--ink:#eaf6ff;--soft:#9db7ca;--line:#24415a;--red:#18b9dc;--hot:#12a0bf;--on:#03121a;--redtext:#72e4ff;--edge:#64839b;--pick:#e3f7ff;--pickink:#051520;--rank:#4fa3c7;--gold:#b7f0d8;--goldbg:#0d2a24;--goldline:#3b9378;--hi:#eaf6ff;--picksoft:#051520;--well:#040a13;--faint:#9db7ca;--off:#64839b;--star:#b7f0d8;--focus:#72e4ff;--scrim:rgba(0,0,0,.45);--film:saturate(.5) contrast(.92) brightness(1.08)}
 [data-skin=cyberpunk]{--page:#0c0618;--card:#1a0f2e;--lift:#2a1a48;--ink:#f7efff;--soft:#bba9d6;--line:#4a2f78;--red:#d8168f;--hot:#b81079;--on:#fff;--redtext:#45efe0;--edge:#8468b3;--pick:#45efe0;--pickink:#0c0618;--rank:#e33aa8;--gold:#ffe45c;--goldbg:#2c270f;--goldline:#a8932a;--hi:#f7efff;--picksoft:#0c0618;--well:#0c0618;--faint:#bba9d6;--off:#8468b3;--star:#ffe45c;--focus:#45efe0;--scrim:rgba(0,0,0,.45);--film:saturate(1.15) contrast(1.08)}
 [data-skin=western]{--page:#170f08;--card:#271a0f;--lift:#3a2817;--ink:#fbeedb;--soft:#cdb394;--line:#5e4427;--red:#b04c16;--hot:#953f10;--on:#fff;--redtext:#ffb067;--edge:#94775a;--pick:#fbeedb;--pickink:#22150a;--rank:#c98a4b;--gold:#f4cf6b;--goldbg:#33260e;--goldline:#a07d2c;--hi:#fbeedb;--picksoft:#22150a;--well:#170f08;--faint:#cdb394;--off:#94775a;--star:#f4cf6b;--focus:#ffb067;--scrim:rgba(0,0,0,.45);--film:sepia(.82) contrast(1.12) saturate(.95)}
@@ -284,7 +288,7 @@ footer p{margin:0 0 4px}
 </main>
 <dialog id="settings" aria-labelledby="h-main"><form method="dialog" id="sform">
   <div class="pane" id="p-main">
-  <h2 id="h-main">Settings</h2>
+  <div class="sub first"><h2 id="h-main" tabindex="-1" autofocus>Settings</h2><span class="skins"><select id="sskin" aria-label="Theme"></select></span></div>
   <fieldset><legend>Measure distance from</legend>
     <div id="places"></div>
     <button type="button" class="link" id="addplace" aria-expanded="false" aria-controls="newplace">Add a place</button>
@@ -352,8 +356,6 @@ footer p{margin:0 0 4px}
     <div id="acspare"></div>
   </fieldset>
   <fieldset><label class="switch">Nolan<input type="checkbox" role="switch" id="snolan"></label></fieldset>
-  <fieldset><label class="lab" for="sskin">Colour scheme</label><select id="sskin"></select>
-    <button type="button" class="link" id="skinoff" hidden>Back to the default colours</button></fieldset>
   </div>
   <div class="pane" id="p-sync" hidden>
   <div class="sub"><button type="button" class="back" data-back aria-label="Back to settings">‹</button><h2 id="h-sync">Sync across devices</h2></div>
@@ -786,14 +788,13 @@ function drawApprox(){if(set.approx!=='sign')set.approx='ish';for(const b of $('
 for(const b of $('approx').children){b.onclick=()=>{set.approx=b.dataset.a;keep();drawApprox();render()};b.setAttribute('aria-label',b.dataset.a==='ish'?'The word ish, as in 11 pounds ish':'The approximately symbol, as in about 11 pounds')}
 drawApprox();
 $('ssize').onchange=e=>{set.size=e.target.checked;pickSize='';keep();render()};
-const SKINS={default:'Default',noir:'Neo-noir',horror:'Horror',giallo:'Giallo',scifi:'Sci-fi',cyberpunk:'Cyberpunk',western:'Western',romance:'Romance',musical:'Musical',fantasy:'Fantasy'};
+const SKINS={default:'Default',noir:'Neo-noir',horror:'Horror',scifi:'Sci-fi',cyberpunk:'Cyberpunk',western:'Western',romance:'Romance',musical:'Musical',fantasy:'Fantasy'};
 $('sskin').append(...Object.entries(SKINS).map(([value,textContent])=>el('option',{value,textContent})));
 function drawSkin(){if(!Object.hasOwn(SKINS,set.skin))set.skin='default';const on=set.skin!=='default',h=document.documentElement;if(on)h.dataset.skin=set.skin;else delete h.dataset.skin;
-  $('sskin').value=set.skin;$('skinoff').hidden=!on;
-  if(typeof skinFx==='function')skinFx(set.skin);else if(on&&!document.querySelector('script[src^="skins.js"]'))document.head.append(el('script',{src:'skins.js?1',onerror:e=>e.target.remove()})); // textures and glows, only for those who use them
+  $('sskin').value=set.skin;
+  if(typeof skinFx==='function')skinFx(set.skin);else if(on&&!document.querySelector('script[src^="skins.js"]'))document.head.append(el('script',{src:'skins.js?2',onerror:e=>e.target.remove()})); // textures and glows, only for those who use them
   document.querySelector('meta[name=theme-color]').content=getComputedStyle(h).getPropertyValue('--page').trim()}
 $('sskin').onchange=e=>{set.skin=e.target.value;keep();drawSkin();render()};
-$('skinoff').onclick=()=>{set.skin='default';keep();drawSkin();render();$('sskin').focus()};
 drawSkin();
 $('snolan').onchange=e=>{set.nolan=e.target.checked;keep();if(!set.nolan)return render();
   $('q').value='';$('settings').close();go({film:'',day:''});render();scrollTo(0,0);nolan()};
