@@ -1,0 +1,34 @@
+name: Price log
+on:
+  schedule:
+    - cron: '20 7 * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+  pages: write
+concurrency: prices
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Read prices
+        id: read
+        continue-on-error: true
+        run: python3 log/collect.py
+      - name: Save the log
+        run: |
+          git config user.name "Which Screen"
+          git config user.email "which-screen@localhost"
+          git add log price-log.js
+          git diff --cached --quiet && exit 0
+          git commit -m "Price log $(date -u +%F)"
+          git pull --rebase
+          git push
+          gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds" # a push from a workflow does not rebuild the site by itself
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - name: Report a cinema that has not been read for a week
+        if: steps.read.outcome == 'failure'
+        run: exit 1

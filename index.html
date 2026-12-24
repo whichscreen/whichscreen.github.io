@@ -21,20 +21,25 @@ a{color:inherit}
 ul,ol{list-style:none;margin:0;padding:0}
 h1,h2,h3{margin:0;overflow-wrap:anywhere}
 .top{position:sticky;top:0;z-index:5;background:var(--page);border-bottom:1px solid var(--line)}
-.top .wrap{display:flex;gap:20px;align-items:center;padding-top:10px;padding-bottom:10px}
-.brand{flex:0 0 auto;border:0;background:none;padding:4px 0;color:var(--red);font:700 1.6rem/1 var(--display);text-align:left}
-.search{flex:1;min-width:0;width:100%;min-height:48px;padding:8px 16px;font-size:1.1rem;color:#171314;background:#fff;border:0;border-radius:6px}
+.top .wrap{display:flex;gap:12px;align-items:center;padding-top:8px;padding-bottom:8px}
+.brand{flex:0 0 auto;border:0;background:none;padding:4px 0;color:var(--red);font:700 1.45rem/1 var(--display);text-align:left;margin-right:auto}
+.search{flex:0 1 380px;min-width:0;width:100%;min-height:40px;padding:6px 14px;font-size:1rem;color:#171314;background:#fff;border:0;border-radius:6px}
+.cog{flex:0 0 40px;height:40px;padding:0;border:0;border-radius:6px;background:none;color:var(--soft);display:grid;place-items:center}
+.cog:hover{color:#fff;background:var(--card)}
 .search::placeholder{color:#696164}
 .hero{position:relative;overflow:hidden;isolation:isolate;background:var(--card)}
 .hero .blur{position:absolute;inset:-60px;z-index:-1;width:calc(100% + 120px);height:calc(100% + 120px);object-fit:cover;filter:blur(38px) brightness(.42) saturate(1.25)}
-.hero .wrap{display:flex;gap:32px;align-items:center;padding-top:32px;padding-bottom:32px}
-.hero .poster{flex:0 0 200px}
-.hero h1{font:700 clamp(2.1rem,6vw,4.2rem)/1.02 var(--display);text-wrap:balance}
+.hero .wrap{display:flex;gap:32px;align-items:center;padding-top:22px;padding-bottom:22px}
+.hero .poster{flex:0 0 150px}
+.hero h1{font:700 clamp(1.9rem,5vw,3.4rem)/1.02 var(--display);text-wrap:balance}
 .hero p{margin:10px 0 20px;font-size:1.05rem;color:#eae3e5}
-.hero.small .wrap{padding-top:20px;padding-bottom:20px;gap:20px}
-.hero.small .poster{flex-basis:104px}
-.hero.small h1{font-size:clamp(1.8rem,5vw,3rem)}
-.hero.small p{margin:6px 0 12px}
+.film{display:flex;gap:12px;align-items:center;padding:12px 0 0}
+.film .poster{flex:0 0 44px;border-radius:4px}
+.film .poster em{font-size:0;padding:0;border-width:3px}
+.film h1{font:700 clamp(1.45rem,4vw,2rem)/1.1 var(--display)}
+.film h1 small{font:400 .95rem system-ui,sans-serif;color:var(--soft)}
+.back{flex:0 0 40px;height:44px;margin-left:-8px;border:0;border-radius:6px;background:none;font-size:1.8rem;line-height:1}
+.back:hover{background:var(--card)}
 .main{border:0;background:var(--red);color:#fff;font-weight:600;font-size:1.05rem;border-radius:6px;padding:12px 24px}
 .main:hover{background:#c91c33}
 .plain{border:1px solid #81777b;background:rgba(18,16,17,.55);border-radius:6px;padding:8px 14px;min-height:42px}
@@ -42,19 +47,19 @@ h1,h2,h3{margin:0;overflow-wrap:anywhere}
 .poster{display:block;position:relative;aspect-ratio:2/3;border-radius:6px;overflow:hidden;background:var(--lift)}
 .poster img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .poster em{position:absolute;inset:0;display:flex;align-items:flex-end;padding:12px;font:700 1.25rem/1.1 var(--display);overflow:hidden;overflow-wrap:anywhere;border-bottom:5px solid var(--red)}
-.days{display:flex;gap:8px;overflow-x:auto;padding:18px 4px 12px;margin:0 -4px;scrollbar-width:none}
+.days{display:flex;gap:8px;overflow-x:auto;padding:12px 4px 10px;margin:0 -4px;scrollbar-width:none}
 .days::-webkit-scrollbar,.strip::-webkit-scrollbar{display:none}
 .day,.chip{border:1px solid var(--line);background:var(--card);border-radius:6px}
-.day{flex:0 0 auto;min-width:64px;padding:7px 10px;text-align:center;line-height:1.2}
-.day b{display:block;font:700 1.3rem/1.2 var(--display)}
-.day small{font-size:.8rem;color:var(--soft)}
+.day{flex:0 0 auto;padding:0 12px;min-height:42px;white-space:nowrap}
+.day b{font:700 1.15rem/1 var(--display);margin-left:5px}
+.day small{font-size:.88rem;color:var(--soft)}
 .day.none{opacity:.45;border-style:dashed}
-.day.any{font-weight:600;padding:7px 16px}
+.day.any{font-weight:600}
 .day:hover,.chip:hover{border-color:#fff}
 .day[aria-pressed=true],.chip[aria-pressed=true]{background:#f6f2f3;border-color:#f6f2f3;color:#171314;opacity:1}
 .day[aria-pressed=true] small{color:#4a4144}
-.pickdate{flex:0 0 auto;border:1px solid var(--line);background:var(--card);border-radius:6px;padding:0 10px;display:flex;flex-direction:column;justify-content:center;font-size:.8rem;color:var(--soft)}
-.pickdate{position:sticky;right:0;min-height:62px;box-shadow:-14px 0 14px var(--page)}
+.pickdate{flex:0 0 auto;border:1px solid var(--line);background:var(--card);border-radius:6px;padding:0 10px;display:flex;align-items:center;gap:8px;font-size:.88rem;color:var(--soft)}
+.pickdate{position:sticky;right:-4px;min-height:42px;box-shadow:-14px 0 14px var(--page)}
 .pickdate input{border:0;background:none;font-size:1rem;color:var(--ink);padding:0}
 .row{margin:22px 0 30px;position:relative}
 .row h2,.head h2{font:700 1.5rem/1.2 var(--display);margin-bottom:10px}
@@ -75,24 +80,31 @@ h1,h2,h3{margin:0;overflow-wrap:anywhere}
 .arrow{position:absolute;top:0;width:38px;height:34px;padding:0;border:1px solid var(--line);background:var(--card);border-radius:6px;font-size:1.2rem;line-height:1}
 .arrow.l{right:46px}.arrow.r{right:0}.arrow:hover{border-color:#fff}
 @media (hover:none){.arrow{display:none}}
-.filters{border:1px solid var(--line);border-radius:8px;padding:4px 16px;margin:6px 0 18px}
-.fl{display:flex;gap:10px 16px;align-items:center;padding:10px 0}
-.fl+.fl{border-top:1px solid var(--line)}
-.fl>span{flex:0 0 74px;color:var(--soft)}
-.chips{display:flex;flex-wrap:wrap;gap:8px;align-items:center;flex:1;min-width:0}
-.chip{padding:7px 13px;min-height:40px}
-.place{display:flex;gap:8px;flex:0 1 230px}
-.place input{min-width:0;width:100%;border:1px solid var(--line);background:var(--card);border-radius:6px;padding:7px 12px;min-height:40px}
-.hint{margin:0;color:var(--soft);font-size:.88rem;flex-basis:100%}
-.head{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;justify-content:space-between;margin:6px 0 12px}
-.head h2{margin:0}
-.head label{display:flex;gap:8px;align-items:center;color:var(--soft)}
-select{border:1px solid var(--line);background:var(--card);border-radius:6px;padding:8px 10px;min-height:42px;color:var(--ink)}
+.filters{display:flex;flex-wrap:wrap;gap:8px 28px;align-items:center;margin:0 0 10px}
+.chips{display:flex;gap:6px}
+.chip{padding:5px 13px;min-height:40px}
+.cost{display:flex;gap:12px;align-items:center;flex:1 1 260px;max-width:420px;min-height:40px}
+.cost output{flex:0 0 78px;font-weight:600;font-variant-numeric:tabular-nums}
+input[type=range]{flex:1;min-width:0;height:32px;accent-color:var(--red);cursor:pointer}
+dialog{width:min(440px,calc(100vw - 28px));max-height:calc(100dvh - 40px);overflow:auto;padding:20px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}
+dialog::backdrop{background:rgba(0,0,0,.65)}
+dialog h2{font:700 1.5rem/1.2 var(--display);margin-bottom:14px}
+dialog fieldset{border:0;margin:0 0 16px;padding:0}
+dialog legend,dialog .lab{font-weight:600;padding:0;margin-bottom:6px;display:block}
+dialog label.opt{display:flex;gap:10px;align-items:center;min-height:40px}
+dialog input[type=radio]{width:18px;height:18px;accent-color:var(--red);margin:0}
+dialog select,dialog input[type=text]{width:100%;border:1px solid #81777b;background:var(--page);border-radius:6px;padding:8px 12px;min-height:42px}
+dialog .two{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:18px}
+.hint{margin:6px 0 0;color:var(--soft);font-size:.88rem}
+.head{display:flex;flex-wrap:wrap;gap:2px 14px;align-items:center;justify-content:space-between;color:var(--soft);font-size:.95rem;margin:0 0 8px}
+.head h2{margin:0;font:600 1rem/1.4 system-ui,sans-serif;color:var(--ink)}
+.link{border:0;background:none;padding:6px 0;color:var(--soft);text-decoration:underline}
+.link:hover{color:#fff}
 .status{margin:14px 0;color:var(--soft)}
 progress{display:block;width:100%;height:6px;accent-color:var(--red);margin-top:6px}
-.venue{padding:18px 0;border-top:1px solid var(--line)}
+.venue{padding:14px 0;border-top:1px solid var(--line)}
 .venue h3{font-size:1.15rem}
-.venue p{margin:0 0 10px;color:var(--soft);font-size:.92rem}
+.venue p{margin:0 0 8px;color:var(--soft);font-size:.92rem}
 .venue p b{color:var(--ink)}
 .times{display:flex;flex-wrap:wrap;gap:10px}
 .stub{display:block;min-width:92px;max-width:220px;padding:8px 16px;background:var(--card);color:inherit;text-decoration:none;border:1px solid var(--line);border-radius:4px;position:relative}
@@ -107,15 +119,14 @@ progress{display:block;width:100%;height:6px;accent-color:var(--red);margin-top:
 details{border-top:1px solid var(--line);padding:14px 0}
 summary{cursor:pointer;font-weight:600;padding:6px 0}
 .empty{padding:28px 0}.empty p{margin:0 0 12px}
-footer{margin:40px 0 28px;padding-top:16px;border-top:1px solid var(--line);color:var(--soft);font-size:.88rem}
+footer{margin:44px 0 20px;color:#857b7f;font-size:.72rem;line-height:1.5}
+footer p{margin:0 0 4px}
 @media (max-width:620px){
   .pickdate{position:static;box-shadow:none}
-  .wrap{padding-left:14px;padding-right:14px}.top .wrap{gap:12px}.brand{font-size:1.25rem;width:62px}
-  .hero .wrap{gap:16px;padding-top:20px;padding-bottom:20px}.hero .poster{flex-basis:118px}.hero.small .poster{flex-basis:84px}
-  .hero p{font-size:.98rem;margin:8px 0 14px}
-  .fl{flex-direction:column;align-items:stretch;gap:6px}.fl>span{flex:none;font-size:.88rem}
-  .chips.scroll{flex-wrap:nowrap;overflow-x:auto;margin-right:-16px;padding:3px 16px 3px 3px;scrollbar-width:none}.chips.scroll .chip{flex:0 0 auto}
-  .place{flex:1 1 150px}
+  .wrap{padding-left:14px;padding-right:14px}.top .wrap{gap:8px}.brand{font-size:1.1rem;width:54px;margin-right:4px}.search{flex:1}
+  .hero .wrap{gap:16px;padding-top:16px;padding-bottom:16px}.hero .poster{flex-basis:96px}
+  .hero p{font-size:.98rem;margin:6px 0 12px}.main{padding:9px 20px}
+  .chips{width:100%}.chip{flex:1 1 auto;padding:5px 8px}.cost{max-width:none;flex-basis:100%}
 }
 @media (prefers-reduced-motion:reduce){.card .poster{transition:none}}
 </style>
@@ -124,23 +135,39 @@ footer{margin:40px 0 28px;padding-top:16px;border-top:1px solid var(--line);colo
 <div class="top"><div class="wrap">
   <button class="brand" id="home">Which Screen</button>
   <input class="search" id="q" type="search" placeholder="Search for a film" aria-label="Search for a film" autocomplete="off" enterkeyhint="search">
+  <button class="cog" id="cog" aria-label="Settings" title="Settings"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1"/><circle cx="12" cy="12" r="6.6"/></svg></button>
 </div></div>
 <div id="hero"></div>
 <main class="wrap">
+  <div id="film"></div>
   <div class="days" id="days" role="group" aria-label="Day"></div>
   <div class="status" id="status" role="status" hidden></div>
   <div class="filters" id="filters" hidden>
-    <div class="fl"><span id="lt">Time</span><div class="chips scroll" id="ftime" role="group" aria-labelledby="lt"></div></div>
-    <div class="fl"><span id="ld">Distance</span><div class="chips" id="fdist" role="group" aria-labelledby="ld"></div></div>
-    <div class="fl"><span id="lp">Price</span><div class="chips scroll" id="fprice" role="group" aria-labelledby="lp"></div></div>
+    <div class="chips" id="ftime" role="group" aria-label="Time of day"></div>
+    <label class="cost"><output id="costout" for="cost"></output><input type="range" id="cost" min="5" max="30" step="1" aria-label="Most you want to pay"></label>
   </div>
   <div id="out"></div>
   <footer>
-    <p>Times and prices can change, so check the cinema's page before you travel. Prices are a guide for one adult, checked <span id="pdate"></span>, and only shown where the cinema publishes them.</p>
+    <p>Times and prices can change, so check the cinema's page before you travel. Prices are a guide for one adult<span id="pdate"></span>.</p>
     <p>Screening data from <a href="https://clusterflick.com">Clusterflick</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>), with listings grouped by film and non-film events left out. Posters shown through <a href="https://en.wikipedia.org">Wikipedia</a> and belong to their owners. Postcodes are looked up with <a href="https://postcodes.io">postcodes.io</a>. <span id="fresh"></span></p>
   </footer>
 </main>
-<script src="prices.js?1"></script>
+<dialog id="settings" aria-labelledby="sh"><form method="dialog" id="sform">
+  <h2 id="sh">Settings</h2>
+  <fieldset><legend>Measure distance from</legend>
+    <label class="opt"><input type="radio" name="mode" value="auto"> My location</label>
+    <label class="opt"><input type="radio" name="mode" value="postcode"> A postcode</label>
+    <input type="text" id="pc" autocomplete="postal-code" placeholder="SE15 or N1C 4DN" aria-label="Postcode">
+    <p class="hint" id="phint" role="status"></p>
+  </fieldset>
+  <div class="two">
+    <label><span class="lab">Show cinemas</span><select id="sdist"><option value="0">At any distance</option><option value="1">Within 1 mile</option><option value="3">Within 3 miles</option><option value="5">Within 5 miles</option><option value="10">Within 10 miles</option></select></label>
+    <label><span class="lab">Order by</span><select id="ssort"><option value="near">Nearest</option><option value="time">Earliest</option><option value="price">Cheapest</option><option value="name">A to Z</option></select></label>
+  </div>
+  <button class="main" id="sdone">Done</button>
+</form></dialog>
+<script src="price-log.js"></script>
+<script src="prices.js?2"></script>
 <script>
 'use strict';
 const BASE='https://clusterflick.com/datasets/';
@@ -296,8 +323,11 @@ function fill(n){const a=art[n.dataset.art];if(!a||!a[0]||n.querySelector('img')
 function poster(f,now){const n=el('span',{className:'poster'},el('em',{textContent:f.title}));if(f.id){n.dataset.art=f.id;if(now)n.dataset.now=1;fill(n);wantArt(f.id)}return n}
 
 /* ---------- State: day and film live in the address so a search can be sent to someone ---------- */
-let day='',film='',place=null,sort='name';const pick={time:'',dist:0,price:0};
-try{place=JSON.parse(localStorage.getItem('place'))}catch{} if(place)sort='near';
+const MAXCOST=30,USUAL=25; // At 25 or more, cinemas with no known price stay in the main list, so none in the West End are hidden.
+let day='',film='',pickTime='';
+let set={mode:'auto',place:null,dist:0,sort:'near',cost:USUAL};
+try{set={...set,...JSON.parse(localStorage.getItem('settings')||'{}')};localStorage.removeItem('place')}catch{}
+const keep=()=>{try{localStorage.setItem('settings',JSON.stringify(set))}catch{}};
 function read(){const h=new URLSearchParams(location.hash.slice(1)),d=h.get('day')||'';
   day=/^\d{4}-\d\d-\d\d$/.test(d)&&!isNaN(noon(d))&&d>=today()?d:'';film=h.get('film')||''}
 function go(ch){
@@ -315,11 +345,11 @@ function drawDays(f){
   if(day&&!list.includes(day))list.push(day);
   const focus=box.contains(old)&&old.dataset.d;
   const kids=list.map((d,i)=>{const none=has&&!has.has(d),b=el('button',{className:'day'+(none?' none':''),onclick:()=>go({day:d})},
-    el('small',{textContent:i===0?'Today':say(d,{weekday:'short'})}),el('b',{textContent:say(d,{day:'numeric'})}),el('small',{textContent:say(d,{month:'short'})}));
+    el('small',{textContent:i===0?'Today':i>13?say(d,{weekday:'short',month:'short'}):say(d,{weekday:'short'})}),el('b',{textContent:say(d,{day:'numeric'})}));
     b.dataset.d=d;b.setAttribute('aria-pressed',d===day);b.setAttribute('aria-label',longDay(d)+(none?', no showings':''));return b});
   if(!f){const b=el('button',{className:'day any',textContent:'Any day',onclick:()=>go({day:''})});b.dataset.d='any';b.setAttribute('aria-pressed',!day);kids.unshift(b)}
   const inp=el('input',{type:'date',min:t,value:day,onchange:e=>{if(e.target.value>=t)go({day:e.target.value})}});
-  kids.push(el('label',{className:'pickdate'},'Other date',inp));
+  kids.push(el('label',{className:'pickdate'},'Date',inp));
   box.replaceChildren(...kids);box.scrollLeft=x;
   if(focus)box.querySelector(`[data-d="${focus}"]`)?.focus({preventScroll:true});
   const on=box.querySelector('[aria-pressed=true]');
@@ -348,12 +378,10 @@ function row(title,list,ranked){
   const arrow=(c,t,l,d)=>{const b=el('button',{className:'arrow '+c,textContent:t,onclick:()=>strip.scrollBy({left:d*strip.clientWidth*.85,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})});b.setAttribute('aria-label',l+title);return b};
   return[el('section',{className:'row'},el('h2',{textContent:title}),arrow('l','‹','Back in ',-1),arrow('r','›','More in ',1),strip)];
 }
-function hero(f,small,line,btn){
-  const h=el('section',{className:'hero'+(small?' small':'')}),bg=el('span',{}),a=art[f.id];
-  if(a&&a[0])h.append(el('img',{className:'blur',src:a[0],alt:''}));
-  const t=el('h1',{textContent:f.title,id:small?'ftitle':'htitle'});if(small)t.tabIndex=-1;
-  h.append(el('div',{className:'wrap'},poster(f,true),el('div',{},t,el('p',{textContent:line}),btn)));
-  if(f.id&&!a){const w=setInterval(()=>{if(!h.isConnected)return clearInterval(w);const z=art[f.id];if(z){clearInterval(w);if(z[0])h.prepend(el('img',{className:'blur',src:z[0],alt:''}))}},300)}
+function hero(f,line,btn){
+  const h=el('section',{className:'hero'}),blur=()=>{const a=art[f.id];if(a&&a[0])h.prepend(el('img',{className:'blur',src:a[0],alt:''}));return a};
+  h.append(el('div',{className:'wrap'},poster(f,true),el('div',{},el('h1',{textContent:f.title}),el('p',{textContent:line}),btn)));
+  if(!blur()&&f.id){const w=setInterval(()=>{if(!h.isConnected||blur())clearInterval(w)},300)}
   return h;
 }
 function drawHome(){
@@ -370,7 +398,7 @@ function drawHome(){
   if(!all.length){$('hero').replaceChildren();return $('out').replaceChildren(...(loading||!films.size?[]:[el('div',{className:'empty'},el('p',{textContent:'Nothing is listed for this day yet.'}),el('button',{className:'plain',textContent:'Show any day',onclick:()=>go({day:''})}))]))}
   const yr=new Date().getFullYear(),now=all.filter(x=>x.n),top=now.slice(0,10),rest=now.slice(10),old=x=>yearOf(x.f)&&yearOf(x.f)<=yr-10,stage=x=>EVENT.test(x.f.title);
   const lead=top[0]||all[0],when=day?(day===today()?'today':'on '+longDay(day)):'this week';
-  $('hero').replaceChildren(hero(lead.f,false,lead.n?`On at ${plural(lead.n,'London cinema')} ${when}`:'From '+longDay(lead.first),el('button',{className:'main',textContent:'See times',onclick:()=>open(lead.f)})));
+  $('hero').replaceChildren(hero(lead.f,lead.n?`On at ${plural(lead.n,'London cinema')} ${when}`:'From '+longDay(lead.first),el('button',{className:'main',textContent:'See times',onclick:()=>open(lead.f)})));
   const soon=day?[]:all.filter(x=>!x.n&&!old(x)&&!stage(x)&&x.first<=addDays(today(),120)).sort((a,b)=>b.all-a.all).slice(0,24);
   const at=new Map([...document.querySelectorAll('.row')].map(r=>[r.firstChild.textContent,r.querySelector('.strip')?.scrollLeft]));
   $('out').replaceChildren(
@@ -384,38 +412,48 @@ function drawHome(){
   for(const r of document.querySelectorAll('.row'))if(at.get(r.firstChild.textContent))r.querySelector('.strip').scrollLeft=at.get(r.firstChild.textContent);
 }
 
-/* ---------- One film: filters ---------- */
-const TIMES=[['','Any time'],['5-12','Before 12'],['12-17','12 to 5pm'],['17-20','5 to 8pm'],['20-29','After 8pm']],
-  DISTS=[[0,'Any'],[1,'1 mile'],[3,'3 miles'],[5,'5 miles'],[10,'10 miles']],COSTS=[[0,'Any price'],[8,'Under £8'],[10,'Under £10'],[15,'Under £15']];
-const chips=(list,key)=>list.map(([v,t])=>{const b=el('button',{className:'chip',textContent:t,onclick:()=>{pick[key]=v;render();document.querySelector(`[data-k="${key+v}"]`)?.focus({preventScroll:true})}});b.dataset.k=key+v;b.setAttribute('aria-pressed',pick[key]===v);return b});
-let placeNote='';
-function setPlace(p){place=p;placeNote='';if(p)sort='near';else{pick.dist=0;if(sort==='near')sort='name'}try{p?localStorage.setItem('place',JSON.stringify(p)):localStorage.removeItem('place')}catch{}render()}
-const noPlace=t=>{placeNote=t;render()};
-function locate(){
-  if(!navigator.geolocation)return noPlace('Your location is not available here. Enter a postcode instead.');
-  noPlace('Finding you');
-  navigator.geolocation.getCurrentPosition(p=>setPlace({g:[+p.coords.latitude.toFixed(3),+p.coords.longitude.toFixed(3)],n:'you'}),()=>noPlace('Your location is not available. Enter a postcode instead.'),{timeout:15000,maximumAge:6e5});
-}
-async function postcode(e){
-  e.preventDefault();const c=e.target.elements.pc.value.toUpperCase().replace(/[^A-Z0-9]/g,'');if(!c)return;
-  try{let r=null;for(const kind of c.length>4?['postcodes']:['outcodes']){const x=await fetch(`https://api.postcodes.io/${kind}/${c}`,{signal:AbortSignal.timeout(10000)});if(x.ok)r=(await x.json()).result;else if(x.status!==404)throw Error(x.status)}
-    if(!r||r.latitude==null)return noPlace('That postcode was not found. Try one like SE15 or N1C 4DN.');
-    setPlace({g:[r.latitude,r.longitude],n:r.postcode||r.outcode});
-  }catch{noPlace('The postcode lookup did not respond. Try again in a moment.')}
-}
+/* ---------- One film: filters and settings ---------- */
+const TIMES=[['','Anytime','All showings'],['18-29','Evening','6pm onwards'],['12-18','Afternoon','12 to 6pm'],['5-12','Day','Before 12']];
 function drawFilters(){
-  $('ftime').replaceChildren(...chips(TIMES,'time'));$('fprice').replaceChildren(...chips(COSTS,'price'));
-  const d=$('fdist');
-  if(place){d.replaceChildren(...chips(DISTS,'dist'),el('button',{className:'plain',textContent:`From ${place.n}. Change`,onclick:()=>{setPlace(null);$('fdist').querySelector('button').focus({preventScroll:true})}}));return}
-  if(d.querySelector('form')){d.querySelector('.hint').textContent=placeNote;return}
-  const i=el('input',{name:'pc',placeholder:'or postcode',autocomplete:'postal-code'});i.setAttribute('aria-label','Postcode');
-  const h=el('p',{className:'hint',textContent:placeNote});h.setAttribute('role','status');
-  d.replaceChildren(el('button',{className:'chip',textContent:'Use my location',onclick:locate}),el('form',{className:'place',onsubmit:postcode},i,el('button',{className:'chip',textContent:'Go'})),h);
+  const on=document.activeElement?.dataset?.k;
+  $('ftime').replaceChildren(...TIMES.map(([v,t,h])=>{const b=el('button',{className:'chip',textContent:t,title:h,onclick:()=>{pickTime=v;render()}});b.dataset.k=v||'any';b.setAttribute('aria-pressed',pickTime===v);b.setAttribute('aria-label',`${t}, ${h}`);return b}));
+  if(on)document.querySelector(`[data-k="${on}"]`)?.focus({preventScroll:true});
+  $('cost').value=set.cost;showCost();
 }
-const PREMIUM=/IMAX|4DX|ScreenX|Dolby|Q&A|Premiere|Live score|conversation|Panel|Multi-film/;
-function price(s){const p=PRICES[s.v];if(!p||s.special||s.tags.some(t=>PREMIUM.test(t)||(t==='3D'&&!p.threeD)))return null;
-  const d=dayOf(s.t);return Math.round(p.at(noon(d).getUTCDay(),+fTime.format(s.t).slice(0,2),BANK_HOLIDAYS.has(d),s)*100)/100}
-const money=(s,c)=>(PRICES[s.v].from?'from £':'£')+(Number.isInteger(c)?c:c.toFixed(2));
+function showCost(){const t=set.cost>=MAXCOST?'Any price':'Up to £'+set.cost;$('costout').textContent=t;$('cost').setAttribute('aria-valuetext',t)}
+$('cost').oninput=e=>{set.cost=+e.target.value;showCost();const f=films.get(film);if(f)drawFilm(f)};
+$('cost').onchange=keep;
+let located=false,where='';
+function setPlace(g,n){const moved=!set.place||miles(g,set.place.g)>.1||set.place.n!==n;where='';if(moved){set.place={g,n};keep();if(film)render()}hint()}
+function locate(){ // asked for once a visit, when a film is first opened
+  if(set.mode!=='auto'||located)return;located=true;
+  const no=()=>{where='Your location is not available. Allow it in the browser, or use a postcode.';if(set.mode==='auto'&&set.place){set.place=null;keep()}hint();if(film)render()};
+  if(!navigator.geolocation)return no();
+  where='Finding you';hint();
+  navigator.geolocation.getCurrentPosition(p=>{if(set.mode==='auto')setPlace([+p.coords.latitude.toFixed(3),+p.coords.longitude.toFixed(3)],'')},no,{timeout:15000,maximumAge:6e5});
+}
+async function postcode(){
+  const c=$('pc').value.toUpperCase().replace(/[^A-Z0-9]/g,'');if(!c||set.mode!=='postcode')return true;
+  if(set.place&&set.place.n.replace(' ','')===c)return true;
+  where='Looking up '+c;hint();
+  try{const x=await fetch(`https://api.postcodes.io/${c.length>4?'postcodes':'outcodes'}/${c}`,{signal:AbortSignal.timeout(10000)});
+    if(!x.ok&&x.status!==404)throw Error(x.status);const r=x.ok?(await x.json()).result:null;
+    if(!r||r.latitude==null){where='That postcode was not found. Try one like SE15 or N1C 4DN.';hint();return false}
+    setPlace([r.latitude,r.longitude],r.postcode||r.outcode);return true;
+  }catch{where='The postcode lookup did not respond. Try again in a moment.';hint();return false}
+}
+function hint(){$('phint').textContent=where||(set.mode==='auto'&&set.place?'Using your location. It stays on this device.':'')}
+function drawSettings(){for(const x of document.getElementsByName('mode'))x.checked=x.value===set.mode;$('pc').hidden=set.mode!=='postcode';$('pc').value=set.mode==='postcode'&&set.place?set.place.n:'';$('sdist').value=set.dist;$('ssort').value=set.sort;hint()}
+const openSettings=()=>{drawSettings();$('settings').showModal()};
+$('cog').onclick=openSettings;
+for(const x of document.getElementsByName('mode'))x.onchange=()=>{set.mode=x.value;set.place=null;where='';located=false;keep();drawSettings();if(x.value==='auto')locate();else $('pc').focus();render()};
+$('sdist').onchange=e=>{set.dist=+e.target.value;keep();render()};
+$('ssort').onchange=e=>{set.sort=e.target.value;keep();render()};
+$('sform').onsubmit=async e=>{e.preventDefault();if(await postcode())$('settings').close()};
+$('settings').onclick=e=>{if(e.target===$('settings'))$('settings').close()};
+const PREMIUM=/IMAX|4DX|ScreenX|Dolby|Q&A|Premiere|Live score|conversation|Panel|Multi-film|3D/;
+const price=s=>priceOf(s,dayOf(s.t),fTime.format(s.t),!s.special&&!s.tags.some(t=>PREMIUM.test(t)));
+const money=(s,c)=>((PRICES[s.v]||{from:true}).from?'from £':'£')+(Number.isInteger(c)?c:c.toFixed(2));
 const miles=(a,b)=>{const r=Math.PI/180,x=Math.sin((b[0]-a[0])*r/2)**2+Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.sin((b[1]-a[1])*r/2)**2;return 7918*Math.asin(Math.sqrt(x))};
 
 /* ---------- One film: showings ---------- */
@@ -430,22 +468,22 @@ function venue({v,s,d}){return el('section',{className:'venue'},el('h3',{textCon
     el('a',{href:'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(v.n+', '+v.a),target:'_blank',rel:'noopener noreferrer',textContent:v.a||'Map'})),
   el('div',{className:'times'},...s.map(x=>stub(x,v.n))))}
 function drawFilm(f){
-  const m=daysFor(f),all=m.get(day)||[],[a,b]=pick.time?pick.time.split('-').map(Number):[0,29];
+  const m=daysFor(f),all=m.get(day)||[],[a,b]=pickTime?pickTime.split('-').map(Number):[0,29],place=set.place,sort=set.sort==='near'&&!place?'name':set.sort;
+  const far=k=>place&&V[k].g?miles(place.g,V[k].g):null;
   const group=list=>{const g=new Map();for(const x of list)g.has(x.s.v)?g.get(x.s.v).push(x):g.set(x.s.v,[x]);
-    return[...g].map(([k,s])=>({v:V[k],s,d:place&&V[k].g?miles(place.g,V[k].g):null,c:Math.min(...s.map(x=>x.c??1e9))}))
-      .sort((p,q)=>(sort==='near'&&place?(p.d??1e9)-(q.d??1e9):sort==='time'?p.s[0].s.t-q.s[0].s.t:sort==='price'?p.c-q.c:0)||p.v.n.localeCompare(q.v.n))};
-  const near=k=>!place||!pick.dist||(V[k].g&&miles(place.g,V[k].g)<=pick.dist);
-  const fit=all.filter(s=>{let h=+fTime.format(s.t).slice(0,2);if(h<5)h+=24;return h>=a&&h<b&&near(s.v)}).map(s=>({s,c:price(s)}));
-  const yes=group(pick.price?fit.filter(x=>x.c!=null&&x.c<pick.price):fit),maybe=pick.price?group(fit.filter(x=>x.c==null)):[];
+    return[...g].map(([k,s])=>({v:V[k],s,d:far(k),c:Math.min(...s.map(x=>x.c??1e9))}))
+      .sort((p,q)=>(sort==='near'?(p.d??1e9)-(q.d??1e9):sort==='time'?p.s[0].s.t-q.s[0].s.t:sort==='price'?p.c-q.c:0)||p.v.n.localeCompare(q.v.n))};
+  const fit=all.filter(s=>{let h=+fTime.format(s.t).slice(0,2);if(h<5)h+=24;return h>=a&&h<b&&(!set.dist||!place||(far(s.v)??1e9)<=set.dist)}).map(s=>({s,c:price(s)}));
+  const open=set.cost>=USUAL,any=set.cost>=MAXCOST,yes=group(fit.filter(x=>x.c==null?open:any||x.c<=set.cost)),maybe=open?[]:group(fit.filter(x=>x.c==null));
   const out=[];
   if(yes.length||maybe.length){
-    const sel=el('select',{onchange:e=>{sort=e.target.value;render();document.querySelector('.head select').focus({preventScroll:true})}},...[['name','A to Z'],...(place?[['near','Nearest']]:[]),['time','Earliest'],['price','Cheapest']].map(([v,t])=>el('option',{value:v,textContent:t,selected:v===sort})));
-    const h=el('h2',{textContent:`${plural(yes.length,'cinema')}${pick.price?` under £${pick.price}`:''} on ${longDay(day)}`});h.setAttribute('aria-live','polite');
-    out.push(el('div',{className:'head'},h,el('label',{},'Order',sel)),...yes.map(venue));
-    if(maybe.length)out.push(el('details',{open:!yes.length},el('summary',{textContent:`${plural(maybe.length,'cinema')} with showings where we don't know the price`}),...maybe.map(venue)));
+    const h=el('h2',{textContent:plural(yes.length,'cinema')+(open?'':` up to £${set.cost}`)});h.setAttribute('aria-live','polite');
+    const order={near:'Nearest first',time:'Earliest first',price:'Cheapest first',name:'A to Z'}[sort]+(set.dist&&place?`, within ${plural(set.dist,'mile')}`:'');
+    out.push(el('div',{className:'head'},h,el('button',{className:'link',textContent:set.sort==='near'&&!place&&where!=='Finding you'?'A to Z. Set your location':order,onclick:openSettings})),...yes.map(venue));
+    if(maybe.length)out.push(el('details',{open:!yes.length},el('summary',{textContent:`${plural(maybe.length,'cinema')} with no known price`}),...maybe.map(venue)));
   }else if(!loading){
     const e=el('div',{className:'empty'});
-    if(all.length)e.append(el('p',{textContent:'No showings match these filters.'}),el('button',{className:'plain',textContent:'Clear filters',onclick:()=>{Object.assign(pick,{time:'',dist:0,price:0});render()}}));
+    if(all.length)e.append(el('p',{textContent:'No showings match these filters.'}),el('button',{className:'plain',textContent:'Clear filters',onclick:()=>{pickTime='';set.dist=0;set.cost=USUAL;keep();render()}}));
     else{const ds=[...m.keys()].sort(),n=ds.find(d=>d>day)||ds[ds.length-1];
       e.append(el('p',{textContent:n?`No London showings on ${longDay(day)}.`:'There are no upcoming London showings of this film.'}));
       if(n)e.append(el('button',{className:'plain',textContent:'See '+longDay(n),onclick:()=>go({day:n})}))}
@@ -459,16 +497,19 @@ function render(){
   if(f&&!day)day=[...daysFor(f).keys()].sort()[0]||today();
   document.title=f?f.title+' in London':'Which Screen: London cinema times';
   drawDays(f);$('filters').hidden=!f;
-  if(!film){shown='';return drawHome()}
-  if(!f){shown='';$('hero').replaceChildren();return $('out').replaceChildren(...(loading?[]:[el('div',{className:'empty'},el('p',{textContent:'This film has no upcoming London showings.'}),el('button',{className:'plain',textContent:'See all films',onclick:()=>go({film:''})}))]))}
+  if(!f){shown='';$('film').replaceChildren()}
+  if(!film)return drawHome();
+  $('hero').replaceChildren();
+  if(!f)return $('out').replaceChildren(...(loading?[]:[el('div',{className:'empty'},el('p',{textContent:'This film has no upcoming London showings.'}),el('button',{className:'plain',textContent:'See all films',onclick:()=>go({film:''})}))]));
   const sig=f.key+f.title;
-  if(shown!==sig){shown=sig;$('hero').replaceChildren(hero(f,true,yearOf(f)||'',el('button',{className:'plain',textContent:'All films',onclick:()=>{$('q').value='';go({film:'',day:''});scrollTo(0,0)}})))}
-  drawFilters();drawFilm(f);
+  if(shown!==sig){shown=sig;const b=el('button',{className:'back',textContent:'‹',onclick:()=>{$('q').value='';go({film:'',day:''});scrollTo(0,0)}});b.setAttribute('aria-label','All films');
+    const t=el('h1',{textContent:f.title+' ',id:'ftitle',tabIndex:-1});if(yearOf(f))t.append(el('small',{textContent:yearOf(f)}));$('film').replaceChildren(el('div',{className:'film'},b,poster(f,true),t))}
+  drawFilters();drawFilm(f);locate();
 }
 let timer;$('q').oninput=()=>{clearTimeout(timer);timer=setTimeout(()=>{if(film)go({film:'',day:''});else render();scrollTo(0,0)},140)};
 $('q').onkeydown=e=>{if(e.key==='Enter')e.target.blur()};
 $('home').onclick=()=>{$('q').value='';go({film:'',day:''});scrollTo(0,0)};
-$('pdate').textContent=new Intl.DateTimeFormat('en-GB',{timeZone:'UTC',day:'numeric',month:'long',year:'numeric'}).format(noon(PRICES_CHECKED));
+if(typeof PRICE_LOG!=='undefined'&&PRICE_LOG.checked)$('pdate').textContent=', last checked '+new Intl.DateTimeFormat('en-GB',{timeZone:'UTC',day:'numeric',month:'long'}).format(noon(PRICE_LOG.checked));
 read();render();load();
 </script>
 </body>

@@ -10,5 +10,9 @@ and keeps the download on their device until a new release is out.
 - TMDB metadata in those files is not covered by that licence, so only the TMDB id is used, to group titles.
 - Clusterflick's `data-combined` file is not licensed for reuse. Do not switch to it.
 - Posters and film years come from Wikipedia, found through Wikidata by film id, in the visitor's browser.
-- `prices.js` is a hand-checked guide. Each entry names its source. Recheck it now and then, update the date at
-  the top, and leave out any cinema that does not publish its prices.
+- Ticket prices: `log/collect.py` runs every morning on GitHub (`.github/workflows/prices.yml`) and writes the log in
+  `log/` and `price-log.js`. `prices.js` holds each cinema's rule for which rate applies when.
+  Nothing is averaged. The most recent price wins, for the same cinema, weekday, part of day, screen and format.
+- To add a price you have seen, add a line to `log/sightings.csv` with the cheapest adult price including fees.
+  Leave `screen` empty unless the price is only for that screen.
+- Only read a cinema automatically if its robots.txt and terms allow it. Vue's terms ban it (4.4 and 4.5).
