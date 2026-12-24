@@ -9,11 +9,11 @@ const PRICES={
   // Seen on 24 December 2026, one evening showing at each. Not logged automatically: Vue's terms do not allow it.
   ...Object.fromEntries(Object.entries({bromley:9.99,'croydon-purley-way':9.49,dagenham:4.99,eltham:7.49,'finchley-road':7.99,'fulham-broadway':7.49,harrow:8.99,islington:9.99,
     'leicester-square':9.99,'north-finchley':7.49,romford:4.99,westfield:8.49,'westfield-stratford-city':7.49,'wood-green':6.99}).map(([k,p])=>['myvue.com-'+k,{from:true,at:flat(p)}])),
-  // Seen on their booking pages on 24 December 2026
-  'thegardencinema.co.uk':{at:flat(15)},
-  'thearzner.com':{at:flat(16)},
-  'thelexicinema.co.uk':{at:flat(16.5)},
-  // From the daily log
+  // From the daily log. Garden, Arzner, Phoenix and Barbican need no rule: the log has the price of each showing
+  'thegardencinema.co.uk':{},'thearzner.com':{},'barbican.org.uk':{},
+  'thelexicinema.co.uk':{at:(w,h,hol,s,r)=>{const next=r.peak2027&&dayOf(s.t)>='2027'; // no rate is published for Tuesday to Thursday daytime, or Friday 5 to 6pm
+    return(weekend(w,hol)||(w===5&&h>=18)?next?r.peak2027:r.peak:w===1?r.mon:w<=4&&h>=17?r.evening:h<17&&next&&(w===3||w===5)?r.matinee2027:h<17&&w===5?r.friMatinee:NaN)+r.fee}},
+  'richmix.org.uk':{at:(w,h,hol,s,r)=>(weekend(w,hol)||h>=17&&w>1?r.peak:w===1?r.mon:r.matinee)+1.5}, // 1.50 fee is in its terms
   'peckhamplex.london':{threeD:true,at:(w,h,hol,s,r)=>r.all+(s.tags.includes('3D')?r.threeD:0)},
   'princecharlescinema.com':{at:(w,h,hol,s,r)=>(weekend(w,hol)||h>=17?r.peak:r.matinee)+r.fee},
   'genesiscinema.co.uk':{from:true,threeD:true,at:(w,h,hol,s,r)=>(w>=1&&w<=3?r.monWed:w===4?r.thu:r.friSun)+2+(s.tags.includes('3D')?r.threeD:0)}, // 2.00 fee is on the booking page

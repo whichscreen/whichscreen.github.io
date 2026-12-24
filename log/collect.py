@@ -2,15 +2,17 @@
 
 Only reads pages that the cinema's robots.txt and terms allow (checked 2026-12-24). Do not add Vue: its terms
 4.4 and 4.5 ban automated access. Odeon, Cineworld and Curzon refuse automated visits, Everyman's booking
-pages are closed to robots, and Picturehouse publishes no prices. Put prices people have seen in sightings.csv.
+pages are closed to robots, and Picturehouse publishes no prices. BFI, Chiswick, Regent Street and Ticketsource
+(Close-Up) refuse robots too. Riverside's published price does not match its checkout, so it is left out.
+Put prices people have seen in sightings.csv. robots.txt is read again on every run, and a page it closes is not read.
 
 Writes  rates.csv      every published rate, one line each time it changes
-        sightings.csv  prices of particular showings (Omniplex automatically, any cinema by hand)
+        sightings.csv  prices of particular showings (Omniplex, BOOKING and Barbican automatically, any cinema by hand)
         status.json    when each cinema was last read
         ../price-log.js  what the site uses: the latest rates and the latest like-for-like sightings
 Nothing is ever averaged: the most recent price seen wins.
 """
-import csv, datetime as dt, html, json, pathlib, re, sys, urllib.request, zoneinfo
+import collections, csv, datetime as dt, html, json, pathlib, re, sys, time, urllib.error, urllib.parse, urllib.request, urllib.robotparser, zoneinfo
 from concurrent.futures import ThreadPoolExecutor
 
 HERE = pathlib.Path(__file__).parent
@@ -46,9 +48,21 @@ PAGES = {
     'institut-francais.org.uk': ('https://www.institut-francais.org.uk/visit-contact-us/ticket-prices/',
         {'mon': r'Mon ' + P, 'matinee': r'before 5pm ' + P, 'peak': r'after 5pm ' + P, 'fee': P + r' booking fee per transaction',
          'mMon': r'Mon £[\d.]+ ' + P, 'mMatinee': r'before 5pm £[\d.]+ ' + P, 'mPeak': r'after 5pm £[\d.]+ ' + P}),
+    # A name starting with ? may be missing: the 2027 prices are a notice that will go once they are the normal ones.
+    'thelexicinema.co.uk': ('https://thelexicinema.co.uk/TheLexiCinema.dll/Page?p=4&m=m&sp=1',
+        {'peak': r'Bank Holidays Standard ' + P, 'evening': r'from 5pm Standard ' + P, 'friMatinee': r'FRIDAY MATINEES . before 5pm Standard ' + P,
+         'mon': r'excluding Bank Holidays\) All Tickets ' + P, 'fee': r'online ?, a ' + P + ' admin fee',
+         '?peak2027': r'increase in 2027\. Peak tickets will be priced at ' + P, '?matinee2027': r'Wednesdays and Fridays will be priced at ' + P}),
+    'richmix.org.uk': ('https://richmix.org.uk/tickets-bookings-offers',
+        {'mon': r'MON \(except Bank Holidays\) Adult: ' + P, 'matinee': r'\(before 5pm\) Adult: ' + P, 'peak': r'bank holidays \(all day\) Adult: ' + P}),
     'davidleancinema.org.uk': ('https://www.davidleancinema.org.uk/ticket-prices/', {'all': r'Adults: ' + P}),
 }
 OMNIPLEX = 'omniplex.co.uk-sutton'
+# Booking pages that show the price of the showing: {venue: (most pages a day, compulsory fee not in the price)}.
+# These pages are large, so a few are read each day, soonest showings first, with a pause between them.
+BOOKING = {'thearzner.com': (10, 0), 'phoenixcinema.co.uk': (10, 0), 'thelexicinema.co.uk': (10, 1), 'thegardencinema.co.uk': (16, 0)}
+BARBICAN = 'barbican.org.uk'
+PAUSE = 2
 HOLIDAYS = set(re.findall(r"'(\d{4}-\d\d-\d\d)'", (HERE.parent / 'prices.js').read_text().split('BANK_HOLIDAYS')[1].split(']')[0]))
 EVENT = re.compile(r'\b(NT Live|National Theatre|RBO|Royal (Ballet|Opera)|Met(ropolitan)? Opera|Exhibition on Screen|Marathon|Quiz|Double Bill|Triple Bill|Panto|Concert|Q&A)\b', re.I)
 FORMATS = {'imax': 'IMAX', '4dx': '4DX', 'screenx': 'ScreenX', 'dolby-cinema': 'Dolby Cinema'}
@@ -60,6 +74,30 @@ def get(url):
         return r.read().decode('utf8', 'replace')
 
 
+robots = {}
+
+
+def allowed(url):
+    host = urllib.parse.urlparse(url).netloc
+    if host not in robots:
+        rules = urllib.robotparser.RobotFileParser()
+        try:
+            page = get(f'https://{host}/robots.txt')
+            rules.parse([] if '<html' in page.lower() else page.splitlines())
+        except urllib.error.HTTPError as e:
+            if e.code not in (404, 410):
+                raise
+            rules.parse([])
+        robots[host] = rules
+    return robots[host].can_fetch(UA['User-Agent'], url)
+
+
+def polite(url):
+    if not allowed(url):
+        raise ValueError('robots.txt no longer allows this page')
+    return get(url)
+
+
 def text(page):
     page = re.sub(r'<(script|style)\b.*?</\1>', ' ', page, flags=re.S | re.I)
     return re.sub(r'\s+', ' ', html.unescape(re.sub(r'<[^>]+>', ' ', page)))
@@ -67,9 +105,12 @@ def text(page):
 
 def read_rates(venue):
     url, patterns = PAGES[venue]
-    t, out = text(get(url)), {}
+    t, out = text(polite(url)), {}
     for name, pattern in patterns.items():
         m = re.search(pattern, t)
+        if not m and name[0] == '?':
+            continue
+        name = name.lstrip('?')
         if not m:
             raise ValueError(f'"{name}" not found, the page may have changed')
         value = float(m[1]) / (100 if ')p' in pattern else 1)
@@ -80,7 +121,7 @@ def read_rates(venue):
 
 
 def read_omniplex():
-    page = get('https://www.omniplexcinemas.co.uk/cinema/sutton')
+    page = polite('https://www.omniplexcinemas.co.uk/cinema/sutton')
     shows = {}
     for s in json.loads(get(f'https://clusterflick.com/datasets/venues/{OMNIPLEX}.json')):
         for p in s['performances']:
@@ -97,6 +138,92 @@ def read_omniplex():
                          'screen': screen, 'format': kind, 'price': m[1], 'source': 'cinema page'})
     if not rows:
         raise ValueError('no showings with prices found, the page may have changed')
+    return rows
+
+
+def coming(venue):
+    """Showings from now on, soonest first: (when, screen, format, booking page, film page)."""
+    out = []
+    for s in json.loads(get(f'https://clusterflick.com/datasets/venues/{venue}.json')):
+        for p in s['performances']:
+            when = dt.datetime.fromtimestamp(p['time'] / 1000, LONDON)
+            if when < NOW or (p.get('status') or {}).get('soldOut'):
+                continue
+            f = p.get('format') or {}
+            kind = 'event' if s['category'] != 'movie' or EVENT.search(s['title']) else FORMATS.get(f.get('presentation')) or ('3D' if f.get('dimension') == '3d' else '')
+            out.append((when, p.get('screen') or '', kind, p.get('bookingUrl') or '', s.get('url') or ''))
+    return sorted(out)
+
+
+def sighting(venue, show, price, source):
+    return {'seen_on': TODAY, 'cinema': venue, 'show_date': show[0].date().isoformat(), 'show_time': show[0].strftime('%H:%M'),
+            'screen': show[1], 'format': show[2], 'price': f'{price:g}', 'source': source}
+
+
+def due(shows, venue, sightings, days):
+    """Showings never read come first, then any not read for some days."""
+    last = {}
+    for r in sightings:
+        if r['cinema'] == venue and r['source'] != 'checked by hand':
+            last[r['show_date'], r['show_time'], r['screen']] = r['seen_on']
+    key = lambda s: (s[0].date().isoformat(), s[0].strftime('%H:%M'), s[1])
+    old = (NOW.date() - dt.timedelta(days=days)).isoformat()
+    return [s for s in shows if key(s) not in last] + [s for s in shows if last.get(key(s), '9') < old]
+
+
+def band_of(date, time):
+    """The part of the week a price stands for. The same bands are in aboutPrice, in prices.js."""
+    day, evening = dt.date.fromisoformat(date).isoweekday(), not 5 <= int(time[:2]) < 18
+    week = 'peak' if date in HOLIDAYS or day > 5 or (day == 5 and evening) else 'mon' if day == 1 else 'mid'
+    return week + ('|e' if evening else '|d')
+
+
+def choose(shows, venue, sightings, most):
+    """Half the soonest showings, half from parts of the week with prices from fewer than two dates."""
+    when = lambda s: (s[0].date().isoformat(), s[0].strftime('%H:%M'))
+    picked, dates = shows[:most // 2], {}
+    for r in sightings:
+        if r['cinema'] == venue and r['source'] != 'checked by hand' and not r['format']:
+            dates.setdefault(band_of(r['show_date'], r['show_time']), set()).add(r['show_date'])
+    for s in picked:
+        dates.setdefault(band_of(*when(s)), set()).add(when(s)[0])
+    for s in shows[most // 2:]:
+        known = dates.setdefault(band_of(*when(s)), set())
+        if len(picked) < most and not s[2] and len(known) < 3 and when(s)[0] not in known:
+            picked.append(s)
+            known.add(when(s)[0])
+    return picked + [s for s in shows if s not in picked][:most - len(picked)]
+
+
+def read_booking(venue, sightings):
+    most, fee = BOOKING[venue]
+    rows, tried = [], 0
+    for show in choose([s for s in due(coming(venue), venue, sightings, 10) if 'TcsPerformance' in s[3]], venue, sightings, most):
+        if tried:
+            time.sleep(PAUSE)
+        tried += 1
+        # The first adult or standard ticket is the ordinary seat. Pay-what-you-can showings have none, so are passed over.
+        m = re.search(r'(?:Adult|Standard) \(' + P + r'\)', text(polite(show[3])))
+        if m and 2 <= float(m[1]) <= 60:
+            rows.append(sighting(venue, show, float(m[1]) + fee, 'booking page'))
+    if tried > 4 and not rows:
+        raise ValueError('no prices found, the page may have changed')
+    return rows
+
+
+def read_barbican(_, sightings):
+    shows, rows, films = coming(BARBICAN), [], []
+    for s in due(shows, BARBICAN, sightings, 5):
+        if s[4] not in films and s[4].startswith('https://www.barbican.org.uk/whats-on/'):
+            films.append(s[4])
+    for i, film in enumerate(films[:20]):
+        if i:
+            time.sleep(PAUSE)
+        m = re.search(r'Ticket prices Standard ' + P + r' \(£', text(polite(film)))  # one price for the film, fee included
+        if m and 2 <= float(m[1]) <= 60:
+            rows += [sighting(BARBICAN, s, float(m[1]), 'cinema page') for s in shows if s[4] == film]
+    if len(films) > 4 and not rows:
+        raise ValueError('no prices found, the page may have changed')
     return rows
 
 
@@ -128,18 +255,21 @@ def main():
     with ThreadPoolExecutor(6) as pool:
         jobs = {v: pool.submit(attempt, read_rates, v) for v in PAGES}
         jobs[OMNIPLEX] = pool.submit(attempt, read_omniplex)
-    for venue, job in jobs.items():
+        jobs[BARBICAN] = pool.submit(attempt, read_barbican, BARBICAN, sightings)
+        booking = {v: pool.submit(attempt, read_booking, v, sightings) for v in BOOKING}
+    for venue, job in [*jobs.items(), *booking.items()]:
         found, problem = job.result()
-        st = status.setdefault(venue, {'last_read': None})
+        shows = job in booking.values()
+        st = status.setdefault(venue + ' booking' if shows else venue, {'last_read': None})
         st['problem'] = problem
         if problem:
             print(f'PROBLEM {venue}: {problem}')
             continue
         st['last_read'] = TODAY
-        if venue == OMNIPLEX:
-            # One line per showing: today's reading replaces an earlier one only if the price moved.
+        if shows or venue in (OMNIPLEX, BARBICAN):
+            # Omniplex: a new line only if the price moved. The others are read bit by bit, so every reading is kept to show when it was made.
             seen = {(r['cinema'], r['show_date'], r['show_time'], r['screen']): r['price'] for r in sightings}
-            fresh = [r for r in found if seen.get((r['cinema'], r['show_date'], r['show_time'], r['screen'])) != r['price']]
+            fresh = [r for r in found if venue != OMNIPLEX or seen.get((r['cinema'], r['show_date'], r['show_time'], r['screen'])) != r['price']]
             sightings += fresh
             print(f'{venue}: {len(found)} showings read, {len(fresh)} new')
             continue
@@ -158,7 +288,9 @@ def main():
     # Like for like: same cinema, weekday (or bank holiday), part of day, screen and format. Latest sighting wins.
     # Prices checked by hand also stand, marked "about", for that cinema's other showings in the same band: Tuesday to
     # Thursday or Friday to Sunday (and bank holidays), evening or daytime. Mondays are often cheap, so they stand alone.
-    like, exact, about = {}, {}, {}
+    # The same goes for prices read from booking pages, once showings on two dates in the band share one. The commonest is used there,
+    # because these cinemas mix cheap family and club screenings in with ordinary ones.
+    like, exact, about, bands = {}, {}, {}, {}
     oldest = (NOW.date() - dt.timedelta(days=120)).isoformat()
     for r in sorted((r for r in sightings if r['seen_on'] >= oldest), key=lambda r: r['seen_on']):
         day = dt.date.fromisoformat(r['show_date'])
@@ -166,12 +298,20 @@ def main():
         part = 'e' if hour >= 18 or hour < 5 else 'a' if hour >= 12 else 'd'
         week = 'h' if r['show_date'] in HOLIDAYS else str(day.isoweekday() % 7)
         price = float(r['price'])
+        band = band_of(r['show_date'], r['show_time'])
+        mixed = r['cinema'] in BOOKING or r['cinema'] == BARBICAN
+        if mixed and r['source'] != 'checked by hand' and not r['format']:
+            bands.setdefault((r['cinema'], band), {})[r['show_date'], r['show_time'], r['screen']] = (price, r['seen_on'])
         if r['source'] == 'checked by hand' and not r['format']:
-            band = 'peak' if week in 'h06' or (week == '5' and part == 'e') else 'mon' if week == '1' else 'mid'
-            about.setdefault(r['cinema'], {})[band + ('|e' if part == 'e' else '|d')] = [price, r['seen_on']]
-        like.setdefault(r['cinema'], {})['|'.join((week, part, r['screen'], r['format']))] = [price, r['seen_on']]
+            about.setdefault(r['cinema'], {})[band] = [price, r['seen_on']]
+        if not mixed:
+            like.setdefault(r['cinema'], {})['|'.join((week, part, r['screen'], r['format']))] = [price, r['seen_on']]
         if day >= NOW.date():
             exact.setdefault(r['cinema'], {})['|'.join((r['show_date'], r['show_time'], r['screen']))] = price
+    for (venue, band), seen in bands.items():
+        price = collections.Counter(p for p, _ in seen.values()).most_common(1)[0][0]
+        if len({k[0] for k, (p, _) in seen.items() if p == price}) > 1:
+            about.setdefault(venue, {})[band] = [price, max(d for p, d in seen.values() if p == price)]
     read = [s['last_read'] for s in status.values() if s['last_read']]
     data = {'checked': max(read) if read else None, 'rates': rates, 'like': like, 'about': about, 'exact': exact}
     (HERE.parent / 'price-log.js').write_text('/* Made by log/collect.py. Do not edit. */\nconst PRICE_LOG=' + json.dumps(data, sort_keys=True, separators=(',', ':')) + ';\n')
