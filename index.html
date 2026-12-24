@@ -324,7 +324,7 @@ footer p{margin:0 0 4px}
 <script src="prices.js?3"></script>
 <script src="members.js?2"></script>
 <script src="screens.js?1"></script>
-<script src="sync.js?1"></script>
+<script src="sync.js?2"></script>
 <script>
 'use strict';
 const BASE='https://clusterflick.com/datasets/';
@@ -709,7 +709,7 @@ drawApprox();
 $('ssize').onchange=e=>{set.size=e.target.checked;pickSize='';keep();render()};
 $('smove').onchange=e=>{set.motion=e.target.checked;keep();dress()};
 const switches=()=>{$('smove').checked=moving();$('ssize').checked=!!set.size};
-const openSettings=to=>{where=where==='Finding you'||set.mode==='auto'&&!set.place?where:'';$('fq').value=$('pn').value=$('pc').value='';showAdd(false);drawSettings();switches();pane(typeof to==='string'?to:'main');$('settings').showModal()};
+const openSettings=to=>{where=where==='Finding you'||set.mode==='auto'&&!set.place?where:'';$('fq').value=$('pn').value=$('pc').value='';showAdd(false);drawSettings();switches();pane(typeof to==='string'?to:'main');$('settings').showModal();pull(2e3)};
 $('cog').onclick=openSettings;
 $('sdist').onchange=e=>{set.dist=+e.target.value;keep();render()};
 $('ssort').onchange=e=>{set.sort=e.target.value;keep();render()};

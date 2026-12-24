@@ -35,14 +35,15 @@ function join(base,here,saved){
   const by=(l,k)=>Object.fromEntries((l||[]).map(x=>['_'+x[k],x])),b=base||{},out={};
   for(const k of Object.keys(saved))out[k]=k==='favs'?Object.values(maps(by(b.favs,'v'),by(here.favs,'v'),by(saved.favs,'v')))
     :k==='places'?Object.values(maps(by(b.places,'id'),by(here.places,'id'),by(saved.places,'id'))):k==='mem'?maps(b.mem||{},here.mem,saved.mem):one(b[k],here[k],saved[k]);
-  if(!base){ // the same place, added on both devices
-    const seen=new Map();out.places=out.places.filter(p=>{const n=p.n.toLowerCase();if(seen.has(n)){if(out.mode===p.id)out.mode=seen.get(n);return false}seen.set(n,p.id);return true});
-    if(out.mode==='auto'&&!saved.places.length)out.mode=here.mode}
+  if(!base){ // the same place, added on both devices, becomes one. Two postcodes under one name are both kept
+    const seen=[];for(const p of out.places){const twin=seen.find(q=>q.n.toLowerCase()===p.n.toLowerCase());
+      if(twin&&twin.p===p.p){if(out.mode===p.id)out.mode=twin.id}else seen.push(twin?{...p,n:(p.n+' '+p.p).slice(0,40)}:p)}
+    out.places=seen;if(out.mode==='auto'&&!saved.places.length)out.mode=here.mode}
   return cleanSet(out)}
 
 /* set.sync={uid,base,off}: kept with the settings, so the two can never disagree. off means signed out, with the settings left here. */
 const syncing=()=>!!(set.sync&&!set.sync.off);
-let syncBusy=null,syncAgain=false,syncTimer=0,syncLast=0,syncSay='',adopting=false;
+let syncBusy=null,syncAgain=false,syncTimer=0,syncLast=0,syncSay='',syncBad=false,adopting=false;
 function adopt(o){ // put synced settings into use
   if(pack(set)===pack(o)&&set.mode===o.mode){keep();return}
   const was=set.mode;Object.assign(set,o);const p=set.places.find(p=>p.id===set.mode);
@@ -52,8 +53,8 @@ function adopt(o){ // put synced settings into use
 function runSync(){
   if(syncBusy){syncAgain=true;return syncBusy}
   clearTimeout(syncTimer);syncTimer=0;
-  return syncBusy=(async()=>{try{do{syncAgain=false;await once()}while(syncAgain&&syncing())}
-    catch(e){syncSay=/permission/.test(e.code)?'Your settings could not be saved. Try again later.':'Not synced yet. It will try again by itself.'}
+  return syncBusy=(async()=>{try{do{syncAgain=false;await once()}while(syncAgain&&syncing());syncBad=false}
+    catch(e){syncBad=true;syncSay=/permission/.test(e.code)?'Not syncing: the database refused the request (permission-denied).':'Not synced yet. It will try again by itself'+(e.code?' ('+e.code+').':'.')}
     finally{syncBusy=null;syncLast=Date.now();drawSync()}})()}
 async function once(){
   if(!syncing())return;const c=await cloud();
@@ -67,7 +68,10 @@ async function once(){
   const now=join(unpack(sent),cleanSet(set),unpack(got));set.sync.base=got;adopt(now);syncSay='';
   if(pack(set)!==got)syncAgain=true}
 function syncSoon(){if(adopting||!syncing()||pack(set)===set.sync.base)return;clearTimeout(syncTimer);syncTimer=setTimeout(runSync,1500)}
-document.addEventListener('visibilitychange',()=>{if(syncing()&&(document.hidden?syncTimer:Date.now()-syncLast>3e4))runSync()});
+/* Changes from other devices are fetched on opening the app, coming back to it or opening settings, and every half minute while it is on screen */
+const pull=gap=>{if(syncing()&&!document.hidden&&Date.now()-syncLast>gap)runSync()};
+document.addEventListener('visibilitychange',()=>{if(document.hidden){if(syncing()&&syncTimer)runSync()}else pull(2e3)});
+addEventListener('focus',()=>pull(2e3));addEventListener('pageshow',()=>pull(2e3));setInterval(()=>pull(28e3),3e4);
 addEventListener('online',()=>{if(syncing())runSync()});
 
 /* The sync screen */
@@ -75,15 +79,15 @@ const WHY={'auth/popup-blocked':'Your browser blocked the Google window. Allow p
 const quit=e=>/popup-closed|cancelled-popup|user-cancelled/.test(e.code)?'':WHY[e.code]||'That did not work. Try again in a moment.';
 let sureWipe=false,syncWait=false;
 function drawSync(){
-  if(!$('syncbox'))return;const on=syncing(),b=(t,c,fn,off)=>el('button',{type:'button',className:c,textContent:t,onclick:fn,disabled:!!off});$('nsync').textContent=on?'On':'';
+  if(!$('syncbox'))return;const on=syncing(),b=(t,c,fn,off)=>el('button',{type:'button',className:c,textContent:t,onclick:fn,disabled:!!off});$('nsync').textContent=on?syncBad?'Not working':'On':'';
   if(!$('p-sync').hidden&&!cloudReady)cloud().then(drawSync,()=>{syncSay='Google sign-in did not load. Check your connection, then open this screen again.';paint(false)});
   const paint=ready=>{const u=ready&&ready.user(),kids=on?[
       el('p',{},'Syncing is on',...(u&&u.email?[' for ',el('b',{textContent:u.email})]:[]),'.'),
       ...(sureWipe?[el('p',{textContent:'Delete your synced settings and sign-in from Which Screen? This cannot be undone. The settings on this device stay.'}),
         el('div',{className:'btns'},b('Yes, delete','main',doWipe,!ready||syncWait),b('Cancel','plain',()=>{sureWipe=false;drawSync()},syncWait))]
-        :[el('div',{className:'btns'},b('Sign out','plain',doOut,!ready||syncWait),b('Delete my synced data','link',()=>{sureWipe=true;drawSync()},!ready||syncWait))])]
+        :[el('div',{className:'btns'},b('Sync now','plain',()=>{syncSay='';runSync();drawSync()},!ready||syncWait||!!syncBusy),b('Sign out','plain',doOut,!ready||syncWait),b('Delete my synced data','link',()=>{sureWipe=true;drawSync()},!ready||syncWait))])]
     :[b(ready?'Sign in with Google':'Getting ready…','main',doIn,!ready||syncWait)];
-    $('syncbox').replaceChildren(...kids);$('syncsay').textContent=syncSay||(on?syncBusy?'Syncing…':'Everything is up to date.':'')};
+    $('syncbox').replaceChildren(...kids);$('syncsay').textContent=syncSay||(on?syncBusy||!syncLast?'Syncing…':`Synced at ${fTime.format(syncLast)}: ${plural(set.places.length,'place')}, ${plural(set.favs.length,'favourite')} and ${plural(Object.keys(set.mem).length,'membership')}.`:'')};
   paint(null);if(cloudReady)cloudReady.then(paint,()=>{})}
 async function act(fn){syncWait=true;syncSay='';try{const p=fn();drawSync();await p}catch(e){syncSay=quit(e)}finally{syncWait=false;drawSync()}}
 /* the Google window has to open straight from the tap, so nothing may be waited for before it */
