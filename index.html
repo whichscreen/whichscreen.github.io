@@ -264,6 +264,7 @@ footer p{margin:0 0 4px}
 }
 .move .top{view-transition-name:top}::view-transition-old(top){display:none}::view-transition-new(top){animation:none}
 ::view-transition-group(*){animation-duration:.36s;animation-timing-function:cubic-bezier(.2,.8,.2,1)}
+::view-transition-group(poster){animation-duration:.5s;z-index:1}::view-transition-old(poster),::view-transition-new(poster){height:100%;object-fit:cover;animation-duration:.5s;animation-timing-function:ease-in-out}
 ::view-transition-old(root),::view-transition-new(root){animation-duration:.22s}
 /* Genre colour schemes, picked at the top of settings. --film is how posters are graded. The TMDB logo keeps its own colours, as TMDB asks */
 [data-skin=noir]{--page:#000;--card:#141414;--lift:#262626;--ink:#fff;--soft:#bdbdbd;--line:#4a4a4a;--red:#fff;--hot:#cfcfcf;--on:#000;--redtext:#fff;--edge:#8c8c8c;--pick:#fff;--pickink:#000;--rank:#d9d9d9;--gold:#fff;--goldbg:#1f1f1f;--goldline:#9a9a9a;--hi:#fff;--picksoft:#000;--well:#000;--faint:#bdbdbd;--off:#8c8c8c;--star:#fff;--focus:#fff;--scrim:rgba(0,0,0,.45);--good:#fff;--goodbg:#333;--goodline:#fff;--film:grayscale(1) contrast(1.25)}
@@ -652,11 +653,11 @@ function stagger(){if(!moving())return;const go=(n,i)=>{n.classList.add('in');n.
   [...$('out').querySelectorAll('.cmp .stub')].slice(0,30).forEach((n,i)=>go(n,i*.4));
   [...$('out').querySelectorAll('.venue')].slice(0,7).forEach((n,i)=>go(n,i));
   [...$('out').querySelectorAll('.row')].slice(0,2).forEach((s,j)=>{s.classList.add('still');[...s.querySelectorAll('li')].slice(0,9).forEach((n,i)=>go(n,i+j*2+1))})}
-/* Moves between pages, with the poster flying from one to the other where the browser can */
+/* Moves between pages. The poster in the front page's heading slides to its place on the film's page and turns into that film's, and back again */
 function glide(change,from,to){
   if(!moving()||!document.startViewTransition||document.hidden)return change();
   const name=(n,v)=>{if(n)n.style.viewTransitionName=v};name(from,'poster');let b;
-  const t=document.startViewTransition(()=>{name(from,'');change();b=to();name(b,'poster')});
+  const t=document.startViewTransition(()=>{name(from,'');change();b=to();b?.classList.remove('in');name(b,'poster')});
   t.ready.catch(()=>{});t.finished.catch(()=>{}).then(()=>name(b,''));
 }
 const keep=()=>{try{localStorage.setItem('settings',JSON.stringify(set))}catch{}syncSoon()};
@@ -670,7 +671,7 @@ function go(ch){
 addEventListener('popstate',()=>{read();render()});
 const plural=(n,w)=>`${n} ${w}${n===1?'':'s'}`, shortDay=d=>say(d,{weekday:'short',day:'numeric',month:'short'});
 const firstDay=f=>{const m=daysFor(f),t=today();return day&&m.has(day)?day:!day&&[t,addDays(t,1)].find(d=>m.has(d))||''};
-const open=(f,from)=>glide(()=>{go({film:f.key,day:firstDay(f)});scrollTo(0,0);$('ftitle')?.focus({preventScroll:true})},from,()=>document.querySelector('.film .poster'));
+const open=f=>glide(()=>{go({film:f.key,day:firstDay(f)});scrollTo(0,0);$('ftitle')?.focus({preventScroll:true})},document.querySelector('.hero .poster'),()=>document.querySelector('.film .poster'));
 
 /* ---------- Days ---------- */
 function drawDays(f){
@@ -700,7 +701,7 @@ function stats(){ // every film with showings on the chosen day, or in the next 
     out.push({f,n:v.size,all,first,imax})}
   return out.sort((a,b)=>b.n-a.n||b.all-a.all||a.f.title.localeCompare(b.f.title));
 }
-function card({f,n,first},rank){const b=el('button',{className:'card',onclick:()=>open(f,b.querySelector('.poster'))});
+function card({f,n,first},rank){const b=el('button',{className:'card',onclick:()=>open(f)});
   if(rank){const i=el('i',{textContent:rank});i.setAttribute('aria-hidden','true');b.append(i)}
   const g=guise(f);if(g!==f)b.setAttribute('aria-label',`${g.title}, really ${f.title}, `+(n?plural(n,'cinema'):'from '+shortDay(first)));
   b.append(poster(f,false,g),el('strong',{textContent:g.title+(yearOf(g)&&yearOf(g)<new Date().getFullYear()-1?` (${yearOf(g)})`:'')}),
@@ -738,7 +739,7 @@ function drawHome(){
   if(!all.length){$('hero').replaceChildren();return $('out').replaceChildren(...(loading||!films.size?[]:[el('div',{className:'empty'},el('p',{textContent:found.length?'Only smaller events are listed for this day. Search for one by name.':'Nothing is listed for this day yet.'}),el('button',{className:'plain',textContent:'Show any day',onclick:()=>go({day:''})}))]))}
   const yr=new Date().getFullYear(),now=all.filter(x=>x.n),top=now.slice(0,10),rest=now.slice(10),old=x=>yearOf(x.f)&&yearOf(x.f)<=yr-10,stage=x=>EVENT.test(x.f.title);
   const lead=top[0]||all[0],when=day?(day===today()?'today':'on '+longDay(day)):'this week';
-  $('hero').replaceChildren(hero(lead.f,lead.n?`On at ${plural(lead.n,'London cinema')} ${when}`:'From '+longDay(lead.first),el('button',{className:'main',textContent:'See times',onclick:()=>open(lead.f,document.querySelector('.hero .poster'))})));
+  $('hero').replaceChildren(hero(lead.f,lead.n?`On at ${plural(lead.n,'London cinema')} ${when}`:'From '+longDay(lead.first),el('button',{className:'main',textContent:'See times',onclick:()=>open(lead.f)})));
   const soon=day?[]:all.filter(x=>!x.n&&!old(x)&&!stage(x)&&x.first<=addDays(today(),120)).sort((a,b)=>b.all-a.all).slice(0,24);
   const at=new Map([...document.querySelectorAll('.row')].map(r=>{const s=r.querySelector('.strip');return[r.firstChild.textContent+(s?s.className:''),s?.scrollLeft]}));
   const lists={top:[day?'Top 10 '+when:'Top 10 in London this week',top],
@@ -1019,8 +1020,7 @@ function render(){
 }
 let timer;$('q').oninput=()=>{clearTimeout(timer);timer=setTimeout(()=>{if(film)go({film:'',day:''});else render();scrollTo(0,0)},140)};
 $('q').onkeydown=e=>{if(e.key==='Enter')e.target.blur()};
-function leave(){const id=films.get(film)?.id;glide(()=>{$('q').value='';go({film:'',day:''});scrollTo(0,0)},document.querySelector('.film .poster'),
-  ()=>id&&[...document.querySelectorAll(`.poster[data-art="${id}"]`)].find(n=>{const q=n.getBoundingClientRect();return q.top<innerHeight&&q.left<innerWidth}))}
+function leave(){glide(()=>{$('q').value='';go({film:'',day:''});scrollTo(0,0)},document.querySelector('.film .poster'),()=>document.querySelector('.hero .poster'))}
 $('home').onclick=()=>{if(film)return leave();$('q').value='';if(set.nolan){set.nolan=false;keep()}go({film:'',day:''});render();scrollTo(0,0)};
 if(typeof PRICE_LOG!=='undefined'&&PRICE_LOG.checked)$('pdate').textContent=', last checked '+new Intl.DateTimeFormat('en-GB',{timeZone:'UTC',day:'numeric',month:'long'}).format(noon(PRICE_LOG.checked));
 pullSpare();dressSite();read();render();load();pullSite();
