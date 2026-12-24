@@ -290,7 +290,7 @@ footer p{margin:0 0 4px}
   <div id="out"></div>
   <footer>
     <p>Times and prices can change, so check the cinema's page before you travel. Prices are a guide for one adult<span id="pdate"></span>.</p>
-    <p>Screening data from <a href="https://clusterflick.com">Clusterflick</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>), with listings grouped by film and non-film events left out. Synopses are shortened from <a href="https://en.wikipedia.org">Wikipedia</a> (<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>). Posters shown through Wikipedia and <a href="https://www.themoviedb.org">TMDB</a> and belong to their owners. Postcodes are looked up with <a href="https://postcodes.io">postcodes.io</a>. <a href="privacy.html">Privacy</a>. <span id="fresh"></span></p>
+    <p>Screening data from <a href="https://clusterflick.com">Clusterflick</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>), with listings grouped by film and non-film events left out. Synopses come from <a href="https://www.themoviedb.org">TMDB</a>, or are shortened from <a href="https://en.wikipedia.org">Wikipedia</a> (<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>). Posters shown through TMDB and Wikipedia and belong to their owners. Postcodes are looked up with <a href="https://postcodes.io">postcodes.io</a>. <a href="privacy.html">Privacy</a>. <span id="fresh"></span></p>
     <p><a href="https://www.themoviedb.org"><img src="tmdb.svg" alt="TMDB" width="69" height="9" loading="lazy" style="margin-right:6px"></a>This website uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB.</p>
   </footer>
 </main>
@@ -532,14 +532,14 @@ function finish(){
   render();
 }
 
-/* ---------- Posters: film id -> Wikipedia article -> its poster, kept for a week ---------- */
+/* ---------- Posters: TMDB's from a small list first (see LIST below). For the rest, film id -> Wikipedia article -> its poster, kept for a week ---------- */
 let art={};try{art=JSON.parse(localStorage.getItem('art2')||'{}')}catch{}
 const artless=new Set(Object.keys(art).filter(k=>!art[k][0])); // no artwork last time we looked
 for(const k in art)if(Date.now()-art[k][1]>(art[k][0]?7:1)*864e5)delete art[k];
-const wanted=new Set(),asked=new Set();let artTimer;
-function wantArt(id){if(!id||art[id]||asked.has(id))return;wanted.add(id);clearTimeout(artTimer);artTimer=setTimeout(fetchArt,60)}
+const wanted=new Set(),asked=new Set();let artTimer,ready=false; // ready: the TMDB list has arrived, or is not coming
+function wantArt(id){if(!id||art[id]||spare[id]||asked.has(id))return;wanted.add(id);if(!ready)return;clearTimeout(artTimer);artTimer=setTimeout(fetchArt,60)}
 async function fetchArt(){
-  const ids=[...wanted].filter(Number.isInteger);wanted.clear();ids.forEach(i=>asked.add(i));
+  const ids=[...wanted].filter(i=>Number.isInteger(i)&&!spare[i]);wanted.clear();ids.forEach(i=>asked.add(i));
   const grab=async u=>{const r=await fetch(u,{signal:AbortSignal.timeout(20000)});if(!r.ok)throw Error(r.status);return r.json()};
   const groups=[];for(let i=0;i<ids.length;i+=120)groups.push(ids.slice(i,i+120));
   await Promise.all(groups.map(async g=>{try{
@@ -555,16 +555,19 @@ async function fetchArt(){
   }catch(e){console.warn('Posters did not load',e);g.forEach(i=>lost.add(i));for(const n of document.querySelectorAll('[data-art]'))fill(n)}}));
 }
 const bare=x=>!x.f.id||!artOf(x.f.id)&&(!!art[x.f.id]||artless.has(String(x.f.id))); // no artwork: search only, not the home screen
-// Posters from TMDB for films with none on Wikipedia: a small list remade every morning by log/posters.py, dropped here if it ever gets old
-const LIST='https://raw.githubusercontent.com/whichscreen/whichscreen.github.io/posters/posters.json';
-let spare={};
-function readSpare(x){const o={};if(Date.now()-Date.parse(x.made)<120*864e5)for(const i in x.posters)if(/^\/[\w-]+\.(jpg|png)$/.test(x.posters[i]))o[i]='https://image.tmdb.org/t/p/w342'+x.posters[i];spare=o}
+// TMDB's posters and years, a small list remade every morning by log/posters.py, dropped here if it ever gets old
+const LIST='https://raw.githubusercontent.com/whichscreen/whichscreen.github.io/posters/';
+let spare={},spareYear={},about=false; // about: the synopses are there too
+function readSpare(x){const o={},y={};if(Date.now()-Date.parse(x.made)<120*864e5){for(const i in x.posters)if(/^\/[\w-]+\.(jpg|png)$/.test(x.posters[i]))o[i]='https://image.tmdb.org/t/p/w342'+x.posters[i];
+    for(const i in x.years)if(x.years[i]>1880&&x.years[i]<2100)y[i]=+x.years[i];about=!!x.years}spare=o;spareYear=y}
+const goArt=()=>{if(ready)return;ready=true;if(wanted.size)fetchArt()};
 async function pullSpare(){let last=0;try{const x=JSON.parse(localStorage.getItem('spare'));readSpare(x);last=x.at}catch{}
-  if(Date.now()-last<6*36e5)return;
-  try{const r=await fetch(LIST,{credentials:'omit',signal:AbortSignal.timeout(20000)});if(!r.ok)return;const{made,posters}=await r.json();readSpare({made,posters});
-    try{localStorage.setItem('spare',JSON.stringify({made,posters,at:Date.now()}))}catch{}
-    for(const n of document.querySelectorAll('[data-art]'))fill(n);if(!film&&films.size)render()}catch{}}
-const artOf=id=>art[id]?.[0]||spare[id]||'';
+  if(Object.keys(spare).length)goArt();else setTimeout(goArt,4000);
+  if(Date.now()-last<6*36e5)return goArt();
+  try{const r=await fetch(LIST+'posters.json',{credentials:'omit',signal:AbortSignal.timeout(20000)});if(!r.ok)return;const{made,posters,years}=await r.json();readSpare({made,posters,years});
+    try{localStorage.setItem('spare',JSON.stringify({made,posters,years,at:Date.now()}))}catch{}
+    for(const n of document.querySelectorAll('[data-art]'))fill(n);if(!film&&films.size)render()}catch{}finally{goArt()}}
+const artOf=id=>spare[id]||art[id]?.[0]||'';
 const seen=new Set(); // posters already faded in once
 const LALA={title:'La La Land',year:2016,id:313369},guise=f=>set.skin==='musical'?LALA:f; // the Musical colour scheme shows every film as this one
 const lost=new Set(); // looked for, but the poster service did not answer
@@ -584,8 +587,14 @@ function plotOf(text){
     let out=s[i];for(let j=i+1;j<s.length&&out.length+s[j].length<340&&!MAKING.test(s[j])&&!/\b(?:stars?|starring|cast|directed|written|produced|roles?|director|screenplay)\b/i.test(s[j]);j++)out+=' '+s[j];
     out=out.replace(/^(?:An?|The) [^.]*?\bco-production [^.]*?, (?=(?:the film|it|its plot|the story)\b)/i,'').replace(/^Starring [^.]*?, (?=(?:the film|it|the story)\b)/,'');out=out.replace(/^In the film, /,'');return out[0].toUpperCase()+out.slice(1)}
   const f=cut(paras[0]||'')[0]||'';return / (?:is|was) (?:a|an|the) /.test(f)?f:''}
-const TALES=new Map(); // film id -> {t,n}: its story and the article it came from, or null when there is none
+const TALES=new Map(); // film id -> {t,n,d}: its story, the article it came from (none: it is TMDB's), and TMDB's directors
+const SHARDS=20,SHELF=new Map(); // TMDB's synopses come in this many small files. log/posters.py uses the same number
+function shelf(id){const k=id%SHARDS;if(!SHELF.has(k))SHELF.set(k,fetch(LIST+`about/${k}.json`,{credentials:'omit',signal:AbortSignal.timeout(6000)}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(x=>x.films).catch(()=>{SHELF.delete(k);return{}}));return SHELF.get(k)}
 async function tale(id){
+  const x0=about&&(await shelf(id))[id]||{},d=Array.isArray(x0.d)?x0.d.filter(x=>typeof x==='string'):[];
+  if(typeof x0.t==='string'&&x0.t)return{t:x0.t,d};
+  try{return{...await wikiTale(id),d}}catch(e){if(d.length)return{d};throw e}}
+async function wikiTale(id){
   const grab=async u=>{const r=await fetch(u,{signal:AbortSignal.timeout(8000)});if(!r.ok)throw Error(r.status);return r.json()};
   let n=art[id]?.[3];
   if(n===undefined)n=(await grab('https://query.wikidata.org/sparql?format=json&query='+encodeURIComponent(`SELECT ?n WHERE{?f wdt:P4947 "${id}". ?a schema:about ?f; schema:isPartOf <https://en.wikipedia.org/>; schema:name ?n.}LIMIT 1`))).results.bindings[0]?.n.value||'';
@@ -593,14 +602,14 @@ async function tale(id){
   return t?{t,n}:null}
 function directors(f){ // as the cinemas list them. A name few of them give is a slip, so it is left out
   const g=new Map();for(const[d,n]of f.dirs){const k=norm(d),e=g.get(k)||{d,n:0,top:0};e.n+=n;if(n>e.top){e.top=n;e.d=d}g.set(k,e)}
-  const l=[...g.values()].sort((a,b)=>b.n-a.n),on=l.filter(x=>x.n>=l[0].n*.4).map(x=>x.d);
-  return on.length>4?[...on.slice(0,3),'others']:on}
+  const l=[...g.values()].sort((a,b)=>b.n-a.n);return l.filter(x=>x.n>=l[0].n*.4).map(x=>x.d)}
+const byline=l=>'Directed by '+listed(l.length>4?[...l.slice(0,3),'others']:l);
 const listed=l=>l.length>1?l.slice(0,-1).join(', ')+' and '+l[l.length-1]:l[0]||'';
-function story(f){
-  const box=el('div',{className:'story wait'}),put=x=>{box.classList.remove('wait');if(!x)return box.remove();
+function story(f,by){ // by: the line for the directors, still empty when no cinema names one
+  const box=el('div',{className:'story wait'}),put=x=>{box.classList.remove('wait');if(by&&x?.d?.length)by.textContent=byline(x.d);else if(by)by.hidden=true;if(!x?.t)return box.remove();
     const p=el('p',{textContent:x.t}),more=el('button',{className:'link',textContent:'More',hidden:true,onclick:()=>{const on=p.classList.toggle('all');more.textContent=on?'Less':'More';more.setAttribute('aria-expanded',on)}}),
-      a=el('a',{textContent:'From Wikipedia',...away('https://en.wikipedia.org/wiki/'+encodeURIComponent(x.n.replace(/ /g,'_')))});
-    more.setAttribute('aria-expanded',false);more.setAttribute('aria-label','More of the synopsis');a.setAttribute('aria-label','Read about this film on Wikipedia (opens in a new tab)');
+      a=el('a',{textContent:'From '+(x.n?'Wikipedia':'TMDB'),...away(x.n?'https://en.wikipedia.org/wiki/'+encodeURIComponent(x.n.replace(/ /g,'_')):'https://www.themoviedb.org/movie/'+f.id)});
+    more.setAttribute('aria-expanded',false);more.setAttribute('aria-label','More of the synopsis');a.setAttribute('aria-label',`Read about this film on ${x.n?'Wikipedia':'TMDB'} (opens in a new tab)`);
     box.replaceChildren(p,el('div',{className:'src'},more,a));
     box.fit=()=>{if(!p.classList.contains('all'))more.hidden=p.scrollHeight<=p.clientHeight+2};requestAnimationFrame(box.fit)};
   if(TALES.has(f.id))put(TALES.get(f.id));
@@ -669,7 +678,7 @@ function drawDays(f){
 }
 
 /* ---------- Front page ---------- */
-const yearOf=f=>+(art[f.id]?.[2]||f.year||0);
+const yearOf=f=>+(spareYear[f.id]||art[f.id]?.[2]||f.year||0);
 function stats(){ // every film with showings on the chosen day, or in the next seven
   const t=today(),end=addDays(t,7),out=[];
   for(const f of films.values()){const m=daysFor(f);if(!m.size)continue;const v=new Set();let imax=false;
@@ -988,10 +997,10 @@ function render(){
   if(!film){drawHome();return stagger()}
   $('hero').replaceChildren();
   if(!f)return $('out').replaceChildren(...(loading?[]:[el('div',{className:'empty'},el('p',{textContent:'This film has no upcoming London showings.'}),el('button',{className:'plain',textContent:'See all films',onclick:()=>go({film:''})}))]));
-  const by=set.about?listed(directors(f)):'',sig=[f.key,f.title,yearOf(f),set.about,by].join('|');
+  const by=set.about&&directors(f).length?byline(directors(f)):'',line=by||set.about&&f.id?el('p',{textContent:by||'\u00a0'}):null,sig=[f.key,f.title,yearOf(f),set.about,by].join('|');
   if(shown!==sig){shown=sig;const b=el('button',{className:'back',textContent:'‹',onclick:()=>{const id=f.id;glide(()=>{$('q').value='';go({film:'',day:''});scrollTo(0,0)},document.querySelector('.film .poster'),()=>id&&[...document.querySelectorAll(`.poster[data-art="${id}"]`)].find(n=>{const q=n.getBoundingClientRect();return q.top<innerHeight&&q.left<innerWidth}))}});b.setAttribute('aria-label','All films');
     const t=el('h1',{textContent:f.title+' ',id:'ftitle',tabIndex:-1});if(yearOf(f))t.append(el('small',{textContent:yearOf(f)}));
-    $('film').replaceChildren(el('div',{className:'film'},b,poster(f,true),el('div',{},t,...(by?[el('p',{textContent:'Directed by '+by})]:[]))),...(set.about&&f.id?[story(f)]:[]))}
+    $('film').replaceChildren(el('div',{className:'film'},b,poster(f,true),el('div',{},t,...(line?[line]:[]))),...(set.about&&f.id?[story(f,by?null:line)]:[]))}
   drawFilters();drawFilm(f);stagger();locate();
 }
 let timer;$('q').oninput=()=>{clearTimeout(timer);timer=setTimeout(()=>{if(film)go({film:'',day:''});else render();scrollTo(0,0)},140)};
