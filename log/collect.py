@@ -156,18 +156,24 @@ def main():
     for (venue, rate), price in latest.items():
         rates.setdefault(venue, {})[rate] = price
     # Like for like: same cinema, weekday (or bank holiday), part of day, screen and format. Latest sighting wins.
-    like, exact = {}, {}
-    for r in sorted(sightings, key=lambda r: r['seen_on']):
+    # Prices checked by hand also stand, marked "about", for that cinema's other showings in the same band: Tuesday to
+    # Thursday or Friday to Sunday (and bank holidays), evening or daytime. Mondays are often cheap, so they stand alone.
+    like, exact, about = {}, {}, {}
+    oldest = (NOW.date() - dt.timedelta(days=120)).isoformat()
+    for r in sorted((r for r in sightings if r['seen_on'] >= oldest), key=lambda r: r['seen_on']):
         day = dt.date.fromisoformat(r['show_date'])
         hour = int(r['show_time'][:2])
         part = 'e' if hour >= 18 or hour < 5 else 'a' if hour >= 12 else 'd'
         week = 'h' if r['show_date'] in HOLIDAYS else str(day.isoweekday() % 7)
         price = float(r['price'])
+        if r['source'] == 'checked by hand' and not r['format']:
+            band = 'peak' if week in 'h06' or (week == '5' and part == 'e') else 'mon' if week == '1' else 'mid'
+            about.setdefault(r['cinema'], {})[band + ('|e' if part == 'e' else '|d')] = [price, r['seen_on']]
         like.setdefault(r['cinema'], {})['|'.join((week, part, r['screen'], r['format']))] = [price, r['seen_on']]
         if day >= NOW.date():
             exact.setdefault(r['cinema'], {})['|'.join((r['show_date'], r['show_time'], r['screen']))] = price
     read = [s['last_read'] for s in status.values() if s['last_read']]
-    data = {'checked': max(read) if read else None, 'rates': rates, 'like': like, 'exact': exact}
+    data = {'checked': max(read) if read else None, 'rates': rates, 'like': like, 'about': about, 'exact': exact}
     (HERE.parent / 'price-log.js').write_text('/* Made by log/collect.py. Do not edit. */\nconst PRICE_LOG=' + json.dumps(data, sort_keys=True, separators=(',', ':')) + ';\n')
     old = [v for v, s in status.items() if not s['last_read'] or (NOW.date() - dt.date.fromisoformat(s['last_read'])).days > 7]
     if old:

@@ -26,8 +26,8 @@ const PRICES={
   'davidleancinema.org.uk':{at:(w,h,hol,s,r)=>r.all},
   'omniplex.co.uk-sutton':{from:true},
 };
-/* Best price we have for a showing: this very showing, then the latest one like it, then the cinema's published rate. */
-function priceOf(s,date,time,standard){
+/* Best firm price we have for a showing: this very showing, then the latest one like it, then the cinema's published rate. */
+function firmPrice(s,date,time,standard){
   const log=typeof PRICE_LOG==='undefined'?{exact:{},like:{},rates:{}}:PRICE_LOG,v=s.v,rule=PRICES[v]||{},w=new Date(date+'T12:00:00Z').getUTCDay(),h=+time.slice(0,2),hol=BANK_HOLIDAYS.has(date);
   const exact=log.exact[v]?.[[date,time,s.scr].join('|')]; if(exact!=null)return exact;
   const part=h>=18||h<5?'e':h>=12?'a':'d',format=s.tags.find(t=>/IMAX|4DX|ScreenX|Dolby|3D/.test(t))||'';
@@ -35,3 +35,11 @@ function priceOf(s,date,time,standard){
   if(!standard&&!(rule.threeD&&format==='3D'&&!s.special))return null;
   const c=rule.at&&rule.at(w,h,hol,s,log.rates[v]||{}); return Number.isFinite(c)?Math.round(c*100)/100:null;
 }
+/* Otherwise the latest hand-checked price at that cinema for the same part of the week, shown as "about". See log/collect.py. */
+function aboutPrice(s,date,time,standard){
+  if(!standard||s.special||typeof PRICE_LOG==='undefined')return null;
+  const w=new Date(date+'T12:00:00Z').getUTCDay(),h=+time.slice(0,2),e=h>=18||h<5;
+  const band=BANK_HOLIDAYS.has(date)||w===0||w===6||(w===5&&e)?'peak':w===1?'mon':'mid';
+  return PRICE_LOG.about?.[s.v]?.[band+(e?'|e':'|d')]?.[0]??null;
+}
+const priceOf=(...x)=>firmPrice(...x)??aboutPrice(...x);
