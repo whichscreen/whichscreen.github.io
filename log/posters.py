@@ -2,7 +2,7 @@
 
 python3 log/posters.py FOLDER      (needs TMDB_KEY, TMDB's API Read Access Token or API key)
 
-posters.json has the posters and years, which the front page needs. about/0.json to about/19.json have the synopses and
+posters.json has the posters and years, and which films belong in two of the rows, which the front page needs. about/0.json to about/19.json have the synopses and
 directors: a film's page fetches only the one its id falls in. Films TMDB has nothing for are looked up on Wikipedia by the page.
 
 Run each morning by .github/workflows/posters.yml, which replaces the `posters` branch with the result. TMDB's terms
@@ -14,6 +14,7 @@ from concurrent.futures import ThreadPoolExecutor
 UA = {'User-Agent': 'WhichScreen/1.0 (+https://whichscreen.github.io)'}
 LISTINGS = 'https://clusterflick.com/datasets/'
 PATH = re.compile(r'/[\w-]+\.(jpg|png)')
+HORROR, FAMILY = 27, 10751  # TMDB's genre numbers
 SHARDS = 20  # synopses are split by film id into this many small files; index.html uses the same number
 
 
@@ -39,7 +40,7 @@ def get(url, headers={}, tries=4):
 
 
 def listed(now):
-    """TMDB ids of the films with a showing still to come."""
+    """TMDB ids of the films with a showing still to come, and of those shown from real film."""
     venues = list(get(LISTINGS + 'index.json')['venues'])
 
     def one(v):
@@ -47,13 +48,14 @@ def listed(now):
             rows = get(LISTINGS + 'venues/' + urllib.parse.quote(v) + '.json')
         except (OSError, ValueError):
             return None
-        return {s['themoviedb']['id'] for s in rows if isinstance((s.get('themoviedb') or {}).get('id'), int)
-                and any(p.get('time', 0) > now for p in s.get('performances') or [])}
+        on = [(s['themoviedb']['id'], p) for s in rows if isinstance((s.get('themoviedb') or {}).get('id'), int)
+              for p in s.get('performances') or [] if p.get('time', 0) > now]
+        return {i for i, _ in on}, {i for i, p in on if (p.get('format') or {}).get('source') in ('16mm', '35mm', '70mm', 'imax-70mm', 'nitrate')}
     with ThreadPoolExecutor(8) as pool:
         found = list(pool.map(one, venues))
     if found.count(None) > len(found) / 4:
         stop('Too many venues could not be read')
-    return set().union(*(f for f in found if f))
+    return tuple(set().union(*(f[n] for f in found if f)) for n in (0, 1))
 
 
 def short(text, most=420):
@@ -65,6 +67,44 @@ def short(text, most=420):
     return text[:cut + 1].strip() if cut > 80 else text[:most].rsplit(' ', 1)[0].rstrip(',;:-') + '…'
 
 
+# For the Film Bros: what a big film fan would cross London for. Each film is given points, and the page shows the highest
+AUTEURS = set('''Chantal Akerman|Pedro Almodóvar|Robert Altman|Wes Anderson|Paul Thomas Anderson|Lindsay Anderson|
+Theo Angelopoulos|Kenneth Anger|Michelangelo Antonioni|Darren Aronofsky|Hal Ashby|Ari Aster|Ingmar Bergman|
+Kathryn Bigelow|Peter Bogdanovich|Robert Bresson|Luis Buñuel|Leos Carax|John Carpenter|John Cassavetes|
+Nuri Bilge Ceylan|Park Chan-wook|Věra Chytilová|Alan Clarke|Henri-Georges Clouzot|Jean Cocteau|Ethan Coen|
+Joel Coen|Sofia Coppola|Francis Ford Coppola|David Cronenberg|Terence Davies|Claire Denis|Maya Deren|
+Lav Diaz|Bill Douglas|Robert Eggers|Sergei Eisenstein|Rainer Werner Fassbinder|Federico Fellini|Abel Ferrara|
+David Fincher|Miloš Forman|William Friedkin|Bi Gan|Terry Gilliam|Jonathan Glazer|Jean-Luc Godard|
+Peter Greenaway|Luca Guadagnino|Ryusuke Hamaguchi|Michael Haneke|Todd Haynes|Juraj Herz|Werner Herzog|
+Alfred Hitchcock|Bong Joon Ho|Joanna Hogg|Hou Hsiao-hsien|Derek Jarman|Jim Jarmusch|Mark Jenkin|
+Alejandro Jodorowsky|Mikhail Kalatozov|Wong Kar-wai|Mathieu Kassovitz|Charlie Kaufman|Abbas Kiarostami|
+Krzysztof Kieślowski|Takeshi Kitano|Elem Klimov|Masaki Kobayashi|Satoshi Kon|Harmony Korine|Stanley Kubrick|
+Akira Kurosawa|Fritz Lang|Yorgos Lanthimos|David Lean|Spike Lee|Mike Leigh|Sergio Leone|Richard Linklater|
+Sidney Lumet|David Lynch|Guy Maddin|Terrence Malick|Louis Malle|Michael Mann|Lucrecia Martel|
+Jean-Pierre Melville|Takashi Miike|Tsai Ming-liang|Kenji Mizoguchi|Cristian Mungiu|F. W. Murnau|Mike Nichols|
+Christopher Nolan|Gaspar Noé|Nobuhiko Obayashi|Mamoru Oshii|Katsuhiro Otomo|Yasujirō Ozu|Brian De Palma|
+Sergei Parajanov|Pier Paolo Pasolini|Roman Polanski|Michael Powell|Emeric Pressburger|Lynne Ramsay|
+Satyajit Ray|Carol Reed|Nicolas Winding Refn|Kelly Reichardt|Jean Renoir|Alain Resnais|Alain Robbe-Grillet|
+Nicolas Roeg|Éric Rohmer|Ken Russell|Gus Van Sant|Paul Schrader|Céline Sciamma|Martin Scorsese|Ridley Scott|
+Larisa Shepitko|Peter Strickland|Seijun Suzuki|Quentin Tarantino|Andrei Tarkovsky|Béla Tarr|Jacques Tati|
+Hiroshi Teshigahara|Lars von Trier|François Truffaut|Shinya Tsukamoto|Agnès Varda|Paul Verhoeven|
+Dziga Vertov|Jean Vigo|Denis Villeneuve|Apichatpong Weerasethakul|Peter Weir|Orson Welles|Wim Wenders|
+Billy Wilder|Edward Yang|Jia Zhangke|Andrey Zvyagintsev|Andrei Zvyagintsev|Andrzej Żuławski'''.replace('\n', '').split('|'))
+CULT = re.compile(r'avant.garde|surreal|experimental|cult film|cult classic|art ?house|expressionism|neo.?noir|film noir|slow cinema'
+                  r'|silent film|midnight movie|new wave|existential|dreamlike|nonlinear|psychedelic|new hollywood|neorealism|giallo'
+                  r'|spaghetti western|samurai|black and white|philosophical', re.I)
+WIDE = set('en hi ta te ml pa kn tr bn ur mr gu'.split())  # languages whose new releases play in ordinary multiplexes here
+
+
+def bro(x, real_film):
+    new = not x['y'] or x['y'] >= 2015
+    n = 3 * any(d in AUTEURS for d in x['d']) + 2 * any(CULT.search(k) for k in x['k']) + 2 * (x['l'] not in WIDE) + 2 * real_film
+    n += 0 if not x['y'] else 2 if x['y'] < 1980 else 1 if x['y'] < 2002 else 0
+    n += 2 if x['a'] >= 7.7 and x['v'] >= 150 else 1 if x['a'] >= 7.2 and x['v'] >= 50 else 0
+    n += x['v'] < 400 and not new
+    return n - 4 * (FAMILY in x['g']) - 2 * any('christmas' in k.lower() for k in x['k'])
+
+
 def pick(x):
     """The few facts kept about one film."""
     path, date = x.get('poster_path') or '', x.get('release_date') or ''
@@ -72,7 +112,7 @@ def pick(x):
     return {'p': path if PATH.fullmatch(path) else '', 'y': int(date[:4]) if re.match(r'(19|20)\d\d-', date) else 0,
             't': short(x.get('overview')), 'd': list(dict.fromkeys(crew))[:6],
             'g': [g['id'] for g in x.get('genres') or []], 'l': x.get('original_language') or '', 'v': x.get('vote_count') or 0,
-            'a': x.get('vote_average') or 0, 'm': x.get('runtime') or 0, 'n': x.get('title') or '',
+            'a': x.get('vote_average') or 0,
             'k': [k['name'] for k in (x.get('keywords') or {}).get('keywords') or []]}
 
 
@@ -103,7 +143,8 @@ def main(folder):
     if not key:
         print('No TMDB_KEY yet, so nothing to do')
         return
-    ask = sorted(listed(time.time() * 1000))
+    ask, reels = listed(time.time() * 1000)
+    ask = sorted(ask)
     print(len(ask), 'films listed')
 
     def one(i):
@@ -132,8 +173,10 @@ def main(folder):
         with open(os.path.join(folder, name), 'w') as f:
             json.dump({'made': made, **data}, f, separators=(',', ':'), ensure_ascii=False)
     os.makedirs(os.path.join(folder, 'about'), exist_ok=True)
-    write('posters.json', {'posters': posters, 'years': {str(i): x['y'] for i, x in films.items() if x['y']}})
-    write('facts.json', {'films': {str(i): {k: x[k] for k in 'ynglvamdk'} for i, x in films.items()}})
+    bros = {str(i): n for i, n in ((i, bro(x, i in reels)) for i, x in films.items()) if n >= 5}
+    horror = [i for i, x in films.items() if HORROR in x['g']]
+    print(len(horror), 'horror films,', len(bros), 'for the film bros')
+    write('posters.json', {'posters': posters, 'years': {str(i): x['y'] for i, x in films.items() if x['y']}, 'horror': horror, 'bros': bros})
     for n in range(SHARDS):
         write(f'about/{n}.json', {'films': {str(i): {k: x[k] for k in 'td' if x[k]} for i, x in films.items() if i % SHARDS == n and (x['t'] or x['d'])}})
 
