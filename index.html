@@ -140,7 +140,44 @@ footer p{margin:0 0 4px}
   .hero p{font-size:.98rem;margin:6px 0 12px}.main{padding:9px 20px}
   .chips{width:100%}.chip{flex:1 1 auto;padding:5px 8px}.cost{max-width:none;flex-basis:100%}
 }
-@media (prefers-reduced-motion:reduce){.card .poster{transition:none}}
+/* Settings for Nerds */
+.more{display:flex;justify-content:space-between;align-items:center;width:100%;min-height:44px;margin:0 0 16px;padding:4px 14px;border:1px solid var(--line);border-radius:6px;background:var(--page)}
+.more:hover{border-color:#fff}
+.sub{display:flex;align-items:center;gap:4px;margin-bottom:14px}.sub h2{margin:0}
+.switch{display:flex;justify-content:space-between;align-items:center;min-height:44px;font-weight:600;cursor:pointer}
+.switch input{appearance:none;-webkit-appearance:none;width:50px;height:30px;margin:0;border-radius:15px;background:#5b5256;position:relative;cursor:pointer}
+.switch input::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff}
+.switch input:checked{background:var(--red)}.switch input:checked::after{transform:translateX(20px)}
+/* Motion: only when html has .move. --gone is how long this view has been up, so redrawing it carries on instead of starting again. */
+@keyframes rise{from{opacity:0;transform:translateY(18px)}}
+@keyframes drift{from{transform:scale(1) translateX(-2%)}to{transform:scale(1.16) translateX(2%)}}
+@keyframes sheen{from{transform:translateX(-130%) skewX(-18deg)}to{transform:translateX(330%) skewX(-18deg)}}
+@keyframes slidein{from{opacity:0;transform:translateX(var(--from,26px))}}
+.move .in{animation:rise .5s cubic-bezier(.2,.8,.2,1) calc(var(--i)*45ms + var(--gone,0ms)) backwards}
+.move .hero .blur{animation:drift 22s ease-in-out var(--gone,0ms) infinite alternate;will-change:transform}
+.move .main{position:relative;overflow:hidden}
+.move .hero .main::after,.move .card .poster::after{content:"";position:absolute;inset:0 auto 0 0;width:36%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.34),transparent);transform:translateX(-130%) skewX(-18deg);pointer-events:none}
+.move .hero .main::after{animation:sheen .9s ease-out calc(.75s + var(--gone,0ms)) 1 backwards}
+.move .poster img{transition:opacity .35s}.move .poster img.wait{opacity:0}
+.move .card .poster{transition:transform .28s cubic-bezier(.2,.8,.2,1),box-shadow .28s}
+.move :is(.main,.plain,.chip,.day,.stub,.acct,.more,.arrow,.back){transition:transform .16s,background-color .2s,border-color .2s,color .2s}
+.move :is(.main,.plain,.chip,.day,.stub,.acct,.arrow,.back,.card .poster):active{transform:scale(.95)}
+.move .cog svg{transition:transform .5s cubic-bezier(.3,1.5,.5,1)}
+.move:has(#settings[open]) .cog svg{transform:rotate(90deg)}
+.move .switch input,.move .switch input::after{transition:transform .22s cubic-bezier(.3,1.5,.5,1),background-color .22s}
+.move .pane.turn{animation:slidein .28s cubic-bezier(.2,.8,.2,1)}
+@media (hover:hover){.move .card:hover .poster{transform:translateY(-5px) scale(1.035);box-shadow:0 14px 28px rgba(0,0,0,.55)}.move .card:hover .poster::after{animation:sheen .8s ease-out}
+  .move .cog:hover svg{transform:rotate(45deg)}.move .stub:hover{transform:translateY(-2px)}}
+@supports (animation-timeline:view()){.move :is(.venue,.row):not(.in,.still){animation:rise linear both;animation-timeline:view();animation-range:entry 0px entry 110px}}
+@supports (transition-behavior:allow-discrete){
+  .move dialog,.move dialog::backdrop{opacity:0;transition:opacity .22s,transform .3s cubic-bezier(.2,.8,.2,1),overlay .3s allow-discrete,display .3s allow-discrete}
+  .move dialog{transform:translateY(34px) scale(.98)}
+  .move dialog[open]{opacity:1;transform:none}.move dialog[open]::backdrop{opacity:1}
+  @starting-style{.move dialog[open]{opacity:0;transform:translateY(34px) scale(.98)}.move dialog[open]::backdrop{opacity:0}}
+}
+.move .top{view-transition-name:top}
+::view-transition-group(*){animation-duration:.36s;animation-timing-function:cubic-bezier(.2,.8,.2,1)}
+::view-transition-old(root),::view-transition-new(root){animation-duration:.22s}
 </style>
 </head>
 <body>
@@ -165,6 +202,7 @@ footer p{margin:0 0 4px}
   </footer>
 </main>
 <dialog id="settings" aria-labelledby="sh"><form method="dialog" id="sform">
+  <div class="pane" id="smain">
   <h2 id="sh">Settings</h2>
   <fieldset><legend>Measure distance from</legend>
     <label class="opt"><input type="radio" name="mode" value="auto"> My location</label>
@@ -180,9 +218,15 @@ footer p{margin:0 0 4px}
     <div id="accounts"></div>
     <p class="hint">Sign in on the cinema's own site. If it keeps you signed in, tickets you open from here use your account.</p>
   </fieldset>
+  <button type="button" class="more" id="tonerd">Settings for Nerds<span aria-hidden="true">›</span></button>
+  </div>
+  <div class="pane" id="snerd" hidden>
+  <div class="sub"><button type="button" class="back" id="unnerd" aria-label="Back to settings">‹</button><h2 id="nh">Settings for Nerds</h2></div>
+  <fieldset><label class="switch">Animations<input type="checkbox" role="switch" id="smove"></label></fieldset>
   <fieldset><legend>Heading font</legend>
     <div id="fonts"></div>
   </fieldset>
+  </div>
   <button class="main" id="sdone">Done</button>
 </form></dialog>
 <script src="price-log.js"></script>
@@ -337,15 +381,36 @@ async function fetchArt(){
     if(!film)render();
   }catch(e){console.warn('Posters did not load',e)}}));
 }
+const seen=new Set(); // posters already faded in once
 function fill(n){const a=art[n.dataset.art];if(!a||!a[0]||n.querySelector('img'))return;
-  const i=el('img',{alt:'',loading:n.dataset.now?'eager':'lazy',decoding:'async'});i.onerror=()=>i.remove();i.src=a[0];n.append(i)}
+  const i=el('img',{alt:'',loading:n.dataset.now?'eager':'lazy',decoding:'async'});i.onerror=()=>i.remove();
+  if(!seen.has(a[0])){i.className='wait';i.onload=()=>{seen.add(a[0]);i.className=''}}i.src=a[0];n.append(i)}
 function poster(f,now){const n=el('span',{className:'poster'},el('em',{textContent:f.title}));if(f.id){n.dataset.art=f.id;if(now)n.dataset.now=1;fill(n);wantArt(f.id)}return n}
 
 /* ---------- State: day and film live in the address so a search can be sent to someone ---------- */
 const MAXCOST=30,OPEN=25; // At 25 or more, cinemas with no known price stay in the main list, so none in the West End are hidden.
 let day='',film='',pickTime='';
-let set={mode:'auto',place:null,dist:0,sort:'near',cost:MAXCOST,font:'avenir',v:2};
+let set={mode:'auto',place:null,dist:0,sort:'near',cost:MAXCOST,font:'avenir',motion:null,v:2};
 try{const old=JSON.parse(localStorage.getItem('settings')||'{}');if(old.v!==2)delete old.cost;set={...set,...old,v:2};localStorage.removeItem('place')}catch{}
+/* On unless the phone or computer asks for less motion. A choice made in settings beats that. */
+const calm=matchMedia('(prefers-reduced-motion:reduce)'),moving=()=>typeof set.motion==='boolean'?set.motion:!calm.matches,
+  dress=()=>document.documentElement.classList.toggle('move',moving());
+dress();calm.addEventListener('change',dress);
+let view='',since=0;
+function pace(){const k=film?film+'|'+day+'|'+pickTime:'home|'+day+'|'+!!$('q').value.trim();
+  if(k!==view||!$('out').childElementCount){view=k;since=performance.now()}
+  document.documentElement.style.setProperty('--gone',Math.round(since-performance.now())+'ms')}
+function stagger(){if(!moving())return;const go=(n,i)=>{n.classList.add('in');n.style.setProperty('--i',i)};
+  document.querySelectorAll('.hero h1,.hero p,.hero .main,.hero .poster').forEach((n,i)=>go(n,i));
+  [...$('out').querySelectorAll('.venue')].slice(0,7).forEach((n,i)=>go(n,i));
+  [...$('out').querySelectorAll('.row')].slice(0,2).forEach((s,j)=>{s.classList.add('still');[...s.querySelectorAll('li')].slice(0,9).forEach((n,i)=>go(n,i+j*2+1))})}
+/* Moves between pages, with the poster flying from one to the other where the browser can */
+function glide(change,from,to){
+  if(!moving()||!document.startViewTransition||document.hidden)return change();
+  const name=(n,v)=>{if(n)n.style.viewTransitionName=v};name(from,'poster');let b;
+  const t=document.startViewTransition(()=>{name(from,'');change();b=to();name(b,'poster')});
+  t.ready.catch(()=>{});t.finished.catch(()=>{}).then(()=>name(b,''));
+}
 const keep=()=>{try{localStorage.setItem('settings',JSON.stringify(set))}catch{}};
 function read(){const h=new URLSearchParams(location.hash.slice(1)),d=h.get('day')||'';
   day=/^\d{4}-\d\d-\d\d$/.test(d)&&!isNaN(noon(d))&&d>=today()?d:'';film=h.get('film')||''}
@@ -356,7 +421,7 @@ function go(ch){
 }
 addEventListener('popstate',()=>{read();render()});
 const plural=(n,w)=>`${n} ${w}${n===1?'':'s'}`, shortDay=d=>say(d,{weekday:'short',day:'numeric',month:'short'});
-const open=f=>{go({film:f.key,day:day&&daysFor(f).has(day)?day:[...daysFor(f).keys()].sort()[0]||''});scrollTo(0,0);$('ftitle')?.focus({preventScroll:true})};
+const open=(f,from)=>glide(()=>{go({film:f.key,day:day&&daysFor(f).has(day)?day:[...daysFor(f).keys()].sort()[0]||''});scrollTo(0,0);$('ftitle')?.focus({preventScroll:true})},from,()=>document.querySelector('.film .poster'));
 
 /* ---------- Days ---------- */
 function drawDays(f){
@@ -386,7 +451,7 @@ function stats(){ // every film with showings on the chosen day, or in the next 
     out.push({f,n:v.size,all,first,imax})}
   return out.sort((a,b)=>b.n-a.n||b.all-a.all||a.f.title.localeCompare(b.f.title));
 }
-function card({f,n,first},rank){const b=el('button',{className:'card',onclick:()=>open(f)});
+function card({f,n,first},rank){const b=el('button',{className:'card',onclick:()=>open(f,b.querySelector('.poster'))});
   if(rank){const i=el('i',{textContent:rank});i.setAttribute('aria-hidden','true');b.append(i)}
   b.append(poster(f),el('strong',{textContent:f.title+(yearOf(f)&&yearOf(f)<new Date().getFullYear()-1?` (${yearOf(f)})`:'')}),
     el('span',{className:'note',textContent:n?plural(n,'cinema'):'From '+shortDay(first)}));return el('li',{},b)}
@@ -394,7 +459,7 @@ function row(title,list,ranked){
   if(list.length<3)return[];
   if(!ranked){const bare=x=>!x.f.id||(art[x.f.id]&&!art[x.f.id][0]);list=[...list.filter(x=>!bare(x)),...list.filter(bare)]} // films with posters first
   const strip=el(ranked?'ol':'ul',{className:'strip'+(ranked?' ranked':'')},...list.map((x,i)=>card(x,ranked&&i+1)));
-  const arrow=(c,t,l,d)=>{const b=el('button',{className:'arrow '+c,textContent:t,onclick:()=>strip.scrollBy({left:d*strip.clientWidth*.85,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})});b.setAttribute('aria-label',l+title);return b};
+  const arrow=(c,t,l,d)=>{const b=el('button',{className:'arrow '+c,textContent:t,onclick:()=>strip.scrollBy({left:d*strip.clientWidth*.85,behavior:moving()?'smooth':'auto'})});b.setAttribute('aria-label',l+title);return b};
   return[el('section',{className:'row'},el('h2',{textContent:title}),arrow('l','‹','Back in ',-1),arrow('r','›','More in ',1),strip)];
 }
 function hero(f,line,btn){
@@ -417,7 +482,7 @@ function drawHome(){
   if(!all.length){$('hero').replaceChildren();return $('out').replaceChildren(...(loading||!films.size?[]:[el('div',{className:'empty'},el('p',{textContent:'Nothing is listed for this day yet.'}),el('button',{className:'plain',textContent:'Show any day',onclick:()=>go({day:''})}))]))}
   const yr=new Date().getFullYear(),now=all.filter(x=>x.n),top=now.slice(0,10),rest=now.slice(10),old=x=>yearOf(x.f)&&yearOf(x.f)<=yr-10,stage=x=>EVENT.test(x.f.title);
   const lead=top[0]||all[0],when=day?(day===today()?'today':'on '+longDay(day)):'this week';
-  $('hero').replaceChildren(hero(lead.f,lead.n?`On at ${plural(lead.n,'London cinema')} ${when}`:'From '+longDay(lead.first),el('button',{className:'main',textContent:'See times',onclick:()=>open(lead.f)})));
+  $('hero').replaceChildren(hero(lead.f,lead.n?`On at ${plural(lead.n,'London cinema')} ${when}`:'From '+longDay(lead.first),el('button',{className:'main',textContent:'See times',onclick:()=>open(lead.f,document.querySelector('.hero .poster'))})));
   const soon=day?[]:all.filter(x=>!x.n&&!old(x)&&!stage(x)&&x.first<=addDays(today(),120)).sort((a,b)=>b.all-a.all).slice(0,24);
   const at=new Map([...document.querySelectorAll('.row')].map(r=>[r.firstChild.textContent,r.querySelector('.strip')?.scrollLeft]));
   $('out').replaceChildren(
@@ -468,12 +533,17 @@ const face=k=>k==='avenir'?STOCK:`"WS ${FONTS[k]}",${STOCK}`;
 function drawFonts(){if(!Object.hasOwn(FONTS,set.font))set.font='avenir';document.documentElement.style.setProperty('--display',face(set.font));for(const b of $('fonts').children)b.setAttribute('aria-pressed',b.dataset.f===set.font)}
 $('fonts').append(...Object.entries(FONTS).map(([k,n])=>{const b=el('button',{type:'button',className:'chip',textContent:n,onclick:()=>{set.font=k;keep();drawFonts()}});b.dataset.f=k;b.style.fontFamily=face(k);return b}));
 drawFonts();
-const openSettings=()=>{drawSettings();$('settings').showModal()};
+function pane(nerd,turn){$('smain').hidden=nerd;$('snerd').hidden=!nerd;$('settings').setAttribute('aria-labelledby',nerd?'nh':'sh');$('settings').scrollTop=0;
+  for(const p of[$('smain'),$('snerd')]){p.classList.toggle('turn',!!turn);p.style.setProperty('--from',nerd?'26px':'-26px')}
+  if(turn)$(nerd?'unnerd':'tonerd').focus({preventScroll:true})}
+$('tonerd').onclick=()=>pane(true,true);$('unnerd').onclick=()=>pane(false,true);
+$('smove').onchange=e=>{set.motion=e.target.checked;keep();dress()};
+const openSettings=()=>{drawSettings();$('smove').checked=moving();pane(false);$('settings').showModal()};
 $('cog').onclick=openSettings;
 for(const x of document.getElementsByName('mode'))x.onchange=()=>{set.mode=x.value;set.place=null;where='';located=false;keep();drawSettings();if(x.value==='auto')locate();else $('pc').focus();render()};
 $('sdist').onchange=e=>{set.dist=+e.target.value;keep();render()};
 $('ssort').onchange=e=>{set.sort=e.target.value;keep();render()};
-$('sform').onsubmit=async e=>{e.preventDefault();if(await postcode())$('settings').close()};
+$('sform').onsubmit=async e=>{e.preventDefault();if(await postcode())$('settings').close();else pane(false)};
 $('settings').onclick=e=>{if(e.target===$('settings'))$('settings').close()};
 const PREMIUM=/IMAX|4DX|ScreenX|Dolby|Q&A|Premiere|Live score|conversation|Panel|Multi-film|3D/;
 const price=s=>priceOf(s,dayOf(s.t),fTime.format(s.t),!s.special&&!s.tags.some(t=>PREMIUM.test(t)));
@@ -525,16 +595,17 @@ let shown='';
 function render(){
   const f=film&&films.get(film);
   if(f&&!day)day=[...daysFor(f).keys()].sort()[0]||today();
+  pace();
   document.title=f?f.title+' in London':'Which Screen: London cinema times';
   drawDays(f);$('filters').hidden=!f;
   if(!f){shown='';$('film').replaceChildren()}
-  if(!film)return drawHome();
+  if(!film){drawHome();return stagger()}
   $('hero').replaceChildren();
   if(!f)return $('out').replaceChildren(...(loading?[]:[el('div',{className:'empty'},el('p',{textContent:'This film has no upcoming London showings.'}),el('button',{className:'plain',textContent:'See all films',onclick:()=>go({film:''})}))]));
   const sig=f.key+f.title;
-  if(shown!==sig){shown=sig;const b=el('button',{className:'back',textContent:'‹',onclick:()=>{$('q').value='';go({film:'',day:''});scrollTo(0,0)}});b.setAttribute('aria-label','All films');
+  if(shown!==sig){shown=sig;const b=el('button',{className:'back',textContent:'‹',onclick:()=>{const id=f.id;glide(()=>{$('q').value='';go({film:'',day:''});scrollTo(0,0)},document.querySelector('.film .poster'),()=>id&&[...document.querySelectorAll(`.poster[data-art="${id}"]`)].find(n=>{const q=n.getBoundingClientRect();return q.top<innerHeight&&q.left<innerWidth}))}});b.setAttribute('aria-label','All films');
     const t=el('h1',{textContent:f.title+' ',id:'ftitle',tabIndex:-1});if(yearOf(f))t.append(el('small',{textContent:yearOf(f)}));$('film').replaceChildren(el('div',{className:'film'},b,poster(f,true),t))}
-  drawFilters();drawFilm(f);locate();
+  drawFilters();drawFilm(f);stagger();locate();
 }
 let timer;$('q').oninput=()=>{clearTimeout(timer);timer=setTimeout(()=>{if(film)go({film:'',day:''});else render();scrollTo(0,0)},140)};
 $('q').onkeydown=e=>{if(e.key==='Enter')e.target.blur()};
