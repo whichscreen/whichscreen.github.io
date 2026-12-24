@@ -76,14 +76,14 @@ h1,h2,h3{margin:0;overflow-wrap:anywhere}
 .card{display:block;width:100%;padding:0;border:0;background:none;text-align:left;border-radius:6px}
 .card .poster{transition:transform .16s}
 .card:hover .poster{transform:scale(1.035)}
-.card strong{display:block;margin-top:8px;font-weight:600;font-size:.95rem;line-height:1.25}
+/* Two lines at most, so a long title further along cannot make its row taller than the others */
+.card strong{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;margin-top:8px;font-weight:600;font-size:.95rem;line-height:1.25}
 .card span.note{display:block;font-size:.85rem;color:var(--soft)}
-.ranked li{flex-basis:clamp(186px,21vw,246px)}
-.ranked .card{display:grid;grid-template-columns:34% 66%;align-items:end}
-.ranked .card>i{font:700 clamp(6rem,11vw,8.6rem)/.74 var(--narrow);font-style:normal;letter-spacing:-.09em;color:var(--page);-webkit-text-stroke:3px #b3a8ac;justify-self:end;margin-right:-6px}
+.ranked{--art:clamp(172px,20vw,250px)}.ranked li{flex-basis:calc(var(--art)*1.31)}
+.ranked .card{display:grid;grid-template-columns:1fr var(--art);align-items:end}
+.ranked .card>i{font:700 clamp(8rem,14vw,11.4rem)/.74 var(--narrow);font-style:normal;letter-spacing:-.09em;color:var(--page);-webkit-text-stroke:3px #b3a8ac;justify-self:end;margin-right:-6px}
 .ranked .card>strong,.ranked .card>span.note{grid-column:2}
-.ranked li:last-child{flex-basis:clamp(226px,25vw,290px)}
-.ranked li:last-child .card{grid-template-columns:46% 54%}
+.ranked li:last-child{flex-basis:calc(var(--art)*1.6)}
 .arrow{position:absolute;top:0;width:38px;height:34px;padding:0;border:1px solid var(--line);background:var(--card);border-radius:6px;font-size:1.2rem;line-height:1}
 .arrow.l{right:46px}.arrow.r{right:0}.arrow:hover{border-color:#fff}
 @media (hover:none){.arrow{display:none}}
