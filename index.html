@@ -95,6 +95,9 @@ dialog label.opt{display:flex;gap:10px;align-items:center;min-height:40px}
 dialog input[type=radio]{width:18px;height:18px;accent-color:var(--red);margin:0}
 dialog select,dialog input[type=text]{width:100%;border:1px solid #81777b;background:var(--page);border-radius:6px;padding:8px 12px;min-height:42px}
 dialog .two{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:18px}
+#accounts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.acct{display:grid;place-items:center;min-height:42px;padding:4px 6px;border:1px solid #81777b;border-radius:6px;background:var(--page);color:var(--ink);text-decoration:none;font-size:.95rem}
+.acct:hover{border-color:#fff}
 .hint{margin:6px 0 0;color:var(--soft);font-size:.88rem}
 .head{display:flex;flex-wrap:wrap;gap:2px 14px;align-items:center;justify-content:space-between;color:var(--soft);font-size:.95rem;margin:0 0 8px}
 .head h2{margin:0;font:600 1rem/1.4 system-ui,sans-serif;color:var(--ink)}
@@ -164,6 +167,10 @@ footer p{margin:0 0 4px}
     <label><span class="lab">Show cinemas</span><select id="sdist"><option value="0">At any distance</option><option value="1">Within 1 mile</option><option value="3">Within 3 miles</option><option value="5">Within 5 miles</option><option value="10">Within 10 miles</option></select></label>
     <label><span class="lab">Order by</span><select id="ssort"><option value="near">Nearest</option><option value="time">Earliest</option><option value="price">Cheapest</option><option value="name">A to Z</option></select></label>
   </div>
+  <fieldset><legend>Cinema accounts</legend>
+    <div id="accounts"></div>
+    <p class="hint">Sign in on the cinema's own site. If it keeps you signed in, tickets you open from here use your account.</p>
+  </fieldset>
   <button class="main" id="sdone">Done</button>
 </form></dialog>
 <script src="price-log.js"></script>
@@ -323,10 +330,10 @@ function fill(n){const a=art[n.dataset.art];if(!a||!a[0]||n.querySelector('img')
 function poster(f,now){const n=el('span',{className:'poster'},el('em',{textContent:f.title}));if(f.id){n.dataset.art=f.id;if(now)n.dataset.now=1;fill(n);wantArt(f.id)}return n}
 
 /* ---------- State: day and film live in the address so a search can be sent to someone ---------- */
-const MAXCOST=30,USUAL=25; // At 25 or more, cinemas with no known price stay in the main list, so none in the West End are hidden.
+const MAXCOST=30,OPEN=25; // At 25 or more, cinemas with no known price stay in the main list, so none in the West End are hidden.
 let day='',film='',pickTime='';
-let set={mode:'auto',place:null,dist:0,sort:'near',cost:USUAL};
-try{set={...set,...JSON.parse(localStorage.getItem('settings')||'{}')};localStorage.removeItem('place')}catch{}
+let set={mode:'auto',place:null,dist:0,sort:'near',cost:MAXCOST,v:2};
+try{const old=JSON.parse(localStorage.getItem('settings')||'{}');if(old.v!==2)delete old.cost;set={...set,...old,v:2};localStorage.removeItem('place')}catch{}
 const keep=()=>{try{localStorage.setItem('settings',JSON.stringify(set))}catch{}};
 function read(){const h=new URLSearchParams(location.hash.slice(1)),d=h.get('day')||'';
   day=/^\d{4}-\d\d-\d\d$/.test(d)&&!isNaN(noon(d))&&d>=today()?d:'';film=h.get('film')||''}
@@ -457,8 +464,14 @@ const money=(s,c)=>((PRICES[s.v]||{from:true}).from?'from £':'£')+(Number.isIn
 const miles=(a,b)=>{const r=Math.PI/180,x=Math.sin((b[0]-a[0])*r/2)**2+Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.sin((b[1]-a[1])*r/2)**2;return 7918*Math.asin(Math.sqrt(x))};
 
 /* ---------- One film: showings ---------- */
+/* These two ask "sign in or continue as guest?" once per tab, so each keeps one tab of its own and asks only the first time.
+   That needs the tab to stay linked to this page, so there is no noopener on them. Anyone signed in skips the question. */
+const ONETAB={'web.picturehouses.com':'picturehouse','web.cineworld.co.uk':'cineworld'};
+function away(u){const t=ONETAB[URL.canParse(u)?new URL(u).hostname:''];return t?{href:u,target:t,referrerPolicy:'no-referrer'}:{href:u,target:'_blank',rel:'noopener noreferrer'}}
+const ACCOUNTS=[['Cineworld','https://web.cineworld.co.uk/sign-in'],['Curzon','https://www.curzon.com/member-account/overview/'],['Everyman','https://www.everymancinema.com/'],['Odeon','https://www.odeon.co.uk/'],['Picturehouse','https://web.picturehouses.com/sign-in'],['Vue','https://www.myvue.com/']];
+$('accounts').append(...ACCOUNTS.map(([n,u])=>{const a=el('a',{className:'acct',textContent:n,...away(u)});a.setAttribute('aria-label',n+' account (opens in a new tab)');return a}));
 function stub({s,c},name){
-  const a=el('a',{className:'stub'+(s.sold?' sold':''),href:s.u,target:'_blank',rel:'noopener noreferrer'},el('b',{textContent:fTime.format(s.t)}));
+  const a=el('a',{className:'stub'+(s.sold?' sold':''),...away(s.u)},el('b',{textContent:fTime.format(s.t)}));
   if(s.sold)a.append(el('small',{textContent:'Sold out'}));else if(c!=null)a.append(el('small',{className:'price',textContent:money(s,c)}));
   if(s.tags.length)a.append(el('small',{textContent:s.tags.join(', ')}));
   a.setAttribute('aria-label',`${fTime.format(s.t)}${s.sold?', sold out':', book'} at ${name}${c!=null&&!s.sold?', '+money(s,c):''}${s.tags.length?', '+s.tags.join(', '):''} (opens in a new tab)`);return a;
@@ -474,7 +487,7 @@ function drawFilm(f){
     return[...g].map(([k,s])=>({v:V[k],s,d:far(k),c:Math.min(...s.map(x=>x.c??1e9))}))
       .sort((p,q)=>(sort==='near'?(p.d??1e9)-(q.d??1e9):sort==='time'?p.s[0].s.t-q.s[0].s.t:sort==='price'?p.c-q.c:0)||p.v.n.localeCompare(q.v.n))};
   const fit=all.filter(s=>{let h=+fTime.format(s.t).slice(0,2);if(h<5)h+=24;return h>=a&&h<b&&(!set.dist||!place||(far(s.v)??1e9)<=set.dist)}).map(s=>({s,c:price(s)}));
-  const open=set.cost>=USUAL,any=set.cost>=MAXCOST,yes=group(fit.filter(x=>x.c==null?open:any||x.c<=set.cost)),maybe=open?[]:group(fit.filter(x=>x.c==null));
+  const open=set.cost>=OPEN,any=set.cost>=MAXCOST,yes=group(fit.filter(x=>x.c==null?open:any||x.c<=set.cost)),maybe=open?[]:group(fit.filter(x=>x.c==null));
   const out=[];
   if(yes.length||maybe.length){
     const h=el('h2',{textContent:plural(yes.length,'cinema')+(open?'':` up to £${set.cost}`)});h.setAttribute('aria-live','polite');
@@ -483,7 +496,7 @@ function drawFilm(f){
     if(maybe.length)out.push(el('details',{open:!yes.length},el('summary',{textContent:`${plural(maybe.length,'cinema')} with no known price`}),...maybe.map(venue)));
   }else if(!loading){
     const e=el('div',{className:'empty'});
-    if(all.length)e.append(el('p',{textContent:'No showings match these filters.'}),el('button',{className:'plain',textContent:'Clear filters',onclick:()=>{pickTime='';set.dist=0;set.cost=USUAL;keep();render()}}));
+    if(all.length)e.append(el('p',{textContent:'No showings match these filters.'}),el('button',{className:'plain',textContent:'Clear filters',onclick:()=>{pickTime='';set.dist=0;set.cost=MAXCOST;keep();render()}}));
     else{const ds=[...m.keys()].sort(),n=ds.find(d=>d>day)||ds[ds.length-1];
       e.append(el('p',{textContent:n?`No London showings on ${longDay(day)}.`:'There are no upcoming London showings of this film.'}));
       if(n)e.append(el('button',{className:'plain',textContent:'See '+longDay(n),onclick:()=>go({day:n})}))}
