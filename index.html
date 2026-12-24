@@ -140,6 +140,26 @@ footer p{margin:0 0 4px}
   .hero p{font-size:.98rem;margin:6px 0 12px}.main{padding:9px 20px}
   .chips{width:100%}.chip{flex:1 1 auto;padding:5px 8px}.cost{max-width:none;flex-basis:100%}
 }
+/* Places and favourites */
+#settings{padding-bottom:0}
+.foot{position:sticky;bottom:0;z-index:1;margin:0 -20px;padding:12px 20px 16px;background:var(--card);border-top:1px solid var(--line)}
+.line{display:flex;align-items:center;gap:8px;min-height:42px}
+.line>.opt,.line>span{flex:1;min-width:0;overflow-wrap:anywhere}
+.line small{color:var(--soft);font-size:.88rem}
+.line>button{flex:0 0 40px;height:40px;padding:0;border:0;border-radius:6px;background:none;color:var(--soft);font-size:1.25rem;line-height:1}
+.line>button:hover{color:#fff;background:var(--lift)}
+#newplace{display:grid;grid-template-columns:1fr 1.25fr auto;gap:8px;margin-top:4px}
+#fhits button{display:block;width:100%;min-height:42px;padding:6px 12px;border:0;border-bottom:1px solid var(--line);background:none;text-align:left}
+#fhits button:hover{background:var(--lift)}#fhits small{color:var(--soft)}
+.venue .name{display:flex;align-items:flex-start;gap:6px;justify-content:space-between}
+.star{flex:0 0 44px;height:44px;margin:-9px -10px -9px 0;padding:0;border:0;border-radius:6px;background:none;color:#8f8589;display:grid;place-items:center}
+.star:hover{color:#fff}.star svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round}
+.star[aria-pressed=true]{color:#ffc94d}.star[aria-pressed=true] svg{fill:currentColor}
+.near{border:0;background:none;color:var(--soft);padding:6px 0;max-width:62vw;text-decoration:underline;cursor:pointer}.near option{color:#171314;background:#fff}
+#toast{position:fixed;left:50%;bottom:22px;z-index:9;width:max-content;max-width:calc(100vw - 28px);padding:11px 18px;border-radius:8px;background:#f6f2f3;color:#171314;font-weight:600;opacity:0;visibility:hidden;transform:translate(-50%,14px)}
+#toast.on{opacity:1;visibility:visible;transform:translate(-50%,0)}
+.move #toast{transition:opacity .22s,transform .22s,visibility .22s}
+.move .star svg{transition:transform .3s cubic-bezier(.3,1.7,.5,1)}.move .star:active svg{transform:scale(.7)}
 /* Settings for Nerds */
 .more{display:flex;justify-content:space-between;align-items:center;width:100%;min-height:44px;margin:0 0 16px;padding:4px 14px;border:1px solid var(--line);border-radius:6px;background:var(--page)}
 .more:hover{border-color:#fff}
@@ -205,15 +225,25 @@ footer p{margin:0 0 4px}
   <div class="pane" id="smain">
   <h2 id="sh">Settings</h2>
   <fieldset><legend>Measure distance from</legend>
-    <label class="opt"><input type="radio" name="mode" value="auto"> My location</label>
-    <label class="opt"><input type="radio" name="mode" value="postcode"> A postcode</label>
-    <input type="text" id="pc" autocomplete="postal-code" placeholder="SE15 or N1C 4DN" aria-label="Postcode">
+    <div id="places"></div>
+    <button type="button" class="link" id="addplace" aria-expanded="false" aria-controls="newplace">Add a place</button>
+    <div id="newplace" hidden>
+      <input type="text" id="pn" maxlength="24" autocomplete="off" placeholder="Home" aria-label="Name for this place">
+      <input type="text" id="pc" autocomplete="postal-code" placeholder="SE15 or N1C 4DN" aria-label="Postcode">
+      <button type="button" class="plain" id="saveplace">Add</button>
+    </div>
     <p class="hint" id="phint" role="status"></p>
   </fieldset>
   <div class="two">
     <label><span class="lab">Show cinemas</span><select id="sdist"><option value="0">At any distance</option><option value="1">Within 1 mile</option><option value="3">Within 3 miles</option><option value="5">Within 5 miles</option><option value="10">Within 10 miles</option></select></label>
     <label><span class="lab">Order by</span><select id="ssort"><option value="near">Nearest</option><option value="time">Earliest</option><option value="price">Cheapest</option><option value="name">A to Z</option></select></label>
   </div>
+  <fieldset><legend>Favourite cinemas</legend>
+    <ul id="favs"></ul>
+    <input type="text" id="fq" autocomplete="off" placeholder="Add a cinema" aria-label="Find a cinema to add to favourites">
+    <ul id="fhits"></ul>
+    <p class="hint">Favourites come first in the results. You can also tap the star beside a cinema.</p>
+  </fieldset>
   <fieldset><legend>Cinema accounts</legend>
     <div id="accounts"></div>
     <p class="hint">Sign in on the cinema's own site. If it keeps you signed in, tickets you open from here use your account.</p>
@@ -227,8 +257,9 @@ footer p{margin:0 0 4px}
     <div id="fonts"></div>
   </fieldset>
   </div>
-  <button class="main" id="sdone">Done</button>
+  <div class="foot"><button class="main" id="sdone">Done</button></div>
 </form></dialog>
+<div id="toast" role="status"></div>
 <script src="price-log.js"></script>
 <script src="prices.js?2"></script>
 <script>
@@ -390,8 +421,12 @@ function poster(f,now){const n=el('span',{className:'poster'},el('em',{textConte
 /* ---------- State: day and film live in the address so a search can be sent to someone ---------- */
 const MAXCOST=30,OPEN=25; // At 25 or more, cinemas with no known price stay in the main list, so none in the West End are hidden.
 let day='',film='',pickTime='';
-let set={mode:'auto',place:null,dist:0,sort:'near',cost:MAXCOST,font:'avenir',motion:null,v:2};
-try{const old=JSON.parse(localStorage.getItem('settings')||'{}');if(old.v!==2)delete old.cost;set={...set,...old,v:2};localStorage.removeItem('place')}catch{}
+let set={mode:'auto',place:null,dist:0,sort:'near',cost:MAXCOST,font:'avenir',motion:null,places:[],favs:[],v:2};
+try{const old=JSON.parse(localStorage.getItem('settings')||'{}');if(old.v!==2)delete old.cost;set={...set,...old,v:2};
+  for(const k of['places','favs'])if(!Array.isArray(set[k]))set[k]=[];
+  if(set.mode==='postcode'){const p=set.place;if(p&&p.n){set.places=[{id:'p1',n:p.n,p:p.n,g:p.g}];set.mode='p1'}else set.mode='auto'} // from before places had names
+  else if(set.mode!=='auto'&&!set.places.some(p=>p.id===set.mode)){set.mode='auto';set.place=null}
+localStorage.removeItem('place')}catch{}
 /* On unless the phone or computer asks for less motion. A choice made in settings beats that. */
 const calm=matchMedia('(prefers-reduced-motion:reduce)'),moving=()=>typeof set.motion==='boolean'?set.motion:!calm.matches,
   dress=()=>document.documentElement.classList.toggle('move',moving());
@@ -511,23 +546,63 @@ let located=false,where='';
 function setPlace(g,n){const moved=!set.place||miles(g,set.place.g)>.1||set.place.n!==n;where='';if(moved){set.place={g,n};keep();if(film)render()}hint()}
 function locate(){ // asked for once a visit, when a film is first opened
   if(set.mode!=='auto'||located)return;located=true;
-  const no=()=>{where='Your location is not available. Allow it in the browser, or use a postcode.';if(set.mode==='auto'&&set.place){set.place=null;keep()}hint();if(film)render()};
+  const no=()=>{where='Your location is not available. Allow it in the browser, or add a place.';if(set.mode==='auto'&&set.place){set.place=null;keep()}hint();if(film)render()};
   if(!navigator.geolocation)return no();
   where='Finding you';hint();
   navigator.geolocation.getCurrentPosition(p=>{if(set.mode==='auto')setPlace([+p.coords.latitude.toFixed(3),+p.coords.longitude.toFixed(3)],'')},no,{timeout:15000,maximumAge:6e5});
 }
-async function postcode(){
-  const c=$('pc').value.toUpperCase().replace(/[^A-Z0-9]/g,'');if(!c||set.mode!=='postcode')return true;
-  if(set.place&&set.place.n.replace(' ','')===c)return true;
-  where='Looking up '+c;hint();
+async function lookup(text){ // gives {g,p}, or a message saying what went wrong
+  const c=text.toUpperCase().replace(/[^A-Z0-9]/g,'');if(!c)return'Enter a postcode.';
   try{const x=await fetch(`https://api.postcodes.io/${c.length>4?'postcodes':'outcodes'}/${c}`,{signal:AbortSignal.timeout(10000)});
     if(!x.ok&&x.status!==404)throw Error(x.status);const r=x.ok?(await x.json()).result:null;
-    if(!r||r.latitude==null){where='That postcode was not found. Try one like SE15 or N1C 4DN.';hint();return false}
-    setPlace([r.latitude,r.longitude],r.postcode||r.outcode);return true;
-  }catch{where='The postcode lookup did not respond. Try again in a moment.';hint();return false}
+    return!r||r.latitude==null?'That postcode was not found. Try one like SE15 or N1C 4DN.':{g:[r.latitude,r.longitude],p:r.postcode||r.outcode};
+  }catch{return'The postcode lookup did not respond. Try again in a moment.'}
 }
+function measure(id){ // 'auto', or the id of a saved place
+  const p=set.places.find(p=>p.id===id);set.mode=p?id:'auto';set.place=p?{g:p.g,n:p.n}:null;where='';located=false;keep();
+  drawPlaces();if(!p&&($('settings').open||film))locate();render()}
+let adding=false;
+async function addPlace(){ // true when there is nothing left to add
+  if($('newplace').hidden||!$('pc').value.trim()&&!$('pn').value.trim())return true;if(adding)return false;
+  adding=true;where='Looking up the postcode';hint();const got=await lookup($('pc').value);adding=false;
+  if(typeof got==='string'){where=got;hint();$('pc').focus();return false}
+  const n=$('pn').value.trim()||got.p,old=set.places.find(p=>p.n.toLowerCase()===n.toLowerCase()),
+    p={id:old?old.id:'p'+Date.now(),n,...got};
+  if(old)Object.assign(old,p);else set.places.push(p);
+  where='';$('pn').value=$('pc').value='';showAdd(false);
+  if(set.mode===p.id||!set.place)measure(p.id);else{keep();drawPlaces();if(film)render()}
+  return true;
+}
+function showAdd(on){$('newplace').hidden=!on;$('addplace').hidden=on;$('addplace').setAttribute('aria-expanded',on);
+  if(on){const has=n=>set.places.some(p=>p.n.toLowerCase()===n);$('pn').value=!has('home')?'Home':!has('work')?'Work':'';$('pc').focus()}}
+function cross(label,fn){const b=el('button',{type:'button',textContent:'×',onclick:fn});b.setAttribute('aria-label',label);return b}
+function drawPlaces(){
+  $('places').replaceChildren(...[{id:'auto',n:'My location'},...set.places].map(p=>{
+    const i=el('input',{type:'radio',name:'mode',value:p.id,checked:set.mode===p.id,onchange:()=>{measure(p.id);document.querySelector('[name=mode]:checked')?.focus()}});
+    return el('div',{className:'line'},el('label',{className:'opt'},i,el('span',{},p.n,...(p.p&&p.p!==p.n?[' ',el('small',{textContent:p.p})]:[]))),
+      ...(p.p?[cross('Remove '+p.n,()=>{set.places=set.places.filter(x=>x!==p);if(set.mode===p.id)measure('auto');else{keep();drawPlaces();if(film)render()}})]:[]))}));hint()}
 function hint(){$('phint').textContent=where||(set.mode==='auto'&&set.place?'Using your location. It stays on this device.':'')}
-function drawSettings(){for(const x of document.getElementsByName('mode'))x.checked=x.value===set.mode;$('pc').hidden=set.mode!=='postcode';$('pc').value=set.mode==='postcode'&&set.place?set.place.n:'';$('sdist').value=set.dist;$('ssort').value=set.sort;hint()}
+$('addplace').onclick=()=>showAdd(true);$('saveplace').onclick=addPlace;
+$('pn').onkeydown=$('pc').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();addPlace()}};
+
+/* Favourites: [{v: cinema id, n: its name}] */
+const isFav=v=>set.favs.some(f=>f.v===v);
+function favour(v,n){set.favs=isFav(v)?set.favs.filter(f=>f.v!==v):[...set.favs,{v,n}];keep();drawFavs()}
+function drawFavs(){
+  $('favs').replaceChildren(...[...set.favs].sort((a,b)=>a.n.localeCompare(b.n)).map(f=>el('li',{className:'line'},el('span',{textContent:V[f.v]?.n||f.n}),cross('Remove '+f.n,()=>{favour(f.v);if(film)render()}))));
+  const words=norm($('fq').value).split(' ').filter(Boolean);
+  $('fhits').replaceChildren(...(words.length?Object.entries(V).filter(([k,x])=>!isFav(k)&&words.every(w=>(' '+norm(x.n+' '+(x.a||''))).includes(' '+w)))
+    .sort(([,a],[,b])=>(b.k==='Cinema')-(a.k==='Cinema')||norm(b.n).includes(words[0])-norm(a.n).includes(words[0])||a.n.localeCompare(b.n)).slice(0,6)
+    .map(([k,x])=>el('li',{},el('button',{type:'button',onclick:()=>{$('fq').value='';favour(k,x.n);if(film)render();$('fq').focus()}},x.n,el('br'),el('small',{textContent:x.a||''})))):[]))}
+$('fq').oninput=drawFavs;$('fq').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('fhits').querySelector('button')?.click()}};
+let toastTimer;function toast(t){$('toast').textContent=t;$('toast').classList.add('on');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').classList.remove('on'),2600)}
+function starred(v,n,sec){ // the cinema jumps to its new place in the list, and what was under the thumb stays put
+  const all=[...document.querySelectorAll('.venue')],next=all[all.indexOf(sec)+1]?.dataset.v,at=sec.getBoundingClientRect().top;
+  favour(v,n);const f=films.get(film);if(f)drawFilm(f);
+  const now=next&&document.querySelector(`.venue[data-v="${CSS.escape(next)}"]`);
+  if(now){scrollBy({top:now.getBoundingClientRect().top-at,behavior:'instant'});now.querySelector('.star').focus({preventScroll:true})}
+  toast(isFav(v)?n+' now comes first':n+' is no longer a favourite')}
+function drawSettings(){drawPlaces();drawFavs();$('sdist').value=set.dist;$('ssort').value=set.sort}
 const FONTS={avenir:'Avenir Next',figtree:'Figtree',urbanist:'Urbanist',jakarta:'Plus Jakarta Sans',redhat:'Red Hat Display',bricolage:'Bricolage Grotesque'},STOCK='"Avenir Next",Avenir,"Segoe UI",system-ui,sans-serif';
 const face=k=>k==='avenir'?STOCK:`"WS ${FONTS[k]}",${STOCK}`;
 function drawFonts(){if(!Object.hasOwn(FONTS,set.font))set.font='avenir';document.documentElement.style.setProperty('--display',face(set.font));for(const b of $('fonts').children)b.setAttribute('aria-pressed',b.dataset.f===set.font)}
@@ -538,12 +613,11 @@ function pane(nerd,turn){$('smain').hidden=nerd;$('snerd').hidden=!nerd;$('setti
   if(turn)$(nerd?'unnerd':'tonerd').focus({preventScroll:true})}
 $('tonerd').onclick=()=>pane(true,true);$('unnerd').onclick=()=>pane(false,true);
 $('smove').onchange=e=>{set.motion=e.target.checked;keep();dress()};
-const openSettings=()=>{drawSettings();$('smove').checked=moving();pane(false);$('settings').showModal()};
+const openSettings=()=>{where=where==='Finding you'||set.mode==='auto'&&!set.place?where:'';$('fq').value=$('pn').value=$('pc').value='';showAdd(false);drawSettings();$('smove').checked=moving();pane(false);$('settings').showModal()};
 $('cog').onclick=openSettings;
-for(const x of document.getElementsByName('mode'))x.onchange=()=>{set.mode=x.value;set.place=null;where='';located=false;keep();drawSettings();if(x.value==='auto')locate();else $('pc').focus();render()};
 $('sdist').onchange=e=>{set.dist=+e.target.value;keep();render()};
 $('ssort').onchange=e=>{set.sort=e.target.value;keep();render()};
-$('sform').onsubmit=async e=>{e.preventDefault();if(await postcode())$('settings').close();else pane(false)};
+$('sform').onsubmit=async e=>{e.preventDefault();if(await addPlace())$('settings').close();else pane(false)};
 $('settings').onclick=e=>{if(e.target===$('settings'))$('settings').close()};
 const PREMIUM=/IMAX|4DX|ScreenX|Dolby|Q&A|Premiere|Live score|conversation|Panel|Multi-film|3D/;
 const price=s=>priceOf(s,dayOf(s.t),fTime.format(s.t),!s.special&&!s.tags.some(t=>PREMIUM.test(t)));
@@ -563,23 +637,28 @@ function stub({s,c},name){
   if(s.tags.length)a.append(el('small',{textContent:s.tags.join(', ')}));
   a.setAttribute('aria-label',`${fTime.format(s.t)}${s.sold?', sold out':', book'} at ${name}${c!=null&&!s.sold?', '+money(s,c):''}${s.tags.length?', '+s.tags.join(', '):''} (opens in a new tab)`);return a;
 }
-function venue({v,s,d}){return el('section',{className:'venue'},el('h3',{textContent:v.n}),
+const STAR='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2l2.7 5.6 6.1.8-4.5 4.3 1.1 6.1L12 17.1 6.6 20l1.1-6.1L3.2 9.6l6.1-.8z"/></svg>';
+function venue({v,v0,s,d}){const b=el('button',{className:'star',innerHTML:STAR,onclick:()=>starred(v0,v.n,sec)});b.setAttribute('aria-pressed',isFav(v0));b.setAttribute('aria-label','Favourite '+v.n);
+  const sec=el('section',{className:'venue'},el('div',{className:'name'},el('h3',{textContent:v.n}),b),
   el('p',{},...(d!=null?[el('b',{textContent:d.toFixed(1)+' miles'}),' · ']:[]),...(v.k&&v.k!=='Cinema'?[v.k+' · ']:[]),
     el('a',{href:'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(v.n+', '+v.a),target:'_blank',rel:'noopener noreferrer',textContent:v.a||'Map'})),
-  el('div',{className:'times'},...s.map(x=>stub(x,v.n))))}
+  el('div',{className:'times'},...s.map(x=>stub(x,v.n))));sec.dataset.v=v0;return sec}
 function drawFilm(f){
   const m=daysFor(f),all=m.get(day)||[],[a,b]=pickTime?pickTime.split('-').map(Number):[0,29],place=set.place,sort=set.sort==='near'&&!place?'name':set.sort;
   const far=k=>place&&V[k].g?miles(place.g,V[k].g):null;
   const group=list=>{const g=new Map();for(const x of list)g.has(x.s.v)?g.get(x.s.v).push(x):g.set(x.s.v,[x]);
-    return[...g].map(([k,s])=>({v:V[k],s,d:far(k),c:Math.min(...s.map(x=>x.c??1e9))}))
-      .sort((p,q)=>(sort==='near'?(p.d??1e9)-(q.d??1e9):sort==='time'?p.s[0].s.t-q.s[0].s.t:sort==='price'?p.c-q.c:0)||p.v.n.localeCompare(q.v.n))};
+    return[...g].map(([k,s])=>({v:V[k],v0:k,s,d:far(k),c:Math.min(...s.map(x=>x.c??1e9))}))
+      .sort((p,q)=>isFav(q.v0)-isFav(p.v0)||(sort==='near'?(p.d??1e9)-(q.d??1e9):sort==='time'?p.s[0].s.t-q.s[0].s.t:sort==='price'?p.c-q.c:0)||p.v.n.localeCompare(q.v.n))};
   const fit=all.filter(s=>{let h=+fTime.format(s.t).slice(0,2);if(h<5)h+=24;return h>=a&&h<b&&(!set.dist||!place||(far(s.v)??1e9)<=set.dist)}).map(s=>({s,c:price(s)}));
   const open=set.cost>=OPEN,any=set.cost>=MAXCOST,yes=group(fit.filter(x=>x.c==null?open:any||x.c<=set.cost)),maybe=open?[]:group(fit.filter(x=>x.c==null));
   const out=[];
   if(yes.length||maybe.length){
     const h=el('h2',{textContent:plural(yes.length,'cinema')+(open?'':` up to £${set.cost}`)});h.setAttribute('aria-live','polite');
     const order={near:'Nearest first',time:'Earliest first',price:'Cheapest first',name:'A to Z'}[sort]+(set.dist&&place?`, within ${plural(set.dist,'mile')}`:'');
-    out.push(el('div',{className:'head'},h,el('button',{className:'link',textContent:set.sort==='near'&&!place&&where!=='Finding you'?'A to Z. Set your location':order,onclick:openSettings})),...yes.map(venue));
+    const quick=sort==='near'&&set.places.length&&el('select',{className:'near',id:'near',onchange:e=>{measure(e.target.value);$('near')?.focus()}},
+      ...[{id:'auto',n:'me'},...set.places].map(p=>el('option',{value:p.id,textContent:'Nearest to '+p.n+(set.dist?`, within ${plural(set.dist,'mile')}`:''),selected:p.id===set.mode})));
+    if(quick)quick.setAttribute('aria-label','Measure distance from');
+    out.push(el('div',{className:'head'},h,quick||el('button',{className:'link',textContent:set.sort==='near'&&!place&&where!=='Finding you'?'A to Z. Set your location':order,onclick:openSettings})),...yes.map(venue));
     if(maybe.length)out.push(el('details',{open:!yes.length},el('summary',{textContent:`${plural(maybe.length,'cinema')} with no known price`}),...maybe.map(venue)));
   }else if(!loading){
     const e=el('div',{className:'empty'});
