@@ -296,7 +296,7 @@ footer p{margin:0 0 4px}
     <div id="fonts"></div>
   </fieldset>
   <fieldset><legend>Approximation style</legend>
-    <div id="approx"><button type="button" class="chip" data-a="ish">£11ish</button><button type="button" class="chip" data-a="sign">≈£10.99</button></div>
+    <div id="approx"><button type="button" class="chip" data-a="ish">£11ish</button><button type="button" class="chip" data-a="sign">≈£11</button></div>
   </fieldset>
   </div>
   <div class="foot"><button class="main" id="sdone">Done</button></div>
@@ -674,7 +674,7 @@ function counts(){$('nfavs').textContent=set.favs.length||'';$('nmem').textConte
 for(const b of document.querySelectorAll('[data-pane]'))b.onclick=()=>pane(b.dataset.pane,true);
 for(const b of document.querySelectorAll('[data-back]'))b.onclick=()=>pane('main',true);
 function drawApprox(){if(set.approx!=='sign')set.approx='ish';for(const b of $('approx').children)b.setAttribute('aria-pressed',b.dataset.a===set.approx)}
-for(const b of $('approx').children){b.onclick=()=>{set.approx=b.dataset.a;keep();drawApprox();render()};b.setAttribute('aria-label',b.dataset.a==='ish'?'Rounded, such as 11 pounds ish':'Symbol, such as approximately 10 pounds 99')}
+for(const b of $('approx').children){b.onclick=()=>{set.approx=b.dataset.a;keep();drawApprox();render()};b.setAttribute('aria-label',b.dataset.a==='ish'?'The word ish, as in 11 pounds ish':'The approximately symbol, as in about 11 pounds')}
 drawApprox();
 $('smove').onchange=e=>{set.motion=e.target.checked;keep();dress()};
 const openSettings=to=>{where=where==='Finding you'||set.mode==='auto'&&!set.place?where:'';$('fq').value=$('pn').value=$('pc').value='';showAdd(false);drawSettings();$('smove').checked=moving();pane(typeof to==='string'?to:'main');$('settings').showModal()};
@@ -687,7 +687,7 @@ const PREMIUM=/IMAX|4DX|ScreenX|Dolby|Q&A|Premiere|Live score|conversation|Panel
 const facts=s=>[s,dayOf(s.t),fTime.format(s.t),!s.special&&!s.tags.some(t=>PREMIUM.test(t))],usual=s=>priceOf(...facts(s)),isAbout=s=>{const a=facts(s);return firmPrice(...a)==null&&aboutPrice(...a)!=null};
 const price=s=>{const d=deal(s);return d&&d.c!=null?d.c:d&&d.t==='Extra to pay'?null:usual(s)};
 const money=(s,c,spoken)=>{const d=deal(s),mem=d&&d.c===c,n=Number.isInteger(c)?c:c.toFixed(2);if(mem&&c===0)return'Included';
-  if(isAbout(s)&&(!mem||d.from))return spoken?'about £'+n:set.approx==='ish'?'£'+Math.round(c)+'ish':'≈£'+n;
+  if(isAbout(s)&&(!mem||d.from)){const p='£'+Math.round(c);return spoken?'about '+p:set.approx==='ish'?p+'ish':'≈'+p}
   return((mem?d.from:(PRICES[s.v]||{from:true}).from)?'from £':'£')+n};
 const miles=(a,b)=>{const r=Math.PI/180,x=Math.sin((b[0]-a[0])*r/2)**2+Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.sin((b[1]-a[1])*r/2)**2;return 7918*Math.asin(Math.sqrt(x))};
 
