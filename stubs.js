@@ -23,13 +23,20 @@ function mailText(raw){ // the readable part of a saved .eml, or the text as it 
   return'Subject: '+subject+'\nX-Sent: '+get('date')+'\n'+(found.find(f=>f[0]==='text/plain'&&f[1].trim().length>80)||found.sort((a,b)=>b[1].length-a[1].length)[0]||[,''])[1]}
 const MONTHS='jan feb mar apr may jun jul aug sep oct nov dec'.split(' '),pad=n=>String(n).padStart(2,'0');
 function readMail(raw){ // {v,f,d,h,s,p,many}: whatever could be found. The person checks it before anything is kept
-  const all=mailText(String(raw).slice(0,3e6)).replace(/[\u00ad\u034f\u200b-\u200f\u2060\ufeff]/g,'').replace(/[ \t\u00a0]+/g,' '),sent=/^X-Sent: (.*)$/m.exec(all),when=sent&&Date.parse(sent[1])||Date.now();
+  let all=mailText(String(raw).slice(0,3e6)).replace(/[\u00ad\u034f\u200b-\u200f\u2060\ufeff]/g,'').replace(/[ \t\u00a0]+/g,' '),printed='';
+  // a printed email also says when it was sent and when it was printed. Neither is the showing
+  all=all.replace(/^ ?\d{1,2}[/.]\d{1,2}[/.]\d{2,4},? \d{1,2}:\d\d(?: ?[ap]m)?[^\n]*mail[^\n]*$/gim,'');
+  const stamp='(?:(?:mon|tue|wed|thu|fri|sat|sun)[a-z]*,? )?(?:\\d{1,2} [a-z]{3,9}|[a-z]{3,9} \\d{1,2}),? 20\\d\\d,? (?:at )?\\d{1,2}:\\d\\d(?: ?[ap]m)?',
+    sentAt=new RegExp('()('+stamp+')(?=[^£]{0,160}?\\bTo: ?\\S)','i').exec(all)||new RegExp('(\\bTo: ?\\S+@\\S+\\s{1,4})('+stamp+')','i').exec(all);
+  if(sentAt){printed=sentAt[2].replace(/^[a-z]+,? (?=\d)/i,'').replace(' at ',' ').replace(/(\d)([ap]m)/i,'$1 $2');all=all.slice(0,sentAt.index+sentAt[1].length)+' '+all.slice(sentAt.index+sentAt[0].length)}
+  const sent=/^X-Sent: (.*)$/m.exec(all),when=Date.parse(sent?sent[1]:printed)||Date.now();
   const text=all.replace(/^X-Sent: .*$/m,'').replace(/https?:\/\/\S+/g,' '),low=' '+norm(text)+' ',plain=/^(luxe|cinemas?|the|london|and)$/,bare=' '+low.split(' ').filter(w=>w&&!plain.test(w)).join(' ')+' ',out={v:'',f:'',d:'',h:'',s:'',p:'',many:false};
   // the cinema: its name without the words every cinema has, along with its chain
   const lines=new Set(text.split('\n').map(l=>norm(l).split(' ').filter(w=>w&&!plain.test(w)).join(' '))); // a line that is only the name beats a name inside an address
   let best=0;const chains=/^(odeon|vue|cineworld|curzon|everyman|picturehouse|omniplex|electric)$/;
   for(const[k,x]of Object.entries(V)){const w=norm(x.n).split(' ').filter(Boolean),chain=w.find(y=>chains.test(y))||(/^picturehouses/.test(k)?'picturehouse':''),own=w.filter(y=>!chains.test(y)&&!plain.test(y)).join(' ');
-    if(chain&&!low.includes(chain)||!own||own.length<4&&!chain)continue;const hits=bare.split(' '+own+' ').length-1;if(!hits)continue;
+    if(chain&&!low.includes(chain)||!own||own.length<4&&!chain)continue;const parts=bare.split(' '+own+' ').slice(0,-1),hits=parts.reduce((n,p)=>n+(low.includes((/ \d{1,3}[a-z]?$/.exec(p)||['?'])[0]+' '+own+' ')?.2:1),0); // after a house number it is a street, not the cinema
+    if(!hits)continue;
     const score=hits*10+own.length/4+(chain?6:0)+(x.k==='Cinema'?2:0)+(chain&&(bare.includes(' '+chain+' '+own+' ')||bare.includes(' '+own+' '+chain+' '))?60:0)+(lines.has(own)||chain&&(lines.has(chain+' '+own)||lines.has(own+' '+chain))?60:0);if(score>best){best=score;out.v=k}}
   // the date that sits closest to a time
   const times=[...text.matchAll(/\b([01]?\d|2[0-3])[:.]([0-5]\d)\s*([ap]\.?m\b)?/gi)].filter(m=>!/£\s?$/.test(text.slice(Math.max(0,m.index-2),m.index))&&(m[0].includes(':')||m[3])).map(m=>{let h=+m[1];if(m[3]){h%=12;if(/p/i.test(m[3]))h+=12}return{at:m.index,h:pad(h)+':'+m[2]}});
@@ -53,6 +60,30 @@ function readMail(raw){ // {v,f,d,h,s,p,many}: whatever could be found. The pers
   out.many=n>1;if(adult&&n<=1)out.p=adult[1];else if(n===1&&total)out.p=total[1];
   return out}
 
+/* ---- Printed emails: a PDF saved from a Print button. The reader (Mozilla's PDF.js, about 500 KB) is only fetched for the first PDF,
+   and only runs if it is exactly the version checked here. The PDF itself stays on the device. ---- */
+let pdfReader=null;
+const PDFJS='https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/legacy/build/',PDF_SUMS={'pdf.min.mjs':'sha384-z/XbAtvhBXJoK+yvYimnFuTCF6/2wTCDSIFD09/HtIfwFtvDKOMdAe5Z3wOChkmW','pdf.worker.min.mjs':'sha384-vbNBYP03jHFPlgtK4qSXtazEmGfmpTWlSsfq9OiU20MroW/Q9TbaEXiM7PpeWg+6'};
+function loadPdf(){return pdfReader||(pdfReader=(async()=>{const get=async f=>{const r=await fetch(PDFJS+f,{integrity:PDF_SUMS[f],referrerPolicy:'no-referrer'});if(!r.ok)throw Error('pdf reader');return URL.createObjectURL(new Blob([await r.arrayBuffer()],{type:'text/javascript'}))};
+  const[a,b]=await Promise.all([get('pdf.min.mjs'),get('pdf.worker.min.mjs')]),m=await import(a);m.GlobalWorkerOptions.workerSrc=b;return m})().catch(e=>{pdfReader=null;throw e}))}
+async function pdfText(bytes){const m=await loadPdf(),task=m.getDocument({data:bytes,isEvalSupported:false,disableFontFace:true,useSystemFonts:false,verbosity:0});
+  try{const doc=await task.promise;let out='';for(let i=1;i<=Math.min(doc.numPages,8);i++){let y=null;for(const t of(await(await doc.getPage(i)).getTextContent()).items){if(y!=null&&Math.abs(t.transform[5]-y)>3&&!out.endsWith('\n'))out+='\n';y=t.transform[5];out+=t.str+(t.hasEOL?'\n':'')}out+='\n'}return out}finally{task.destroy()}}
+async function readFile(f){
+  if(f.size>15e6)return void(stubNote='That file is too big to be a booking email.',drawStubs());
+  const u=new Uint8Array(await f.arrayBuffer());
+  if(String.fromCharCode(...u.subarray(0,1024)).includes('%PDF-')){stubNote='Reading the PDF…';drawStubs();let t='';
+    try{t=await pdfText(u)}catch(e){stubNote=e.name==='PasswordException'?'That PDF has a password, so it cannot be read.':/InvalidPDF/.test(e.name)?'That PDF is damaged and cannot be read.':'The PDF could not be read. Check your connection and try again, or paste the email.';return drawStubs()}
+    if(t.trim().length<20){stubNote='That PDF is a picture with no text in it. Try pasting the email instead.';return drawStubs()}return gotMail(t)}
+  if(!/\.(eml|txt)$/i.test(f.name)&&!/^(text\/|message\/)/.test(f.type)){stubNote='Choose a PDF or a saved email.';return drawStubs()}
+  let t='';for(let i=0;i<u.length;i+=32768)t+=String.fromCharCode(...u.subarray(i,i+32768)); // one character for each byte, as the email parts name their own alphabets
+  gotMail(/\.eml$/i.test(f.name)?t:new TextDecoder().decode(u))}
+const showStubs=()=>{if($('settings').open)pane('stubs');else openSettings('stubs')};
+const listingsIn=async()=>{for(let i=0;i<100&&(loading||!films.size);i++)await new Promise(r=>setTimeout(r,150))}; // cinema and film names come from the listings
+/* The share shortcut on an iPhone opens this page with the email after #stub=. That part of an address is never sent to a website,
+   and it is cleared straight away. It only fills in the form: nothing is saved or shared until the person says so. */
+async function fromLink(){if(!location.hash.startsWith('#stub='))return;let t=location.hash.slice(6);history.replaceState(null,'',location.pathname);
+  try{t=decodeURIComponent(t.replace(/\+/g,'%20'))}catch{t=''}showStubs();stubNote='Reading your booking…';drawStubs();await listingsIn();if(!$('p-stubs').hidden)gotMail(t)}
+
 /* ---- Sharing ---- */
 const formatOf=(tags,special)=>special?'event':(tags||[]).find(t=>/IMAX|4DX|ScreenX|Dolby|3D/.test(t))||'';
 async function sharePrice(x){const c=await cloud();if(!c.user())throw Error('signed out');await c.share({c:x.v,d:x.d,h:x.h,s:x.s||'',f:x.k||'',p:x.p})}
@@ -74,7 +105,7 @@ const canShare=()=>syncing()&&!syncBad;
 function drawStubs(){ // fields stay in place while they are used: only what is around them changes
   if($('p-stubs').hidden)return;const b=(t,c,fn)=>el('button',{type:'button',className:c,textContent:t,onclick:fn}),x=stubForm;$('stubsay').textContent=stubNote;
   if(canShare()&&!liveCloud)cloud().catch(()=>{});
-  if(!x)$('stubform').replaceChildren(el('div',{className:'btns'},b('Paste a booking email','main',pasteMail),b('Open an email file','plain',()=>$('sb-file').click()),b('Type it in','link',()=>openStub({}))));
+  if(!x)$('stubform').replaceChildren(el('div',{className:'btns'},b('Paste a booking email','main',pasteMail),b('Open a PDF or email file','plain',()=>$('sb-file').click()),b('Type it in','link',()=>openStub({}))));
   else{const field=(k,label,props,wide)=>{const i=el('input',{id:'sb-'+k,value:x[k],...props,oninput:()=>{x[k]=i.value}});return el('div',{className:wide?'wide':''},el('label',{className:'lab',htmlFor:i.id,textContent:label}),i)};
     const pick=(k,label,opts)=>{const s=el('select',{id:'sb-'+k,onchange:()=>{x[k]=s.value;buttons()}},...opts);s.value=x[k];return el('div',{className:'wide'},el('label',{className:'lab',htmlFor:s.id,textContent:label}),s)};
     const opt=([v,n])=>el('option',{value:v,textContent:n}),names=Object.entries(V).filter(([k,v])=>v.k==='Cinema'||k===x.v||isFav(k)).map(([k,v])=>[k,v.n]).sort((a,c)=>a[1].localeCompare(c[1])),fav=names.filter(n=>isFav(n[0]));
@@ -85,9 +116,9 @@ function drawStubs(){ // fields stay in place while they are used: only what is 
   $('stubshare').textContent=canShare()?'Sharing sends only the cinema, date, time, screen and price. It is public, and carries nothing about you, so it cannot be taken back.':'To share prices with everyone, sign in under Sync across devices.';
   $('stublist').replaceChildren(...[...stubList].sort((a,c)=>(c.d+c.h).localeCompare(a.d+a.h)).map(y=>el('li',{className:'keep'},el('div',{},el('b',{textContent:y.f||'Film not given'}),el('span',{textContent:y.n}),el('small',{textContent:[say(y.d,{weekday:'short',day:'numeric',month:'short',year:'numeric'}),y.h,y.s&&(/^\d+$/.test(y.s)?'Screen '+y.s:y.s)].filter(Boolean).join(' · ')})),
     el('div',{className:'end'},...(y.p!=null?[el('b',{textContent:'£'+(+y.p).toFixed(2)})]:[]),cross('Remove '+(y.f||y.n),()=>{stubList=stubList.filter(z=>z!==y);keepStubs();stubNote='Removed.';drawStubs();counts()})))))}
-$('sb-file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;if(f.size>5e6){stubNote='That file is too big to be a booking email.';return drawStubs()}
-  const u=new Uint8Array(await f.arrayBuffer());let t='';for(let i=0;i<u.length;i+=32768)t+=String.fromCharCode(...u.subarray(i,i+32768)); // one character for each byte, as the email parts name their own alphabets
-  gotMail(/\.eml$/i.test(f.name)?t:new TextDecoder().decode(u))};
+$('sb-file').onchange=async e=>{const f=e.target.files[0];if(f)await readFile(f);e.target.value=''};
+addEventListener('dragover',e=>{if([...e.dataTransfer.types].includes('Files'))e.preventDefault()});
+addEventListener('drop',async e=>{const f=e.dataTransfer.files[0];if(!f)return;e.preventDefault();showStubs();stubNote='Reading the file…';drawStubs();await listingsIn();readFile(f)});
 $('sb-paste').oninput=e=>{const t=e.target.value;if(t.length>40){e.target.value='';e.target.hidden=true;gotMail(t)}};
 $('p-stubs').onkeydown=e=>{if(e.key==='Enter'&&e.target.matches('input'))e.preventDefault()};
 $('sask').onchange=e=>{set.ask=e.target.checked;set.skips=0;keep()};
@@ -105,3 +136,4 @@ $('ask').onsubmit=async e=>{e.preventDefault();const x=tapSeen,p=stubPrice($('as
   $('askgo').disabled=true;try{await sharePrice({...x,p});if($('askkeep').checked){stubList=[{v:x.v,n:V[x.v].n,f:x.f,d:x.d,h:x.h,s:x.s,p,sent:true},...stubList.filter(y=>!(y.v===x.v&&y.d===x.d&&y.h===x.h))].slice(0,300);keepStubs()}closeAsk(false);toast('Thank you. It will help the prices here.')}
   catch(err){$('asksay').textContent=shareFail(err)}finally{$('askgo').disabled=false}};
 document.addEventListener('visibilitychange',askPrice);addEventListener('focus',askPrice);addEventListener('pageshow',askPrice);
+addEventListener('hashchange',fromLink);fromLink();
