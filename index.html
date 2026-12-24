@@ -31,7 +31,14 @@ ul,ol{list-style:none;margin:0;padding:0}
 h1,h2,h3{margin:0;overflow-wrap:anywhere}
 .top{position:sticky;top:0;z-index:5;background:var(--page);border-bottom:1px solid var(--line)}
 .top .wrap{display:flex;gap:12px;align-items:center;padding-top:8px;padding-bottom:8px}
-.brand{flex:0 0 auto;border:0;background:none;padding:4px 0;color:var(--red);font:700 1.3rem/1 var(--display);letter-spacing:-.02em;text-align:left;margin-right:auto}
+.brand{flex:0 0 auto;border:0;background:none;padding:4px 0;color:var(--red);font:700 1.3rem/1 var(--display);letter-spacing:-.02em;text-align:left;margin-right:auto;position:relative;min-height:40px}
+/* On a film's page the logo folds into a line, and the line opens into a back arrow. Leaving the page plays it backwards */
+.brand span{display:block;transform-origin:0 50%}.brand svg{position:absolute;left:0;top:50%;width:34px;height:28px;margin-top:-14px;opacity:0;fill:none;stroke:currentColor;stroke-width:3.6;stroke-linecap:round;overflow:visible}
+.brand path{transform-origin:4px 12px}.brand .up{transform:rotate(45deg)}.brand .dn{transform:rotate(-45deg)}
+.isfilm .brand span{transform:scale(var(--fold,.25),.09);opacity:0}.isfilm .brand svg{opacity:1}.isfilm .brand path{transform:none}
+.move .brand span{transition:transform .26s cubic-bezier(.3,1.3,.5,1) .17s,opacity .01s .17s}.move .brand svg{transition:opacity .01s .18s,translate .2s}.move .brand path{transition:transform .18s ease-in}
+.move.isfilm .brand span{transition:transform .19s ease-in,opacity .01s .19s}.move.isfilm .brand svg{transition:opacity .01s .17s,translate .2s}.move.isfilm .brand path{transition:transform .36s cubic-bezier(.3,1.7,.5,1) .19s}
+@media (hover:hover){.isfilm .brand:hover svg{translate:-4px 0}}
 .search{flex:0 1 380px;min-width:0;width:100%;min-height:40px;padding:6px 14px;font-size:1rem;color:#171314;background:#fff;border:0;border-radius:6px}
 .cog{flex:0 0 40px;height:40px;padding:0;border:0;border-radius:6px;background:none;color:var(--soft);display:grid;place-items:center}
 .cog:hover{color:var(--hi);background:var(--card)}
@@ -42,14 +49,17 @@ h1,h2,h3{margin:0;overflow-wrap:anywhere}
 .hero .poster{flex:0 0 150px}
 .hero h1{font:700 clamp(1.65rem,4.6vw,3rem)/1.06 var(--display);letter-spacing:-.02em;text-wrap:balance}
 .hero p{margin:10px 0 20px;font-size:1.05rem;color:var(--ink)}
-.film{display:flex;gap:12px;align-items:center;padding:12px 0 0}
-.film .poster{flex:0 0 44px;border-radius:4px}
-.film .poster em{font-size:0;padding:0;border-width:3px}
-.film h1{font:700 clamp(1.25rem,3.6vw,1.8rem)/1.15 var(--display);letter-spacing:-.015em}
+.film{--pw:114px;display:flex;gap:16px;align-items:flex-start;padding:16px 0 6px}
+.film>div{flex:1;min-width:0;align-self:center}
+/* The poster is as tall as the words beside it, within reason: opening a long synopsis does not stretch it */
+.film .poster{flex:0 0 var(--pw);align-self:stretch;aspect-ratio:auto;min-height:calc(var(--pw)*1.5);max-height:calc(var(--pw)*1.78)}
+.film .poster em{font-size:.95rem;padding:8px}
+.film:not(:has(.story)){--pw:60px;align-items:center}.film:not(:has(.story)) .poster em{font-size:0;padding:0;border-width:3px}
+.film h1{font:700 clamp(1.25rem,3.6vw,1.8rem)/1.15 var(--display);letter-spacing:-.015em;overflow-wrap:break-word}
 .film h1 small{letter-spacing:0;font:400 .95rem system-ui,sans-serif;color:var(--soft)}
-.film p{margin:3px 0 0;color:var(--soft);font-size:.92rem;line-height:1.35}
-.story{max-width:74ch;padding:10px 0 2px;font-size:.95rem;line-height:1.45}.story p{margin:0}.story.wait{min-height:5.2em}
-.story .src{display:flex;gap:16px;align-items:center;font-size:.8rem;color:var(--faint)}.story .src a{color:inherit;padding:6px 0}.story .link[hidden]{display:none}
+.film .by{margin:3px 0 0;font-size:.92rem;line-height:1.35}
+.story{max-width:74ch;padding-top:7px;font-size:.86rem;line-height:1.42;color:var(--soft)}.story p{margin:0}.story.wait{min-height:7em}
+.story .src{display:flex;gap:16px;align-items:center;font-size:.78rem;color:var(--faint)}.story .src a{color:inherit;padding:6px 0}.story .link[hidden]{display:none}
 .back{flex:0 0 40px;height:44px;margin-left:-8px;border:0;border-radius:6px;background:none;font-size:1.8rem;line-height:1}
 .back:hover{background:var(--card)}
 .main{border:0;background:var(--red);color:var(--on);font-weight:600;font-size:1.05rem;border-radius:6px;padding:12px 24px}
@@ -146,9 +156,9 @@ footer{margin:44px 0 20px;color:var(--faint);font-size:.72rem;line-height:1.5}
 footer p{margin:0 0 4px}
 @media (max-width:620px){
   .pickdate{position:static;box-shadow:none}
-  .wrap{padding-left:14px;padding-right:14px}.top .wrap{gap:8px}.brand{font-size:.98rem;line-height:1.1;width:min-content;margin-right:4px}.search{flex:1}
+  .wrap{padding-left:14px;padding-right:14px}.top .wrap{gap:8px}.brand{--fold:.65;font-size:.98rem;line-height:1.1;width:min-content;min-width:44px;margin-right:4px}.search{flex:1}
   .hero .wrap{gap:16px;padding-top:16px;padding-bottom:16px}.hero .poster{flex-basis:96px}
-  .story p:not(.all){display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}.story.wait{min-height:7.6em}
+  .story p:not(.all){display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden}.film{--pw:112px;gap:14px;padding-top:14px}
   .hero p{font-size:.98rem;margin:6px 0 12px}.main{padding:9px 20px}
   .when{width:100%}.chips{flex:1}.chip{flex:1 1 auto;padding:5px 4px}.wand{padding:0 10px}.wand[aria-pressed=false] span{display:none}
   .cmp .stub{padding:4px 7px 5px}.cmp thead th{top:55px;font-size:.84rem;letter-spacing:-.02em}
@@ -252,7 +262,7 @@ footer p{margin:0 0 4px}
   .move dialog[open]{opacity:1;transform:none}.move dialog[open]::backdrop{opacity:1}
   @starting-style{.move dialog[open]{opacity:0;transform:translateY(34px) scale(.98)}.move dialog[open]::backdrop{opacity:0}}
 }
-.move .top{view-transition-name:top}
+.move .top{view-transition-name:top}::view-transition-old(top){display:none}::view-transition-new(top){animation:none}
 ::view-transition-group(*){animation-duration:.36s;animation-timing-function:cubic-bezier(.2,.8,.2,1)}
 ::view-transition-old(root),::view-transition-new(root){animation-duration:.22s}
 /* Genre colour schemes, picked at the top of settings. --film is how posters are graded. The TMDB logo keeps its own colours, as TMDB asks */
@@ -271,7 +281,7 @@ footer p{margin:0 0 4px}
 </head>
 <body>
 <div class="top"><div class="wrap">
-  <button class="brand" id="home">Which Screen</button>
+  <button class="brand" id="home"><span>Which Screen</span><svg viewBox="0 0 29 24" aria-hidden="true"><path d="M4 12H25"/><path class="up" d="M4 12L13 3"/><path class="dn" d="M4 12L13 21"/></svg></button>
   <input class="search" id="q" type="search" placeholder="Search for a film" aria-label="Search for a film" autocomplete="off" enterkeyhint="search">
   <button class="cog" id="cog" aria-label="Settings" title="Settings"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1"/><circle cx="12" cy="12" r="6.6"/></svg></button>
 </div></div>
@@ -995,21 +1005,23 @@ function render(){
   if(f?.key!==wandFor){wandFor=f?.key;wand=false;moreDays=1}if(!day)wand=false;
   pace();
   document.title=f?f.title+' in London':'Which Screen: London cinema times';
+  document.documentElement.classList.toggle('isfilm',!!film);if(film)$('home').setAttribute('aria-label','Back to all films');else $('home').removeAttribute('aria-label');
   drawDays(f);$('filters').hidden=!f;
   if(!f){shown='';$('film').replaceChildren()}
   if(!film){drawHome();return stagger()}
   $('hero').replaceChildren();
   if(!f)return $('out').replaceChildren(...(loading?[]:[el('div',{className:'empty'},el('p',{textContent:'This film has no upcoming London showings.'}),el('button',{className:'plain',textContent:'See all films',onclick:()=>go({film:''})}))]));
-  const by=set.director&&directors(f).length?byline(directors(f)):'',line=by||set.director&&f.id?el('p',{textContent:by||'\u00a0'}):null,sig=[f.key,f.title,yearOf(f),set.about,set.director,by].join('|');
-  if(shown!==sig){shown=sig;const b=el('button',{className:'back',textContent:'‹',onclick:()=>{const id=f.id;glide(()=>{$('q').value='';go({film:'',day:''});scrollTo(0,0)},document.querySelector('.film .poster'),()=>id&&[...document.querySelectorAll(`.poster[data-art="${id}"]`)].find(n=>{const q=n.getBoundingClientRect();return q.top<innerHeight&&q.left<innerWidth}))}});b.setAttribute('aria-label','All films');
-    const t=el('h1',{textContent:f.title+' ',id:'ftitle',tabIndex:-1});if(yearOf(f))t.append(el('small',{textContent:yearOf(f)}));
-    $('film').replaceChildren(el('div',{className:'film'},b,poster(f,true),el('div',{},t,...(line?[line]:[]))),...(set.about&&f.id?[story(f,by?null:line)]:[]));
+  const by=set.director&&directors(f).length?byline(directors(f)):'',line=by||set.director&&f.id?el('p',{className:'by',textContent:by||'\u00a0'}):null,sig=[f.key,f.title,yearOf(f),set.about,set.director,by].join('|');
+  if(shown!==sig){shown=sig;const t=el('h1',{textContent:f.title+' ',id:'ftitle',tabIndex:-1});if(yearOf(f))t.append(el('small',{textContent:yearOf(f)}));
+    $('film').replaceChildren(el('div',{className:'film'},poster(f,true),el('div',{},t,...(line?[line]:[]),...(set.about&&f.id?[story(f,by?null:line)]:[]))));
     if(!set.about&&line&&!by)(about?shelf(f.id):Promise.resolve({})).then(x=>{const d=x[f.id]?.d;if(d?.length)line.textContent=byline(d);else line.hidden=true})}
   drawFilters();drawFilm(f);stagger();locate();
 }
 let timer;$('q').oninput=()=>{clearTimeout(timer);timer=setTimeout(()=>{if(film)go({film:'',day:''});else render();scrollTo(0,0)},140)};
 $('q').onkeydown=e=>{if(e.key==='Enter')e.target.blur()};
-$('home').onclick=()=>{$('q').value='';if(set.nolan){set.nolan=false;keep()}go({film:'',day:''});render();scrollTo(0,0)};
+function leave(){const id=films.get(film)?.id;glide(()=>{$('q').value='';go({film:'',day:''});scrollTo(0,0)},document.querySelector('.film .poster'),
+  ()=>id&&[...document.querySelectorAll(`.poster[data-art="${id}"]`)].find(n=>{const q=n.getBoundingClientRect();return q.top<innerHeight&&q.left<innerWidth}))}
+$('home').onclick=()=>{if(film)return leave();$('q').value='';if(set.nolan){set.nolan=false;keep()}go({film:'',day:''});render();scrollTo(0,0)};
 if(typeof PRICE_LOG!=='undefined'&&PRICE_LOG.checked)$('pdate').textContent=', last checked '+new Intl.DateTimeFormat('en-GB',{timeZone:'UTC',day:'numeric',month:'long'}).format(noon(PRICE_LOG.checked));
 pullSpare();dressSite();read();render();load();pullSite();
 if(syncing())addEventListener('load',()=>setTimeout(runSync,600)); // the listings come first
