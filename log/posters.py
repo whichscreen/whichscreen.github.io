@@ -1,9 +1,12 @@
-"""Finds posters on TMDB for listed films that have none on Wikipedia, and writes them to one small file.
+"""Collects poster, year, synopsis and directors from TMDB for every listed film, and writes them to small files.
 
-python3 log/posters.py OUT.json      (needs TMDB_KEY, TMDB's API Read Access Token or API key)
+python3 log/posters.py FOLDER      (needs TMDB_KEY, TMDB's API Read Access Token or API key)
+
+posters.json has the posters and years, which the front page needs. about/0.json to about/19.json have the synopses and
+directors: a film's page fetches only the one its id falls in. Films TMDB has nothing for are looked up on Wikipedia by the page.
 
 Run each morning by .github/workflows/posters.yml, which replaces the `posters` branch with the result. TMDB's terms
-allow nothing of theirs to be kept for more than 6 months, so the file is made afresh each time and never goes in main.
+allow nothing of theirs to be kept for more than 6 months, so the files are made afresh each time and never go in main.
 """
 import collections, datetime as dt, json, os, re, sys, time, urllib.error, urllib.parse, urllib.request
 from concurrent.futures import ThreadPoolExecutor
@@ -11,6 +14,7 @@ from concurrent.futures import ThreadPoolExecutor
 UA = {'User-Agent': 'WhichScreen/1.0 (+https://whichscreen.github.io)'}
 LISTINGS = 'https://clusterflick.com/datasets/'
 PATH = re.compile(r'/[\w-]+\.(jpg|png)')
+SHARDS = 20  # synopses are split by film id into this many small files; index.html uses the same number
 
 
 def stop(why):
@@ -52,62 +56,61 @@ def listed(now):
     return set().union(*(f for f in found if f))
 
 
-def on_wikipedia(ids):
-    """The ids the page itself finds a poster for, by the same steps (see fetchArt in index.html)."""
-    ids, names, have = sorted(ids), {}, set()
-    try:
-        for i in range(0, len(ids), 120):
-            q = ('SELECT ?t ?n WHERE{VALUES ?t{%s} ?f wdt:P4947 ?t. ?a schema:about ?f; schema:isPartOf '
-                 '<https://en.wikipedia.org/>; schema:name ?n.}' % ' '.join(f'"{t}"' for t in ids[i:i + 120]))
-            for b in get('https://query.wikidata.org/sparql?' + urllib.parse.urlencode({'format': 'json', 'query': q}))['results']['bindings']:
-                names[b['n']['value']] = int(b['t']['value'])
-            time.sleep(.5)
-        titles = list(names)
-        for i in range(0, len(titles), 50):
-            for x in get('https://en.wikipedia.org/w/api.php?' + urllib.parse.urlencode({
-                    'action': 'query', 'format': 'json', 'formatversion': 2, 'prop': 'pageimages', 'piprop': 'thumbnail',
-                    'pithumbsize': 400, 'pilicense': 'any', 'pilimit': 50, 'titles': '|'.join(titles[i:i + 50])}))['query']['pages']:
-                t = x.get('thumbnail')
-                if t and t['width'] / t['height'] < .85 and x['title'] in names:
-                    have.add(names[x['title']])
-            time.sleep(.5)
-    except (OSError, ValueError, KeyError) as e:
-        print('Wikipedia check stopped early, so TMDB is asked about more films:', type(e).__name__, getattr(e, 'code', ''))
-    return have
+def short(text, most=420):
+    """Whole sentences, as many as fit."""
+    text = ' '.join((text or '').split())
+    if len(text) <= most:
+        return text
+    cut = max(text.rfind(end, 0, most) for end in ('. ', '! ', '? ', '." ', '.\u201d '))
+    return text[:cut + 1].strip() if cut > 80 else text[:most].rsplit(' ', 1)[0].rstrip(',;:-') + '…'
 
 
-def main(out):
+def pick(x):
+    """The few facts kept about one film."""
+    path, date = x.get('poster_path') or '', x.get('release_date') or ''
+    crew = [c.get('name') for c in (x.get('credits') or {}).get('crew') or [] if c.get('job') == 'Director' and c.get('name')]
+    return {'p': path if PATH.fullmatch(path) else '', 'y': int(date[:4]) if re.match(r'(19|20)\d\d-', date) else 0,
+            't': short(x.get('overview')), 'd': list(dict.fromkeys(crew))[:6]}
+
+
+def main(folder):
     key = re.sub(r'^bearer\s+|[\s"\']', '', os.environ.get('TMDB_KEY', '').strip(), flags=re.I)
-    short, why = bool(re.fullmatch(r'[0-9a-f]{32}', key)), collections.Counter()
+    brief, why = bool(re.fullmatch(r'[0-9a-f]{32}', key)), collections.Counter()
     if not key:
         print('No TMDB_KEY yet, so nothing to do')
         return
-    ids = listed(time.time() * 1000)
-    ask = sorted(ids - on_wikipedia(ids))
-    print(len(ids), 'films listed,', len(ask), 'without a poster on Wikipedia')
+    ask = sorted(listed(time.time() * 1000))
+    print(len(ask), 'films listed')
 
     def one(i):
         try:
-            p = get(f'https://api.themoviedb.org/3/movie/{i}' + (f'?api_key={key}' if short else ''), {} if short else {'Authorization': 'Bearer ' + key}).get('poster_path')
-            return i, p if p and PATH.fullmatch(p) else ''
+            return i, pick(get(f'https://api.themoviedb.org/3/movie/{i}?append_to_response=credits' + (f'&api_key={key}' if brief else ''),
+                               {} if brief else {'Authorization': 'Bearer ' + key}))
         except urllib.error.HTTPError as e:
             if e.code == 401:
-                stop('TMDB did not accept TMDB_KEY. It is ' + ('a short API key' if short else 'shaped like a Read Access Token' if re.fullmatch(r'eyJ[\w-]+\.[\w-]+\.[\w-]+', key) else 'not shaped like a key or a token') + '.')
+                stop('TMDB did not accept TMDB_KEY. It is ' + ('a short API key' if brief else 'shaped like a Read Access Token' if re.fullmatch(r'eyJ[\w-]+\.[\w-]+\.[\w-]+', key) else 'not shaped like a key or a token') + '.')
             why[e.code] += e.code != 404
-            return i, '' if e.code == 404 else None
+            return i, {} if e.code == 404 else None
         except (OSError, ValueError) as e:
             why[type(e).__name__] += 1
             return i, None
     first = [one(i) for i in ask[:1]]  # a wrong key stops here
     with ThreadPoolExecutor(6) as pool:
         got = first + list(pool.map(one, ask[1:]))
-    failed = sum(p is None for _, p in got)
-    posters = {str(i): p for i, p in got if p}
-    print(len(posters), 'posters found on TMDB,', failed, 'lookups failed')
+    failed, films = sum(x is None for _, x in got), {i: x for i, x in got if x}
+    posters = {str(i): x['p'] for i, x in films.items() if x['p']}
+    print(len(posters), 'posters,', sum(bool(x['t']) for x in films.values()), 'synopses,', sum(bool(x['d']) for x in films.values()), 'with directors,', failed, 'lookups failed')
     if failed > len(ask) / 10 or not posters:
         stop(f'Too little came back, so the last list is kept: {len(posters)} posters, {failed} of {len(ask)} lookups failed {dict(why)}')
-    with open(out, 'w') as f:
-        json.dump({'made': dt.date.today().isoformat(), 'posters': posters}, f, separators=(',', ':'))
+    made = dt.date.today().isoformat()
+
+    def write(name, data):
+        with open(os.path.join(folder, name), 'w') as f:
+            json.dump({'made': made, **data}, f, separators=(',', ':'), ensure_ascii=False)
+    os.makedirs(os.path.join(folder, 'about'), exist_ok=True)
+    write('posters.json', {'posters': posters, 'years': {str(i): x['y'] for i, x in films.items() if x['y']}})
+    for n in range(SHARDS):
+        write(f'about/{n}.json', {'films': {str(i): {k: x[k] for k in 'td' if x[k]} for i, x in films.items() if i % SHARDS == n and (x['t'] or x['d'])}})
 
 
 if __name__ == '__main__':
