@@ -1,22 +1,43 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+    function mine(uid) { return request.auth != null && request.auth.uid == uid; }
+
     // One small document per person, which only that person can read, change or delete. Everything else stays locked.
     match /users/{uid} {
-      function mine() { return request.auth != null && request.auth.uid == uid; }
-      allow get, delete: if mine();
-      allow create, update: if mine()
+      allow get, delete: if mine(uid);
+      allow create, update: if mine(uid)
         && request.resource.data.keys().hasOnly(['s', 't'])
         && request.resource.data.keys().hasAll(['s', 't'])
         && request.resource.data.s is string
         && request.resource.data.s.size() < 200000
         && request.resource.data.t == request.time;
     }
-    // Prices people share. Anyone can read them, anyone can add one without signing in,
-    // and nobody can change or remove one. Only these exact fields are taken. log/collect.py decides which ones to believe.
+    // Counts the prices each account shares in a day (UTC), and holds the id of the last one. No more than 10 a day.
+    match /tally/{uid} {
+      function step() {
+        return request.resource.data.keys().hasOnly(['n', 'id', 't'])
+          && request.resource.data.keys().hasAll(['n', 'id', 't'])
+          && request.resource.data.n is int && request.resource.data.n <= 10
+          && request.resource.data.id is string && request.resource.data.id.size() == 20
+          && request.resource.data.t == request.time;
+      }
+      function forget() { // when someone deletes their data, the link to their last price goes too
+        return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['id']) && request.resource.data.id == '';
+      }
+      allow get: if mine(uid);
+      allow create: if mine(uid) && step() && request.resource.data.n == 1;
+      allow update: if mine(uid) && (forget()
+        || (step() && request.resource.data.n == (resource.data.t.date() == request.time.date() ? resource.data.n + 1 : 1)));
+    }
+    // Prices people share. Anyone can read them. Adding one needs a sign-in, and has to move that account's tally on in the same step,
+    // so each price is counted. Nobody can change or remove one. log/collect.py decides which ones to believe.
     match /prices/{id} {
       allow list: if request.query.limit <= 300;
-      allow create: if request.resource.data.keys().hasOnly(['c', 'd', 'h', 's', 'f', 'p', 't'])
+      allow create: if request.auth != null
+        && getAfter(/databases/$(database)/documents/tally/$(request.auth.uid)).data.id == id
+        && getAfter(/databases/$(database)/documents/tally/$(request.auth.uid)).data.t == request.time
+        && request.resource.data.keys().hasOnly(['c', 'd', 'h', 's', 'f', 'p', 't'])
         && request.resource.data.keys().hasAll(['c', 'd', 'h', 's', 'f', 'p', 't'])
         && request.resource.data.c is string && request.resource.data.c.matches('[a-z0-9._-]{3,80}')
         && request.resource.data.d is string && request.resource.data.d.matches('20[0-9]{2}-[0-9]{2}-[0-9]{2}')

@@ -246,7 +246,7 @@ def check_shared(docs, sightings, listings):
     """Visitors' prices are only believed when they fit. listings gives the showings of a cinema, or None if there is no such cinema.
 
     A coming showing must be in the listings, which also say its screen and format. A past one is taken as it was given, but
-    only counts for that screen. Anyone can share without signing in, so a price far from what is already known there waits
+    only counts for that screen. Sharing needs a sign-in, but a booking can still be made up, so a price far from what is already known there waits
     until the same one is shared again, and no cinema gains more than 40 a day."""
     rows, known, votes, gained = [], {}, collections.Counter(), collections.Counter()
     for r in sightings:

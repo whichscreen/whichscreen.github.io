@@ -180,10 +180,7 @@ footer p{margin:0 0 4px}
 .star:hover{color:#fff}.star svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round}
 .star[aria-pressed=true]{color:#ffc94d}.star[aria-pressed=true] svg{fill:currentColor}
 .near{field-sizing:content;text-align-last:right;border:0;background:none;color:var(--soft);padding:6px 0;max-width:62vw;text-decoration:underline;cursor:pointer}.near option{color:#171314;background:#fff}
-#ask{position:fixed;left:50%;bottom:max(14px,env(safe-area-inset-bottom));z-index:8;width:min(420px,calc(100vw - 24px));transform:translateX(-50%);padding:14px 16px 12px;border:1px solid var(--line);border-radius:12px;background:#231d1f;box-shadow:0 12px 40px #000a}#ask[hidden]{display:none}
-#ask p{margin:0 34px 10px 0}#ask p small{display:block;color:var(--soft)}#ask .hint{margin:4px 0 0}#askno{position:absolute;right:6px;top:6px;width:40px;height:40px;border:0;background:none;color:inherit;font-size:1.4rem}
-.pound{display:flex;align-items:center;gap:6px;font-weight:700}.pound input{width:96px}
-:is(.stubgrid,.pound) input,#sb-paste{min-height:42px;padding:8px 12px;border:1px solid #81777b;border-radius:6px;background:#171314;color:inherit;font:inherit;color-scheme:dark;-webkit-appearance:none;appearance:none}#ask .opt{min-height:36px}
+.stubgrid input,#sb-paste{min-height:42px;padding:8px 12px;border:1px solid #81777b;border-radius:6px;background:#171314;color:inherit;font:inherit;color-scheme:dark;-webkit-appearance:none;appearance:none}
 .how{margin:12px 0}.how summary{min-height:36px;display:list-item;align-content:center;cursor:pointer}
 .stubgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.stubgrid>div{min-width:0}.stubgrid .wide{grid-column:1/-1}.stubgrid input,.stubgrid select,#sb-paste{width:100%;min-width:0;box-sizing:border-box}
 #stublist{list-style:none;margin:14px 0;padding:0}.keep{display:flex;justify-content:space-between;gap:12px;margin:0 0 10px;padding:12px 8px 12px 18px;border:1px solid var(--line);border-left:5px dotted #e11d3f;border-radius:4px;background:#171314;overflow-wrap:anywhere}.keep>div:first-child>*{display:block}.keep small,.keep span{color:var(--soft)}.keep .end{display:flex;align-items:center;gap:4px;flex:none}.keep button{width:40px;height:40px;border:0;background:none;color:inherit;font-size:1.2rem}
@@ -303,7 +300,7 @@ footer p{margin:0 0 4px}
   </div>
   <div class="pane" id="p-stubs" hidden>
   <div class="sub"><button type="button" class="back" data-back aria-label="Back to settings">‹</button><h2 id="h-stubs">Ticket stubs</h2></div>
-  <p class="hint top0">Keep what you have booked, and share prices to help everyone. Copy a whole booking email and paste it here, or print it to a PDF and open that. The email is read on this device and never sent anywhere.</p>
+  <p class="hint top0">Keep what you have booked, and share prices to help everyone. Sign in, then copy a whole booking email and paste it here, or print it to a PDF and open that. The email is read on this device and never sent anywhere.</p>
   <div id="stubform"></div>
   <details class="how"><summary>Printing from Gmail</summary><p class="hint"><b>iPhone:</b> open the email, tap ⋯ and Print. Tap the share button, then Save to Files. Come back here and open it.</p><p class="hint"><b>Computer:</b> choose Print, then Save as PDF. Drag the file onto this page.</p></details>
   <input type="file" id="sb-file" accept=".pdf,.eml,.txt,application/pdf,message/rfc822,text/plain" hidden>
@@ -311,7 +308,6 @@ footer p{margin:0 0 4px}
   <p class="hint" id="stubsay" role="status"></p>
   <p class="hint" id="stubshare"></p>
   <ul id="stublist"></ul>
-  <fieldset><label class="switch">Ask for the price after I look at tickets<input type="checkbox" role="switch" id="sask"></label></fieldset>
   <p class="hint" id="stubwhere"></p>
   </div>
   <div class="pane" id="p-nerd" hidden>
@@ -340,15 +336,12 @@ footer p{margin:0 0 4px}
   </div>
   <div class="foot"><button class="main" id="sdone">Done</button></div>
 </form></dialog>
-<form id="ask" hidden aria-label="Share a price"><button type="button" id="askno" aria-label="Not now">×</button><p><b>What was one full-price adult ticket?</b><small id="askwhat"></small></p>
-  <div class="btns"><span class="pound">£<input id="askp" type="text" inputmode="decimal" maxlength="7" autocomplete="off" placeholder="14.50" aria-label="Price in pounds"></span><button class="main" id="askgo">Share price</button></div>
-  <label class="opt"><input type="checkbox" id="askkeep"><span>I booked it, so keep a stub</span></label><p class="hint" id="asksay" role="status"></p></form>
 <div id="toast" role="status"></div>
 <script src="price-log.js"></script>
 <script src="prices.js?4"></script>
 <script src="members.js?2"></script>
 <script src="screens.js?1"></script>
-<script src="sync.js?4"></script>
+<script src="sync.js?5"></script>
 <script>
 'use strict';
 const BASE='https://clusterflick.com/datasets/';
@@ -508,7 +501,7 @@ function poster(f,now){const n=el('span',{className:'poster'},el('em',{textConte
 /* ---------- State: day and film live in the address so a search can be sent to someone ---------- */
 const MAXCOST=30,OPEN=25; // At 25 or more, cinemas with no known price stay in the main list, so none in the West End are hidden.
 let day='',film='',pickTime='',pickSize='';
-let set={mode:'auto',place:null,dist:0,sort:'near',cost:MAXCOST,font:'avenir',approx:'ish',size:false,ask:true,accts:null,motion:null,places:[],favs:[],mem:{},v:2};
+let set={mode:'auto',place:null,dist:0,sort:'near',cost:MAXCOST,font:'avenir',approx:'ish',size:false,accts:null,motion:null,places:[],favs:[],mem:{},v:2};
 try{const old=JSON.parse(localStorage.getItem('settings')||'{}');if(old.v!==2)delete old.cost;set={...set,...old,v:2};
   for(const k of['places','favs'])if(!Array.isArray(set[k]))set[k]=[];
   if(!set.mem||typeof set.mem!=='object')set.mem={};
@@ -732,7 +725,7 @@ for(const b of $('approx').children){b.onclick=()=>{set.approx=b.dataset.a;keep(
 drawApprox();
 $('ssize').onchange=e=>{set.size=e.target.checked;pickSize='';keep();render()};
 $('smove').onchange=e=>{set.motion=e.target.checked;keep();dress()};
-const switches=()=>{$('smove').checked=moving();$('ssize').checked=!!set.size;$('sask').checked=set.ask!==false};
+const switches=()=>{$('smove').checked=moving();$('ssize').checked=!!set.size};
 const openSettings=to=>{where=where==='Finding you'||set.mode==='auto'&&!set.place?where:'';$('fq').value=$('pn').value=$('pc').value='';showAdd(false);drawSettings();switches();pane(typeof to==='string'?to:'main');$('settings').showModal();pull(2e3)};
 $('cog').onclick=openSettings;
 $('sdist').onchange=e=>{set.dist=+e.target.value;keep();render()};
@@ -772,7 +765,7 @@ let said='';const say6=t=>{said=t};
 drawAccounts();
 function stub({s,c},name){
   const w=set.size?screenSize(s):null,tags=w?[...s.tags,w==='EPIC'?w:Math.round(w)+'m wide']:s.tags;
-  const a=el('a',{className:'stub'+(s.sold?' sold':''),...away(s.u),onclick:()=>tapped(s)},el('b',{textContent:fTime.format(s.t)}));
+  const a=el('a',{className:'stub'+(s.sold?' sold':''),...away(s.u)},el('b',{textContent:fTime.format(s.t)}));
   if(s.sold)a.append(el('small',{textContent:'Sold out'}));else{const d=deal(s),was=d&&d.c!=null&&usual(s);
     if(c!=null)a.append(el('small',{className:'price'},...(was&&was>c?[el('s',{textContent:'£'+(Number.isInteger(was)?was:was.toFixed(2))})]:[]),money(s,c)));
     if(d&&d.t&&d.t!=='Included'){a.append(el('small',{className:'deal',textContent:d.t}));name+=', '+d.t}}
@@ -863,6 +856,6 @@ if(syncing())addEventListener('load',()=>setTimeout(runSync,600)); // the listin
 /* The Christmas greeting, only for someone arriving from /luke/. The address is tidied at once, so refreshing or saving it gives the normal page. */
 if(location.search==='?luke'){history.replaceState(history.state,'',location.pathname+location.hash);document.head.append(el('script',{src:'luke/snow.js'}))}
 </script>
-<script src="stubs.js?3"></script>
+<script src="stubs.js?4"></script>
 </body>
 </html>

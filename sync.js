@@ -3,7 +3,7 @@
    or is already signed in. The config below is meant to be public: firestore.rules is what protects the data. */
 const FIREBASE='https://www.gstatic.com/firebasejs/13.5.1/firebase-',FIREBASE_CONFIG={apiKey:'AIzaSyD1FWSXblI9yj6LXB2nk5tepDPlrv9sVqU',authDomain:'which-screen.firebaseapp.com',projectId:'which-screen',appId:'1:733322128098:web:7b38d9cab6eaea7c43ccbb'};
 let cloudReady,liveCloud=null;
-/* {user(), signIn(), signOut(), fresh(), change(fn), wipe()}. change(fn) gives fn the saved text, or null, and saves what it returns unless that is null. */
+/* {user(), signIn(), signOut(), fresh(), change(fn), share(price), wipe()}. change(fn) gives fn the saved text, or null, and saves what it returns unless that is null. */
 let connect=async()=>{
   const[A,U,S]=await Promise.all(['app','auth','firestore-lite'].map(n=>import(FIREBASE+n+'.js')));
   const app=A.initializeApp(FIREBASE_CONFIG),auth=U.getAuth(app),db=S.getFirestore(app),ask=new U.GoogleAuthProvider(),ref=()=>S.doc(db,'users',auth.currentUser.uid);
@@ -11,16 +11,15 @@ let connect=async()=>{
   return{user:()=>auth.currentUser,signIn:()=>U.signInWithPopup(auth,ask),signOut:()=>U.signOut(auth),
     fresh:()=>Date.now()-Date.parse(auth.currentUser.metadata.lastSignInTime)<24e4?Promise.resolve():U.reauthenticateWithPopup(auth.currentUser,ask),
     change:fn=>S.runTransaction(db,async t=>{const d=await t.get(ref()),s=fn(d.exists()?d.data().s:null);if(s!=null)t.set(ref(),{s,t:S.serverTimestamp()})}),
-    wipe:async()=>{await S.deleteDoc(ref());await U.deleteUser(auth.currentUser)}};
+    /* Shares one price with everyone. The price has nothing in it about who sent it. The same step moves this account's daily tally on,
+       which the database insists on: at most 10 prices a day, one at a time. */
+    share:x=>S.runTransaction(db,async t=>{const mine=S.doc(db,'tally',auth.currentUser.uid),was=await t.get(mine),day=d=>d.toISOString().slice(0,10),o=was.exists()?was.data():null,
+      n=o&&day(o.t.toDate())===day(new Date())?o.n+1:1,to=S.doc(S.collection(db,'prices'));if(n>10)throw Object.assign(Error('limit'),{code:'daily-limit'});
+      t.set(to,{...x,t:S.serverTimestamp()});t.set(mine,{n,id:to.id,t:S.serverTimestamp()})}),
+    wipe:async()=>{const mine=S.doc(db,'tally',auth.currentUser.uid);try{if((await S.getDoc(mine)).exists())await S.updateDoc(mine,{id:''})}catch(e){if(!/permission/.test(e.code))throw e}
+      await S.deleteDoc(ref());await U.deleteUser(auth.currentUser)}};
 };
 const cloud=()=>cloudReady||=connect().then(c=>liveCloud=c).catch(e=>{cloudReady=null;throw e});
-
-/* Shares one price with everyone. It needs no sign-in, and is sent without one even if there is one, so nothing says who it came from. */
-let postPrice=async x=>{const id=[...crypto.getRandomValues(new Uint8Array(20))].map(b=>'abcdefghijklmnopqrstuvwxyz234567'[b&31]).join(''),root='projects/'+FIREBASE_CONFIG.projectId+'/databases/(default)/documents';
-  const fields=Object.fromEntries(Object.entries(x).map(([k,v])=>[k,typeof v==='number'?{doubleValue:v}:{stringValue:v}]));
-  const res=await fetch('https://firestore.googleapis.com/v1/'+root+':commit',{method:'POST',credentials:'omit',referrerPolicy:'no-referrer',headers:{'Content-Type':'text/plain'},
-    body:JSON.stringify({writes:[{update:{name:root+'/prices/'+id,fields},updateTransforms:[{fieldPath:'t',setToServerValue:'REQUEST_TIME'}],currentDocument:{exists:false}}]})});
-  if(!res.ok)throw Object.assign(Error('share'),{code:res.status===403?'permission-denied':res.status===429?'busy':'http-'+res.status})};
 
 /* What is synced. Never the location a device finds for itself. Anything malformed is dropped. */
 const text=(x,n)=>typeof x==='string'&&x.length>0&&x.length<=n;
@@ -110,7 +109,7 @@ const doIn=()=>liveCloud&&act(async()=>{
       const d=cleanSet();set.sync={uid:user.uid,base:''};adopt(d)}
     else set.sync={uid:user.uid,base:''}}
   else set.sync={uid:user.uid,base:old?old.base:''};
-  keep();await runSync()});
+  keep();await runSync();if(pendingMail&&syncing())pane('stubs')}); // go back to the booking that was waiting for this
 const doOut=()=>liveCloud&&act(async()=>{await runSync();if(set.sync){set.sync.off=true;keep()}await liveCloud.signOut()});
 const doWipe=()=>liveCloud&&act(async()=>{await liveCloud.fresh();const s=set.sync;set.sync=null; // stop syncing first, so nothing is put back
   try{await syncBusy;await liveCloud.wipe();sureWipe=false;keep();syncSay='Deleted. Your settings are still on this device.'}catch(e){set.sync=s;throw e}});

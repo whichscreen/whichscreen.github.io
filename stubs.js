@@ -1,8 +1,9 @@
 'use strict';
 /* Ticket stubs: bookings a person keeps, and prices they choose to share. Stubs are part of the settings, so they sync for someone signed in.
-   A booking email is read here and never leaves the device. Sharing sends the cinema, date, time, screen, format and price of
-   one full-price adult ticket, with nothing that says who sent it. log/collect.py checks shared prices and adds them to the log. */
-let stubForm=null,stubNote='';
+   A booking email is read here and never leaves the device. Both need a sign-in and a booking email. Sharing sends
+   the cinema, date, time, screen, format and price of one full-price adult ticket. An email on someone's own device can always be faked,
+   so firestore.rules also limits how many prices one account can share. log/collect.py checks shared prices and adds them to the log. */
+let stubForm=null,stubNote='',pendingMail='';
 const setStubs=l=>{set.stubs=cleanStubs(l);keep()},addStub=x=>setStubs([...(set.stubs||[]),x]); // the same showing again replaces the first
 set.stubs=cleanStubs(set.stubs);
 try{const old=localStorage.getItem('stubs');if(old){setStubs([...(cleanStubs(JSON.parse(old))||[]),...(set.stubs||[])]);localStorage.removeItem('stubs')}}catch{} // they used to be kept on their own
@@ -59,7 +60,8 @@ function readMail(raw){ // {v,f,d,h,s,p,many}: whatever could be found. The pers
   const adult=/\b(?:adult|standard|full price)\b[^£\n]{0,40}£\s?(\d+(?:\.\d\d)?)/i.exec(text),seats=/seats?\s*:?\s*([A-Z]{1,2}\s?\d{1,2}(?:\s*,\s*[A-Z]{1,2}\s?\d{1,2})*)/i.exec(text),qty=[...text.matchAll(/\b(\d{1,2})\s*x\s/gi)].reduce((a,m)=>a+ +m[1],0),
     n=seats?seats[1].split(',').length:qty,total=/total[^£]{0,30}£\s?(\d+(?:\.\d\d)?)/i.exec(text);
   out.many=n>1;if(adult&&n<=1)out.p=adult[1];else if(n===1&&total)out.p=total[1];
-  return out}
+  out.total=total?+total[1]:null;out.count=n;out.k=(/\b(IMAX|4DX|ScreenX|Dolby|3D)\b/i.exec(text)||[''])[0];
+  out.booking=/\b(booking|booked|order|tickets?|e-ticket)\b/i.test(text)&&!!(seats||scr||/£\s?\d/.test(text));return out}
 
 /* ---- Printed emails: a PDF saved from a Print button. The reader (Mozilla's PDF.js, about 500 KB) is only fetched for the first PDF,
    and only runs if it is exactly the version checked here. The PDF itself stays on the device. ---- */
@@ -86,33 +88,40 @@ async function fromLink(){if(!location.hash.startsWith('#stub='))return;let t=lo
   try{t=decodeURIComponent(t.replace(/\+/g,'%20'))}catch{t=''}showStubs();stubNote='Reading your booking…';drawStubs();await listingsIn();if(!$('p-stubs').hidden)gotMail(t)}
 
 /* ---- Sharing ---- */
-const formatOf=(tags,special)=>special?'event':(tags||[]).find(t=>/IMAX|4DX|ScreenX|Dolby|3D/.test(t))||'';
-const sharePrice=x=>postPrice({c:x.v,d:x.d,h:x.h,s:(x.s||'').trim().slice(0,40),f:x.k||'',p:x.p});
-const shareFail=e=>/permission/.test(e.code)?'The price could not be shared (permission-denied).':e.code==='busy'?'Too many prices are being shared right now. Try again tomorrow.':'The price could not be shared. Check your connection and try again.';
+async function sharePrice(x){const c=await cloud();if(!c.user())throw Object.assign(Error('signed out'),{code:'signed-out'});await c.share({c:x.v,d:x.d,h:x.h,s:(x.s||'').trim().slice(0,30),f:x.k||'',p:x.p})}
+/* Why a form cannot be shared, or nothing if it can. The booking has to be as the email had it, and the price has to fit its total */
+function whyNot(x){const m=x.mail,p=stubPrice(x.p),old=(set.stubs||[]).find(y=>stubKey(y)===stubKey(x));
+  if(x.type!=='adult')return'Only full-price adult tickets are shared.';if(old&&old.sent)return'You have already shared the price of this one.';
+  if(!m.v||!m.d||!m.h||m.v!==x.v||m.d!==x.d||m.h!==x.h)return'The cinema, date and time have to come from the email to be shared.';
+  if(p!=null&&m.total&&String(m.p)!==String(x.p)&&(p>m.total+.005||m.count&&p<m.total/m.count-.005))return'That price does not fit the total in the email, so it can be kept but not shared.';return''}
+const shareFail=e=>/permission/.test(e.code)?'The price could not be shared (permission-denied).':e.code==='daily-limit'?'You have shared 10 prices today, which is the most for one day.':e.code==='signed-out'?'Sign in again to share it.':'The price could not be shared. Check your connection and try again.';
 
 /* ---- The stubs screen ---- */
-function openStub(x,note){const now=new Date();stubForm={v:'',f:'',d:'',h:'',s:'',p:'',type:'adult',...x};stubNote=note||'';drawStubs();$('p-stubs').querySelector('#sb-v')?.scrollIntoView({block:'nearest'})}
+function openStub(x,note){stubForm={type:'adult',...x,mail:{...x}};stubNote=note||'';drawStubs();$('p-stubs').querySelector('#sb-v')?.scrollIntoView({block:'nearest'})}
 function gotMail(raw){if(!raw.trim())return void(stubNote='There was no text to read. Copy the whole email first.',drawStubs());
+  if(!syncing()){pendingMail=raw;stubNote='Sign in and your booking will be added.';return drawStubs()}
   const x=readMail(raw),missing=[['v','cinema'],['d','date'],['h','time']].filter(([k])=>!x[k]).map(k=>k[1]);
-  openStub(x,(missing.length===3?'No booking was found in that. You can type it in below.':missing.length?'Please fill in the '+missing.join(' and ')+'.':'Check this is right.')+(x.p?'':x.many?' The email has more than one ticket, so please add the price of one.':' Please add the price if you know it.'))}
+  if(!x.booking||missing.length>1){stubForm=null;stubNote='That does not look like a cinema booking email. Copy the whole email, from top to bottom.';return drawStubs()}
+  openStub(x,(missing.length?'The '+missing[0]+' was not found, so please fill it in.':'Check this is right.')+(x.p?'':x.many?' The email has more than one ticket, so please add the full price of one.':' Please add the price of one ticket.'))}
 async function pasteMail(){let t='';try{t=await navigator.clipboard.readText()}catch{stubNote='Your browser did not allow that. Hold down in the box below and choose Paste.';stubForm=null;drawStubs();$('sb-paste').hidden=false;return $('sb-paste').focus()}gotMail(t)}
-async function saveStub(share){const x=stubForm,p=stubPrice(x.p);stubNote='';
-  if(!x.v||!/^\d{4}-\d\d-\d\d$/.test(x.d)||!/^\d\d:\d\d$/.test(x.h))stubNote='A stub needs the cinema, date and time.';else if(String(x.p).trim()&&p==null||share&&p==null)stubNote='Enter the price of one ticket, between £2 and £60.';
+async function saveStub(share){const x=stubForm,p=stubPrice(x.p);stubNote='';if(!syncing())return drawStubs();
+  if(!x.v||!/^\d{4}-\d\d-\d\d$/.test(x.d)||!/^\d\d:\d\d$/.test(x.h))stubNote='A stub needs the cinema, date and time.';else if(String(x.p).trim()&&p==null||share&&p==null)stubNote='Enter the price of one ticket, between £2 and £60.';else if(share)stubNote=whyNot(x);
   if(stubNote)return drawStubs();
-  let sent=false,bad='';if(share)try{await sharePrice({...x,p});sent=true}catch(e){bad=shareFail(e)}
-  addStub({v:x.v,n:V[x.v]?.n||x.v,f:x.f.trim().slice(0,80),d:x.d,h:x.h,s:x.s.trim().slice(0,30),p,sent});stubForm=null;stubNote=bad?'Saved here. '+bad:sent?'Saved, and the price is shared. Thank you.':'Saved.';drawStubs();counts()}
+  let sent=!!(set.stubs||[]).find(y=>stubKey(y)===stubKey(x))?.sent,bad='';if(share){for(const n of $('stubform').querySelectorAll('button'))n.disabled=true;try{await sharePrice({...x,p});sent=true}catch(e){bad=shareFail(e)}}
+  addStub({v:x.v,n:V[x.v]?.n||x.v,f:x.f.trim().slice(0,80),d:x.d,h:x.h,s:x.s.trim().slice(0,30),p,sent});stubForm=null;stubNote=bad?'Saved. '+bad:share?'Saved, and the price is shared. Thank you.':'Saved.';drawStubs();counts()}
 function drawStubs(){ // fields stay in place while they are used: only what is around them changes
-  if($('p-stubs').hidden)return;const b=(t,c,fn)=>el('button',{type:'button',className:c,textContent:t,onclick:fn}),x=stubForm;$('stubsay').textContent=stubNote;
-  if(!x)$('stubform').replaceChildren(el('div',{className:'btns'},b('Paste a booking email','main',pasteMail),b('Open a PDF or email file','plain',()=>$('sb-file').click()),b('Type it in','link',()=>openStub({}))));
-  else{const field=(k,label,props,wide)=>{const i=el('input',{id:'sb-'+k,value:x[k],...props,oninput:()=>{x[k]=i.value}});return el('div',{className:wide?'wide':''},el('label',{className:'lab',htmlFor:i.id,textContent:label}),i)};
+  if($('p-stubs').hidden)return;const b=(t,c,fn)=>el('button',{type:'button',className:c,textContent:t,onclick:fn}),on=syncing();if(on&&pendingMail){const m=pendingMail;pendingMail='';return gotMail(m)}if(!on)stubForm=null;const x=stubForm;$('stubsay').textContent=stubNote;
+  if(!on)$('stubform').replaceChildren(el('div',{className:'btns'},b('Sign in to add stubs','main',()=>pane('sync',true))));
+  else if(!x)$('stubform').replaceChildren(el('div',{className:'btns'},b('Paste a booking email','main',pasteMail),b('Open a PDF or email file','plain',()=>$('sb-file').click())));
+  else{const field=(k,label,props,wide)=>{const i=el('input',{id:'sb-'+k,value:x[k],...props,oninput:()=>{x[k]=i.value;buttons()}});return el('div',{className:wide?'wide':''},el('label',{className:'lab',htmlFor:i.id,textContent:label}),i)};
     const pick=(k,label,opts)=>{const s=el('select',{id:'sb-'+k,onchange:()=>{x[k]=s.value;buttons()}},...opts);s.value=x[k];return el('div',{className:'wide'},el('label',{className:'lab',htmlFor:s.id,textContent:label}),s)};
     const opt=([v,n])=>el('option',{value:v,textContent:n}),names=Object.entries(V).filter(([k,v])=>v.k==='Cinema'||k===x.v||isFav(k)).map(([k,v])=>[k,v.n]).sort((a,c)=>a[1].localeCompare(c[1])),fav=names.filter(n=>isFav(n[0]));
-    const row=el('div',{className:'btns wide'}),buttons=()=>row.replaceChildren(...(x.type==='adult'?[b('Save and share the price','main',()=>saveStub(true)),b('Just save it','plain',()=>saveStub(false))]:[b('Save','main',()=>saveStub(false))]),b('Cancel','link',()=>{stubForm=null;stubNote='';drawStubs()}));buttons();
+    const row=el('div',{className:'btns wide'}),why=el('p',{className:'hint wide'}),buttons=()=>{why.textContent=whyNot(x);row.replaceChildren(...(!why.textContent?[b('Save and share the price','main',()=>saveStub(true)),b('Just save it','plain',()=>saveStub(false))]:[b('Save','main',()=>saveStub(false))]),b('Cancel','link',()=>{stubForm=null;stubNote='';drawStubs()}))};buttons();
     $('stubform').replaceChildren(el('div',{className:'stubgrid'},pick('v','Cinema',[opt(['','Choose a cinema']),...(fav.length?[el('optgroup',{label:'Favourites'},...fav.map(opt))]:[]),el('optgroup',{label:'All cinemas'},...names.filter(n=>!isFav(n[0])).map(opt))]),
       field('f','Film',{type:'text',maxLength:80,autocomplete:'off'},true),field('d','Date',{type:'date'}),field('h','Time',{type:'time'}),field('s','Screen',{type:'text',maxLength:30,autocomplete:'off'}),field('p','One ticket (£)',{type:'text',inputMode:'decimal',maxLength:7,autocomplete:'off',placeholder:'14.50'}),
-      pick('type','Ticket',[opt(['adult','Full-price adult']),opt(['other','Member, concession or offer'])]),row))}
-  $('stubshare').textContent='Sharing sends only the cinema, date, time, screen, format and price. It is public, and carries nothing about you, so it cannot be taken back.';
-  $('stubwhere').textContent=syncing()?'Your stubs sync with your account, so they are on every device you sign in on.':'Your stubs are only in this browser. To have them on your other devices, sign in under Sync across devices.';
+      pick('type','Ticket',[opt(['adult','Full-price adult']),opt(['other','Member, concession or offer'])]),why,row))}
+  $('stubshare').textContent='Sharing sends only the cinema, date, time, screen, format and price. It is public and cannot be taken back. Your name and email are not included. To stop spam, one account can share 10 prices a day.';
+  $('stubwhere').textContent=syncing()?'Your stubs sync with your account, so they are on every device you sign in on.':'';
   $('stublist').replaceChildren(...(set.stubs||[]).map(y=>el('li',{className:'keep'},el('div',{},el('b',{textContent:y.f||'Film not given'}),el('span',{textContent:y.n}),el('small',{textContent:[say(y.d,{weekday:'short',day:'numeric',month:'short',year:'numeric'}),y.h,y.s&&(/^\d+$/.test(y.s)?'Screen '+y.s:y.s)].filter(Boolean).join(' · ')})),
     el('div',{className:'end'},...(y.p!=null?[el('b',{textContent:'£'+(+y.p).toFixed(2)})]:[]),cross('Remove '+(y.f||y.n),()=>{setStubs(set.stubs.filter(z=>stubKey(z)!==stubKey(y)));stubNote='Removed.';drawStubs();counts()})))))}
 $('sb-file').onchange=async e=>{const f=e.target.files[0];if(f)await readFile(f);e.target.value=''};
@@ -120,19 +129,4 @@ addEventListener('dragover',e=>{if([...e.dataTransfer.types].includes('Files'))e
 addEventListener('drop',async e=>{const f=e.dataTransfer.files[0];if(!f)return;e.preventDefault();showStubs();stubNote='Reading the file…';drawStubs();await listingsIn();readFile(f)});
 $('sb-paste').oninput=e=>{const t=e.target.value;if(t.length>40){e.target.value='';e.target.hidden=true;gotMail(t)}};
 $('p-stubs').onkeydown=e=>{if(e.key==='Enter'&&e.target.matches('input'))e.preventDefault()};
-$('sask').onchange=e=>{set.ask=e.target.checked;set.skips=0;keep()};
-
-/* ---- The quick question, for someone who comes back from a cinema's page ---- */
-let tapSeen=null;
-function tapped(s){try{const f=films.get(film);sessionStorage.setItem('tap',JSON.stringify({v:s.v,d:dayOf(s.t),h:fTime.format(s.t),s:s.scr||'',k:formatOf(s.tags,s.special),f:f?f.title:'',at:Date.now()}))}catch{}}
-function askPrice(){
-  if(document.hidden||set.ask===false||!$('ask').hidden||$('settings').open)return;let x;try{x=JSON.parse(sessionStorage.getItem('tap'))}catch{}
-  if(!x||!V[x.v]||Date.now()-x.at<2e4)return;if(Date.now()-x.at>3*36e5)return sessionStorage.removeItem('tap');
-  sessionStorage.removeItem('tap');tapSeen=x;$('askwhat').textContent=`${x.f?x.f+' at ':''}${V[x.v].n}, ${say(x.d,{weekday:'short',day:'numeric',month:'short'})} ${x.h}`;$('askp').value='';$('askkeep').checked=false;$('asksay').textContent='';$('ask').hidden=false}
-function closeAsk(skipped){$('ask').hidden=true;tapSeen=null;if(skipped){set.skips=(set.skips||0)+1;if(set.skips>=5){set.ask=false;set.skips=0;toast('OK, it will stop asking. You can turn it back on under Ticket stubs.')}}else set.skips=0;keep()}
-$('askno').onclick=()=>closeAsk(true);
-$('ask').onsubmit=async e=>{e.preventDefault();const x=tapSeen,p=stubPrice($('askp').value);if(!x)return;if(p==null)return void($('asksay').textContent='Enter a price between £2 and £60.');
-  $('askgo').disabled=true;try{await sharePrice({...x,p});if($('askkeep').checked)addStub({v:x.v,n:V[x.v].n,f:x.f,d:x.d,h:x.h,s:x.s,p,sent:true});closeAsk(false);toast('Thank you. It will help the prices here.')}
-  catch(err){$('asksay').textContent=shareFail(err)}finally{$('askgo').disabled=false}};
-document.addEventListener('visibilitychange',askPrice);addEventListener('focus',askPrice);addEventListener('pageshow',askPrice);
 addEventListener('hashchange',fromLink);fromLink();
