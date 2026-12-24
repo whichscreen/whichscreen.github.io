@@ -55,7 +55,7 @@ h1,h2,h3{margin:0;overflow-wrap:anywhere}
 .plain:hover{border-color:var(--hi)}
 .poster{display:block;position:relative;aspect-ratio:2/3;border-radius:6px;overflow:hidden;background:var(--lift)}
 .poster img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.poster em{position:absolute;inset:0;display:flex;align-items:flex-end;padding:12px;font:700 1.25rem/1.1 var(--narrow);overflow:hidden;overflow-wrap:anywhere;border-bottom:5px solid var(--red)}
+.poster em{position:absolute;inset:0;display:flex;align-items:flex-end;padding:12px;font:700 1.25rem/1.1 var(--narrow);overflow:hidden;overflow-wrap:anywhere;border-bottom:5px solid var(--red);visibility:hidden}.poster.bare em{visibility:visible} /* the title card is only for films with no picture, never while one loads */
 .days{display:flex;gap:8px;overflow-x:auto;padding:12px 4px 10px;margin:0 -4px;scrollbar-width:none}
 .days::-webkit-scrollbar,.strip::-webkit-scrollbar{display:none}
 .day,.chip{border:1px solid var(--line);background:var(--card);border-radius:6px}
@@ -220,12 +220,12 @@ footer p{margin:0 0 4px}
 /* Motion: only when html has .move. --gone is how long this view has been up, so redrawing it carries on instead of starting again. */
 @keyframes rise{from{opacity:0;transform:translateY(18px)}}
 @keyframes drift{from{transform:scale(1) translateX(-2%)}to{transform:scale(1.16) translateX(2%)}}
-@keyframes sheen{from{transform:translateX(-130%) skewX(-18deg)}to{transform:translateX(330%) skewX(-18deg)}}
+@keyframes sheen{from{opacity:1;transform:translateX(-130%) skewX(-18deg)}to{opacity:1;transform:translateX(330%) skewX(-18deg)}}
 @keyframes slidein{from{opacity:0;transform:translateX(var(--from,26px))}}
 .move .in{animation:rise .5s cubic-bezier(.2,.8,.2,1) calc(var(--i)*45ms + var(--gone,0ms)) backwards}
 .move .hero .blur{animation:drift 22s ease-in-out var(--gone,0ms) infinite alternate;will-change:transform}
 .move .main{position:relative;overflow:hidden}
-.move .hero .main::after,.move .card .poster::after{content:"";position:absolute;inset:0 auto 0 0;width:36%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.34),transparent);transform:translateX(-130%) skewX(-18deg);pointer-events:none}
+.move .hero .main::after,.move .card .poster::after{content:"";position:absolute;inset:0 auto 0 0;width:36%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.34),transparent);transform:translateX(-130%) skewX(-18deg);opacity:0;pointer-events:none}
 .move .hero .main::after{animation:sheen .9s ease-out calc(.75s + var(--gone,0ms)) 1 backwards}
 .move .poster img{transition:opacity .35s}.move .poster img.wait{opacity:0}
 .move .card .poster{transition:transform .28s cubic-bezier(.2,.8,.2,1),box-shadow .28s}
@@ -536,7 +536,7 @@ async function fetchArt(){
     try{localStorage.setItem('art2',JSON.stringify(art))}catch{}
     for(const n of document.querySelectorAll('[data-art]'))fill(n);
     if(!film)render();
-  }catch(e){console.warn('Posters did not load',e)}}));
+  }catch(e){console.warn('Posters did not load',e);g.forEach(i=>lost.add(i));for(const n of document.querySelectorAll('[data-art]'))fill(n)}}));
 }
 const bare=x=>!x.f.id||!artOf(x.f.id)&&(!!art[x.f.id]||artless.has(String(x.f.id))); // no artwork: search only, not the home screen
 // Posters from TMDB for films with none on Wikipedia: a small list remade every morning by log/posters.py, dropped here if it ever gets old
@@ -551,10 +551,11 @@ async function pullSpare(){let last=0;try{const x=JSON.parse(localStorage.getIte
 const artOf=id=>art[id]?.[0]||spare[id]||'';
 const seen=new Set(); // posters already faded in once
 const LALA={title:'La La Land',year:2016,id:313369},guise=f=>set.skin==='musical'?LALA:f; // the Musical colour scheme shows every film as this one
-function fill(n){const a=artOf(n.dataset.face||n.dataset.art);if(!a||n.querySelector('img'))return;
-  const i=el('img',{alt:'',loading:n.dataset.now?'eager':'lazy',decoding:'async'});i.onerror=()=>i.remove();
-  if(!seen.has(a)){i.className='wait';i.onload=()=>{seen.add(a);i.className=''}}i.src=a;n.append(i)}
-function poster(f,now,g=f){const n=el('span',{className:'poster'},el('em',{textContent:g.title}));if(g!==f){n.dataset.face=g.id;wantArt(g.id)}if(f.id||g!==f){n.dataset.art=f.id;if(now)n.dataset.now=1;fill(n);wantArt(f.id)}return n}
+const lost=new Set(); // looked for, but the poster service did not answer
+function fill(n){if(n.querySelector('img'))return;const id=n.dataset.face||n.dataset.art,a=artOf(id);n.classList.toggle('bare',!a&&(!!art[id]||lost.has(+id)));if(!a)return;
+  const i=el('img',{alt:'',loading:n.dataset.now?'eager':'lazy',decoding:'async'});i.onerror=()=>{i.remove();n.classList.add('bare')};
+  if(!seen.has(a)){i.className='wait';i.onload=()=>{seen.add(a);i.className=''}}else{i.loading='eager';i.decoding='sync'}i.src=a;n.append(i)}
+function poster(f,now,g=f){const n=el('span',{className:'poster'},el('em',{textContent:g.title}));if(g!==f){n.dataset.face=g.id;wantArt(g.id)}if(f.id||g!==f){n.dataset.art=f.id;if(now)n.dataset.now=1;fill(n);wantArt(f.id)}else n.classList.add('bare');return n}
 
 /* ---------- State: day and film live in the address so a search can be sent to someone ---------- */
 const MAXCOST=30,OPEN=25; // At 25 or more, cinemas with no known price stay in the main list, so none in the West End are hidden.
