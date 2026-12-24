@@ -264,7 +264,7 @@ footer p{margin:0 0 4px}
 }
 .move .top{view-transition-name:top}::view-transition-old(top){display:none}::view-transition-new(top){animation:none}
 ::view-transition-group(*){animation-duration:.36s;animation-timing-function:cubic-bezier(.2,.8,.2,1)}
-::view-transition-group(poster){animation-duration:.5s;z-index:1}::view-transition-old(poster),::view-transition-new(poster){height:100%;object-fit:cover;animation-duration:.5s;animation-timing-function:ease-in-out}
+::view-transition-group(poster){animation-duration:.5s;z-index:1}::view-transition-old(poster),::view-transition-new(poster){height:100%;object-fit:cover;overflow:clip;border-radius:6px;animation-duration:.5s;animation-timing-function:ease-in-out}
 ::view-transition-old(root),::view-transition-new(root){animation-duration:.22s}
 /* Genre colour schemes, picked at the top of settings. --film is how posters are graded. The TMDB logo keeps its own colours, as TMDB asks */
 [data-skin=noir]{--page:#000;--card:#141414;--lift:#262626;--ink:#fff;--soft:#bdbdbd;--line:#4a4a4a;--red:#fff;--hot:#cfcfcf;--on:#000;--redtext:#fff;--edge:#8c8c8c;--pick:#fff;--pickink:#000;--rank:#d9d9d9;--gold:#fff;--goldbg:#1f1f1f;--goldline:#9a9a9a;--hi:#fff;--picksoft:#000;--well:#000;--faint:#bdbdbd;--off:#8c8c8c;--star:#fff;--focus:#fff;--scrim:rgba(0,0,0,.45);--good:#fff;--goodbg:#333;--goodline:#fff;--film:grayscale(1) contrast(1.25)}
