@@ -8,7 +8,7 @@ directors: a film's page fetches only the one its id falls in. Films TMDB has no
 Run each morning by .github/workflows/posters.yml, which replaces the `posters` branch with the result. TMDB's terms
 allow nothing of theirs to be kept for more than 6 months, so the files are made afresh each time and never go in main.
 """
-import collections, datetime as dt, json, os, re, sys, time, urllib.error, urllib.parse, urllib.request
+import base64, collections, datetime as dt, json, os, re, sys, time, urllib.error, urllib.parse, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 
 UA = {'User-Agent': 'WhichScreen/1.0 (+https://whichscreen.github.io)'}
@@ -73,6 +73,27 @@ def pick(x):
             't': short(x.get('overview')), 'd': list(dict.fromkeys(crew))[:6]}
 
 
+def refused(key, e):
+    """Why TMDB turned the key down, in words that give nothing of the key away."""
+    try:
+        said = json.load(e)
+        said = f"TMDB says: {said['status_message']} (code {int(said['status_code'])})"
+    except (ValueError, KeyError, TypeError, OSError):
+        said = 'TMDB gave no reason.'
+    if re.fullmatch(r'[0-9a-f]{32}', key):
+        kind = 'It is a short API key of the right length.'
+    elif re.fullmatch(r'eyJ[\w-]+\.[\w-]+\.[\w-]+', key):
+        middle, end = key.split('.')[1:]
+        try:
+            whole = 'api_read' in json.loads(base64.urlsafe_b64decode(middle + '=' * (-len(middle) % 4))).get('scopes', [])
+        except (ValueError, AttributeError):
+            whole = False
+        kind = 'It is a Read Access Token, ' + ('and looks complete.' if whole and len(end) == 43 else 'but its middle part is damaged.' if not whole else 'but its last part is too short.' if len(end) < 43 else 'but there is something extra on the end.')
+    else:
+        kind = 'It is not shaped like a key or a token.'
+    return f'TMDB did not accept TMDB_KEY. {said} {kind}'
+
+
 def main(folder):
     key = re.sub(r'^bearer\s+|[\s"\']', '', os.environ.get('TMDB_KEY', '').strip(), flags=re.I)
     brief, why = bool(re.fullmatch(r'[0-9a-f]{32}', key)), collections.Counter()
@@ -88,7 +109,7 @@ def main(folder):
                                {} if brief else {'Authorization': 'Bearer ' + key}))
         except urllib.error.HTTPError as e:
             if e.code == 401:
-                stop('TMDB did not accept TMDB_KEY. It is ' + ('a short API key' if brief else 'shaped like a Read Access Token' if re.fullmatch(r'eyJ[\w-]+\.[\w-]+\.[\w-]+', key) else 'not shaped like a key or a token') + '.')
+                stop(refused(key, e))
             why[e.code] += e.code != 404
             return i, {} if e.code == 404 else None
         except (OSError, ValueError) as e:
