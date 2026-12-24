@@ -184,6 +184,12 @@ footer p{margin:0 0 4px}
 .how{margin:12px 0}.how summary{min-height:36px;display:list-item;align-content:center;cursor:pointer}
 .stubgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.stubgrid>div{min-width:0}.stubgrid .wide{grid-column:1/-1}.stubgrid input,.stubgrid select,#sb-paste{width:100%;min-width:0;box-sizing:border-box}
 .empty .plain+.plain{margin-left:10px}
+/* The picture that greets Nolan mode. Tap to skip it */
+#nolan{position:fixed;inset:0;z-index:99;display:grid;place-items:center;background:rgba(0,0,0,.88);animation:nolanbg 2.4s both}
+#nolan img{display:block;width:auto;height:auto;max-width:78vw;max-height:78vh;border-radius:12px;box-shadow:0 24px 80px #000}
+.move #nolan img{animation:nolan 2.4s both}
+@keyframes nolanbg{0%,100%{opacity:0}10%,84%{opacity:1}}
+@keyframes nolan{0%{opacity:0;transform:scale(2.1) rotate(-7deg);filter:blur(14px)}13%{opacity:1;transform:scale(.96) rotate(1.2deg);filter:blur(0)}19%{transform:scale(1.02) rotate(-.5deg)}25%{transform:scale(1)}80%{opacity:1;transform:scale(1.06);filter:blur(0)}100%{opacity:0;transform:scale(1.5);filter:blur(12px)}}
 #notice{display:flex;align-items:center;gap:8px;margin:14px 0 0;padding:8px 6px 8px 16px;border:1px solid var(--line);border-left:4px solid var(--red);border-radius:8px;background:var(--card)}#notice[hidden]{display:none}#notice p{flex:1;margin:0;overflow-wrap:anywhere}#notice button{width:40px;height:40px;border:0;background:none;color:inherit;font-size:1.3rem}
 #stublist{list-style:none;margin:14px 0;padding:0}.keep{display:flex;justify-content:space-between;gap:12px;margin:0 0 10px;padding:12px 8px 12px 18px;border:1px solid var(--line);border-left:5px dotted #e11d3f;border-radius:4px;background:#171314;overflow-wrap:anywhere}.keep>div:first-child>*{display:block}.keep small,.keep span{color:var(--soft)}.keep .end{display:flex;align-items:center;gap:4px;flex:none}.keep button{width:40px;height:40px;border:0;background:none;color:inherit;font-size:1.2rem}
 #toast{position:fixed;left:50%;bottom:22px;z-index:9;width:max-content;max-width:calc(100vw - 28px);padding:11px 18px;border-radius:8px;background:#f6f2f3;color:#171314;font-weight:600;opacity:0;visibility:hidden;transform:translate(-50%,14px)}
@@ -761,7 +767,12 @@ function drawApprox(){if(set.approx!=='sign')set.approx='ish';for(const b of $('
 for(const b of $('approx').children){b.onclick=()=>{set.approx=b.dataset.a;keep();drawApprox();render()};b.setAttribute('aria-label',b.dataset.a==='ish'?'The word ish, as in 11 pounds ish':'The approximately symbol, as in about 11 pounds')}
 drawApprox();
 $('ssize').onchange=e=>{set.size=e.target.checked;pickSize='';keep();render()};
-$('snolan').onchange=e=>{set.nolan=e.target.checked;keep();render()};
+$('snolan').onchange=e=>{set.nolan=e.target.checked;keep();if(!set.nolan)return render();
+  $('q').value='';$('settings').close();go({film:'',day:''});render();scrollTo(0,0);nolan()};
+async function nolan(){ // only when the switch is turned on by hand, and never if the picture is slow to arrive
+  $('nolan')?.remove();const i=el('img',{src:'nolan.jpg',alt:''}),box=el('div',{id:'nolan',onclick:()=>box.remove()},i);
+  try{await Promise.race([i.decode(),new Promise((_,no)=>setTimeout(no,3000))])}catch{return}
+  if(!set.nolan||$('nolan'))return;box.setAttribute('aria-hidden','true');box.onanimationend=e=>{if(e.target===box)box.remove()};document.body.append(box)}
 $('smove').onchange=e=>{set.motion=e.target.checked;keep();dress()};
 const switches=()=>{$('smove').checked=moving();$('ssize').checked=!!set.size;$('snolan').checked=!!set.nolan};
 const openSettings=to=>{where=where==='Finding you'||set.mode==='auto'&&!set.place?where:'';$('fq').value=$('pn').value=$('pc').value='';showAdd(false);drawSettings();switches();pane(typeof to==='string'?to:'main');$('settings').showModal();pull(2e3)};
