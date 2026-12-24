@@ -794,7 +794,7 @@ function drawSkin(){if(!Object.hasOwn(SKINS,set.skin))set.skin='default';const o
   $('sskin').value=set.skin;
   if(typeof skinFx==='function')skinFx(set.skin);else if(on&&!document.querySelector('script[src^="skins.js"]'))document.head.append(el('script',{src:'skins.js?2',onerror:e=>e.target.remove()})); // textures and glows, only for those who use them
   document.querySelector('meta[name=theme-color]').content=getComputedStyle(h).getPropertyValue('--page').trim()}
-$('sskin').onchange=e=>{set.skin=e.target.value;keep();drawSkin();render()};
+$('sskin').onchange=e=>{set.skin=e.target.value;keep();drawSkin();render();$('sform').onsubmit(e)}; // then the same as pressing Done
 drawSkin();
 $('snolan').onchange=e=>{set.nolan=e.target.checked;keep();if(!set.nolan)return render();
   $('q').value='';$('settings').close();go({film:'',day:''});render();scrollTo(0,0);nolan()};
