@@ -487,6 +487,7 @@ function finish(){
 
 /* ---------- Posters: film id -> Wikipedia article -> its poster, kept for a week ---------- */
 let art={};try{art=JSON.parse(localStorage.getItem('art2')||'{}')}catch{}
+const artless=new Set(Object.keys(art).filter(k=>!art[k][0])); // no artwork last time we looked
 for(const k in art)if(Date.now()-art[k][1]>(art[k][0]?7:1)*864e5)delete art[k];
 const wanted=new Set(),asked=new Set();let artTimer;
 function wantArt(id){if(!id||art[id]||asked.has(id))return;wanted.add(id);clearTimeout(artTimer);artTimer=setTimeout(fetchArt,60)}
@@ -506,6 +507,7 @@ async function fetchArt(){
     if(!film)render();
   }catch(e){console.warn('Posters did not load',e)}}));
 }
+const bare=x=>!x.f.id||(art[x.f.id]?!art[x.f.id][0]:artless.has(String(x.f.id))); // no artwork: search only, not the home screen
 const seen=new Set(); // posters already faded in once
 function fill(n){const a=art[n.dataset.art];if(!a||!a[0]||n.querySelector('img'))return;
   const i=el('img',{alt:'',loading:n.dataset.now?'eager':'lazy',decoding:'async'});i.onerror=()=>i.remove();
@@ -588,7 +590,6 @@ function card({f,n,first},rank){const b=el('button',{className:'card',onclick:()
     el('span',{className:'note',textContent:n?plural(n,'cinema'):'From '+shortDay(first)}));return el('li',{},b)}
 function row(title,list,ranked){
   if(list.length<3)return[];
-  if(!ranked){const bare=x=>!x.f.id||(art[x.f.id]&&!art[x.f.id][0]);list=[...list.filter(x=>!bare(x)),...list.filter(bare)]} // films with posters first
   const strip=el(ranked?'ol':'ul',{className:'strip'+(ranked?' ranked':'')},...list.map((x,i)=>card(x,ranked&&i+1)));
   const arrow=(c,t,l,d)=>{const b=el('button',{className:'arrow '+c,textContent:t,onclick:()=>strip.scrollBy({left:d*strip.clientWidth*.85,behavior:moving()?'smooth':'auto'})});b.setAttribute('aria-label',l+title);return b};
   return[el('section',{className:'row'},el('h2',{textContent:title}),arrow('l','‹','Back in ',-1),arrow('r','›','More in ',1),strip)];
@@ -600,17 +601,19 @@ function hero(f,line,btn){
   return h;
 }
 function drawHome(){
-  const words=norm($('q').value).split(' ').filter(Boolean),all=stats();
+  const words=norm($('q').value).split(' ').filter(Boolean),found=stats();
   if(words.length){
     $('hero').replaceChildren();
-    const hit=all.filter(x=>words.every(w=>x.f.find.includes(' '+w))),out=[];
+    const hit=found.filter(x=>words.every(w=>x.f.find.includes(' '+w))),out=[];
     if(hit.length)out.push(el('section',{className:'row'},el('h2',{textContent:plural(hit.length,'film')+(day?' on '+longDay(day):'')}),el('ul',{className:'grid'},...hit.slice(0,60).map(x=>card(x)))));
     else if(!loading){const other=day&&[...films.values()].some(f=>words.every(w=>f.find.includes(' '+w))&&daysFor(f).size);
       out.push(el('div',{className:'empty'},el('p',{textContent:other?`Nothing matching that on ${longDay(day)}.`:'No London listings match that title. Check the spelling, or try fewer words.'}),
         ...(other?[el('button',{className:'plain',textContent:'Search any day',onclick:()=>go({day:''})})]:[])))}
     return $('out').replaceChildren(...out);
   }
-  if(!all.length){$('hero').replaceChildren();return $('out').replaceChildren(...(loading||!films.size?[]:[el('div',{className:'empty'},el('p',{textContent:'Nothing is listed for this day yet.'}),el('button',{className:'plain',textContent:'Show any day',onclick:()=>go({day:''})}))]))}
+  for(const x of found)wantArt(x.f.id);
+  const all=found.filter(x=>!bare(x));
+  if(!all.length){$('hero').replaceChildren();return $('out').replaceChildren(...(loading||!films.size?[]:[el('div',{className:'empty'},el('p',{textContent:found.length?'Only smaller events are listed for this day. Search for one by name.':'Nothing is listed for this day yet.'}),el('button',{className:'plain',textContent:'Show any day',onclick:()=>go({day:''})}))]))}
   const yr=new Date().getFullYear(),now=all.filter(x=>x.n),top=now.slice(0,10),rest=now.slice(10),old=x=>yearOf(x.f)&&yearOf(x.f)<=yr-10,stage=x=>EVENT.test(x.f.title);
   const lead=top[0]||all[0],when=day?(day===today()?'today':'on '+longDay(day)):'this week';
   $('hero').replaceChildren(hero(lead.f,lead.n?`On at ${plural(lead.n,'London cinema')} ${when}`:'From '+longDay(lead.first),el('button',{className:'main',textContent:'See times',onclick:()=>open(lead.f,document.querySelector('.hero .poster'))})));
