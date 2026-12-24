@@ -70,7 +70,10 @@ def pick(x):
     path, date = x.get('poster_path') or '', x.get('release_date') or ''
     crew = [c.get('name') for c in (x.get('credits') or {}).get('crew') or [] if c.get('job') == 'Director' and c.get('name')]
     return {'p': path if PATH.fullmatch(path) else '', 'y': int(date[:4]) if re.match(r'(19|20)\d\d-', date) else 0,
-            't': short(x.get('overview')), 'd': list(dict.fromkeys(crew))[:6]}
+            't': short(x.get('overview')), 'd': list(dict.fromkeys(crew))[:6],
+            'g': [g['id'] for g in x.get('genres') or []], 'l': x.get('original_language') or '', 'v': x.get('vote_count') or 0,
+            'a': x.get('vote_average') or 0, 'm': x.get('runtime') or 0, 'n': x.get('title') or '',
+            'k': [k['name'] for k in (x.get('keywords') or {}).get('keywords') or []]}
 
 
 def refused(key, e):
@@ -105,7 +108,7 @@ def main(folder):
 
     def one(i):
         try:
-            return i, pick(get(f'https://api.themoviedb.org/3/movie/{i}?append_to_response=credits' + (f'&api_key={key}' if brief else ''),
+            return i, pick(get(f'https://api.themoviedb.org/3/movie/{i}?append_to_response=credits,keywords' + (f'&api_key={key}' if brief else ''),
                                {} if brief else {'Authorization': 'Bearer ' + key}))
         except urllib.error.HTTPError as e:
             if e.code == 401:
@@ -130,6 +133,7 @@ def main(folder):
             json.dump({'made': made, **data}, f, separators=(',', ':'), ensure_ascii=False)
     os.makedirs(os.path.join(folder, 'about'), exist_ok=True)
     write('posters.json', {'posters': posters, 'years': {str(i): x['y'] for i, x in films.items() if x['y']}})
+    write('facts.json', {'films': {str(i): {k: x[k] for k in 'ynglvamdk'} for i, x in films.items()}})
     for n in range(SHARDS):
         write(f'about/{n}.json', {'films': {str(i): {k: x[k] for k in 'td' if x[k]} for i, x in films.items() if i % SHARDS == n and (x['t'] or x['d'])}})
 
