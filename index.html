@@ -807,6 +807,8 @@ $('q').onkeydown=e=>{if(e.key==='Enter')e.target.blur()};
 $('home').onclick=()=>{$('q').value='';go({film:'',day:''});scrollTo(0,0)};
 if(typeof PRICE_LOG!=='undefined'&&PRICE_LOG.checked)$('pdate').textContent=', last checked '+new Intl.DateTimeFormat('en-GB',{timeZone:'UTC',day:'numeric',month:'long'}).format(noon(PRICE_LOG.checked));
 read();render();load();
+/* The Christmas greeting, only for someone arriving from /luke/. The address is tidied at once, so refreshing or saving it gives the normal page. */
+if(location.search==='?luke'){history.replaceState(history.state,'',location.pathname+location.hash);document.head.append(el('script',{src:'luke/snow.js'}))}
 </script>
 </body>
 </html>
