@@ -3,110 +3,144 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#121011">
 <title>Which Screen: London cinema times</title>
 <meta name="description" content="Pick a film and a day, and see every London cinema showing it, with booking links.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%238f1224'/%3E%3Cpath d='M5 10h22v4a2 2 0 0 0 0 4v4H5v-4a2 2 0 0 0 0-4z' fill='%23fff'/%3E%3C/svg%3E">
 <style>
-:root{
-  color-scheme:light dark;
-  --page:#eceeed; --card:#fff; --ink:#1b1719; --soft:#5f585b; --line:#d3d5d4;
-  --red:#a5152a; --curtain:#8f1224; --curtain-deep:#6d0b19; --lit:#fbfdfa; --focus:#1261c9;
-  --display:"Avenir Next Condensed","Roboto Condensed","sans-serif-condensed","Arial Narrow",system-ui,sans-serif;
-}
-@media (prefers-color-scheme:dark){:root{
-  --page:#171415; --card:#231f21; --ink:#f2eeef; --soft:#b0a7aa; --line:#3c3638; --red:#ff8d99; --curtain:#6f0e1c; --curtain-deep:#4d0711; --focus:#83b8ff}}
+:root{color-scheme:dark;--page:#121011;--card:#1e1a1c;--lift:#2b2628;--ink:#f6f2f3;--soft:#b8afb2;--line:#3d3639;--red:#e0233c;--redtext:#ff8492;--focus:#8fc1ff;
+  --display:"Avenir Next Condensed","Roboto Condensed","sans-serif-condensed","Arial Narrow",system-ui,sans-serif}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 body{margin:0;background:var(--page);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
 button,input,select{font:inherit;color:inherit}
 button{cursor:pointer}
+a{color:inherit}
 :focus-visible{outline:3px solid var(--focus);outline-offset:2px}
-.wrap{max-width:920px;margin:0 auto;padding:0 16px}
-header{background:repeating-linear-gradient(90deg,var(--curtain) 0 18px,var(--curtain-deep) 30px,var(--curtain) 42px);padding:18px 0 26px}
-.brand{color:#fff;margin:0 0 14px;font-size:1rem;font-weight:600}
-.board{background:var(--lit);color:#15120f;border-radius:6px;padding:12px 18px 18px;box-shadow:0 0 0 4px #2a0a0f}
-.board h1,.board h2{font-family:var(--display);font-weight:700;font-size:clamp(1.8rem,6vw,2.75rem);line-height:50px;margin:0;background:repeating-linear-gradient(transparent 0 49px,#cfd5d1 49px 50px);overflow-wrap:anywhere;text-wrap:balance}
-.board :focus-visible,.board h2:focus{outline-color:#1261c9}
-.board h2:focus:not(:focus-visible){outline:none}
-.search{display:block;width:100%;margin-top:12px;padding:12px 14px;font-size:1.1rem;border:2px solid #15120f;border-radius:6px;background:#fff;color:#15120f}
-.search::placeholder{color:#6a6466}
-.plain{border:1px solid var(--line);background:var(--card);border-radius:6px;padding:9px 14px;min-height:42px}
-.plain:hover{border-color:var(--red)}
-.board .plain{background:#fff;color:#15120f;border-color:#15120f;margin-top:12px}
-.days{display:flex;gap:8px;overflow-x:auto;padding:16px 4px 12px;margin:0 -4px;scrollbar-width:thin}
-.day{flex:0 0 auto;min-width:66px;border:1px solid var(--line);background:var(--card);border-radius:6px;padding:7px 10px;text-align:center;line-height:1.25}
-.day b{display:block;font-family:var(--display);font-size:1.3rem}
+.wrap{max-width:1180px;margin:0 auto;padding:0 20px}
+ul,ol{list-style:none;margin:0;padding:0}
+h1,h2,h3{margin:0;overflow-wrap:anywhere}
+.top{position:sticky;top:0;z-index:5;background:var(--page);border-bottom:1px solid var(--line)}
+.top .wrap{display:flex;gap:20px;align-items:center;padding-top:10px;padding-bottom:10px}
+.brand{flex:0 0 auto;border:0;background:none;padding:4px 0;color:var(--red);font:700 1.6rem/1 var(--display);text-align:left}
+.search{flex:1;min-width:0;width:100%;min-height:48px;padding:8px 16px;font-size:1.1rem;color:#171314;background:#fff;border:0;border-radius:6px}
+.search::placeholder{color:#696164}
+.hero{position:relative;overflow:hidden;isolation:isolate;background:var(--card)}
+.hero .blur{position:absolute;inset:-60px;z-index:-1;width:calc(100% + 120px);height:calc(100% + 120px);object-fit:cover;filter:blur(38px) brightness(.42) saturate(1.25)}
+.hero .wrap{display:flex;gap:32px;align-items:center;padding-top:32px;padding-bottom:32px}
+.hero .poster{flex:0 0 200px}
+.hero h1{font:700 clamp(2.1rem,6vw,4.2rem)/1.02 var(--display);text-wrap:balance}
+.hero p{margin:10px 0 20px;font-size:1.05rem;color:#eae3e5}
+.hero.small .wrap{padding-top:20px;padding-bottom:20px;gap:20px}
+.hero.small .poster{flex-basis:104px}
+.hero.small h1{font-size:clamp(1.8rem,5vw,3rem)}
+.hero.small p{margin:6px 0 12px}
+.main{border:0;background:var(--red);color:#fff;font-weight:600;font-size:1.05rem;border-radius:6px;padding:12px 24px}
+.main:hover{background:#c91c33}
+.plain{border:1px solid #81777b;background:rgba(18,16,17,.55);border-radius:6px;padding:8px 14px;min-height:42px}
+.plain:hover{border-color:#fff}
+.poster{display:block;position:relative;aspect-ratio:2/3;border-radius:6px;overflow:hidden;background:var(--lift)}
+.poster img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.poster em{position:absolute;inset:0;display:flex;align-items:flex-end;padding:12px;font:700 1.25rem/1.1 var(--display);overflow:hidden;overflow-wrap:anywhere;border-bottom:5px solid var(--red)}
+.days{display:flex;gap:8px;overflow-x:auto;padding:18px 4px 12px;margin:0 -4px;scrollbar-width:none}
+.days::-webkit-scrollbar,.strip::-webkit-scrollbar{display:none}
+.day,.chip{border:1px solid var(--line);background:var(--card);border-radius:6px}
+.day{flex:0 0 auto;min-width:64px;padding:7px 10px;text-align:center;line-height:1.2}
+.day b{display:block;font:700 1.3rem/1.2 var(--display)}
 .day small{font-size:.8rem;color:var(--soft)}
-.day:hover{border-color:var(--red)}
-.day.none{opacity:.5;border-style:dashed}
-.day[aria-pressed=true]{background:var(--curtain);border-color:var(--curtain);color:#fff;opacity:1}
-.day[aria-pressed=true] small{color:#fff}
-.bar{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin:4px 0 14px}
-.bar label{display:flex;gap:8px;align-items:center;color:var(--soft)}
-select,.date{border:1px solid var(--line);background:var(--card);border-radius:6px;padding:8px 10px;min-height:42px;color:var(--ink)}
-.count{margin:0;flex:1 0 100%;font-weight:600}
-.status{margin:0 0 12px;color:var(--soft)}
+.day.none{opacity:.45;border-style:dashed}
+.day.any{font-weight:600;padding:7px 16px}
+.day:hover,.chip:hover{border-color:#fff}
+.day[aria-pressed=true],.chip[aria-pressed=true]{background:#f6f2f3;border-color:#f6f2f3;color:#171314;opacity:1}
+.day[aria-pressed=true] small{color:#4a4144}
+.pickdate{flex:0 0 auto;border:1px solid var(--line);background:var(--card);border-radius:6px;padding:0 10px;display:flex;flex-direction:column;justify-content:center;font-size:.8rem;color:var(--soft)}
+.pickdate{position:sticky;right:0;min-height:62px;box-shadow:-14px 0 14px var(--page)}
+.pickdate input{border:0;background:none;font-size:1rem;color:var(--ink);padding:0}
+.row{margin:22px 0 30px;position:relative}
+.row h2,.head h2{font:700 1.5rem/1.2 var(--display);margin-bottom:10px}
+.strip{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:none;padding:4px;margin:-4px}
+.strip li{flex:0 0 clamp(128px,15vw,172px);scroll-snap-align:start;scroll-margin:4px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:22px 14px}
+.card{display:block;width:100%;padding:0;border:0;background:none;text-align:left;border-radius:6px}
+.card .poster{transition:transform .16s}
+.card:hover .poster{transform:scale(1.035)}
+.card strong{display:block;margin-top:8px;font-weight:600;font-size:.95rem;line-height:1.25}
+.card span.note{display:block;font-size:.85rem;color:var(--soft)}
+.ranked li{flex-basis:clamp(186px,21vw,246px)}
+.ranked .card{display:grid;grid-template-columns:34% 66%;align-items:end}
+.ranked .card>i{font:700 clamp(6rem,11vw,8.6rem)/.74 var(--display);font-style:normal;letter-spacing:-.09em;color:var(--page);-webkit-text-stroke:3px #b3a8ac;justify-self:end;margin-right:-6px}
+.ranked .card>strong,.ranked .card>span.note{grid-column:2}
+.ranked li:last-child{flex-basis:clamp(226px,25vw,290px)}
+.ranked li:last-child .card{grid-template-columns:46% 54%}
+.arrow{position:absolute;top:0;width:38px;height:34px;padding:0;border:1px solid var(--line);background:var(--card);border-radius:6px;font-size:1.2rem;line-height:1}
+.arrow.l{right:46px}.arrow.r{right:0}.arrow:hover{border-color:#fff}
+@media (hover:none){.arrow{display:none}}
+.filters{border:1px solid var(--line);border-radius:8px;padding:4px 16px;margin:6px 0 18px}
+.fl{display:flex;gap:10px 16px;align-items:center;padding:10px 0}
+.fl+.fl{border-top:1px solid var(--line)}
+.fl>span{flex:0 0 74px;color:var(--soft)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;align-items:center;flex:1;min-width:0}
+.chip{padding:7px 13px;min-height:40px}
+.place{display:flex;gap:8px;flex:0 1 230px}
+.place input{min-width:0;width:100%;border:1px solid var(--line);background:var(--card);border-radius:6px;padding:7px 12px;min-height:40px}
+.hint{margin:0;color:var(--soft);font-size:.88rem;flex-basis:100%}
+.head{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;justify-content:space-between;margin:6px 0 12px}
+.head h2{margin:0}
+.head label{display:flex;gap:8px;align-items:center;color:var(--soft)}
+select{border:1px solid var(--line);background:var(--card);border-radius:6px;padding:8px 10px;min-height:42px;color:var(--ink)}
+.status{margin:14px 0;color:var(--soft)}
 progress{display:block;width:100%;height:6px;accent-color:var(--red);margin-top:6px}
-ul{list-style:none;margin:0;padding:0}
-.films{background:var(--card);border:1px solid var(--line);border-radius:6px;overflow:hidden}
-.films li+li{border-top:1px solid var(--line)}
-.film{display:flex;width:100%;gap:4px 16px;align-items:baseline;justify-content:space-between;text-align:left;background:none;border:0;padding:12px 16px}
-.film:hover{background:color-mix(in srgb,var(--red) 9%,transparent)}
-.film:focus-visible{outline-offset:-3px}
-.film span:first-child{font-weight:600;overflow-wrap:anywhere}
-.film i{font-style:normal;font-weight:400;color:var(--soft)}
-.film span:last-child{color:var(--soft);font-size:.9rem;flex:0 0 auto;font-variant-numeric:tabular-nums}
-.sub{font-size:1rem;margin:22px 0 8px}
-.venue{padding:16px 0;border-top:1px solid var(--line)}
-.venue h3{margin:0;font-size:1.12rem}
-.venue p{margin:0 0 10px;color:var(--soft);font-size:.9rem}
-.venue p a{color:inherit}
+.venue{padding:18px 0;border-top:1px solid var(--line)}
+.venue h3{font-size:1.15rem}
+.venue p{margin:0 0 10px;color:var(--soft);font-size:.92rem}
+.venue p b{color:var(--ink)}
 .times{display:flex;flex-wrap:wrap;gap:10px}
-.stub{display:block;min-width:88px;max-width:210px;padding:8px 16px;background:var(--card);color:inherit;text-decoration:none;border:1px solid var(--line);border-radius:4px;position:relative}
+.stub{display:block;min-width:92px;max-width:220px;padding:8px 16px;background:var(--card);color:inherit;text-decoration:none;border:1px solid var(--line);border-radius:4px;position:relative}
 .stub::before,.stub::after{content:"";position:absolute;top:calc(50% - 6px);width:7px;height:12px;background:var(--page);border:1px solid var(--line)}
 .stub::before{left:-1px;border-left-color:var(--page);border-radius:0 7px 7px 0}
 .stub::after{right:-1px;border-right-color:var(--page);border-radius:7px 0 0 7px}
-.stub:hover{border-color:var(--red)}
-.stub b{display:block;font-family:var(--display);font-size:1.45rem;line-height:1.2;color:var(--red);font-variant-numeric:tabular-nums}
-.stub small{display:block;font-size:.8rem;color:var(--soft);line-height:1.3}
+.stub:hover{border-color:var(--redtext)}
+.stub b{display:block;font:700 1.45rem/1.2 var(--display);color:var(--redtext);font-variant-numeric:tabular-nums}
+.stub small{display:block;font-size:.82rem;color:var(--soft);line-height:1.35}
+.stub small.price{color:var(--ink)}
 .stub.sold b{color:var(--soft);text-decoration:line-through}
-.empty{padding:28px 0}
-.empty p{margin:0 0 12px}
-.more{margin-top:12px}
-footer{margin:36px 0 28px;color:var(--soft);font-size:.88rem}
-footer a{color:inherit}
-@media (max-width:560px){.bar label{flex:1 1 40%;flex-direction:column;align-items:stretch;gap:3px;font-size:.88rem}.bar select,.date{font-size:1rem;width:100%;min-width:0}}
+details{border-top:1px solid var(--line);padding:14px 0}
+summary{cursor:pointer;font-weight:600;padding:6px 0}
+.empty{padding:28px 0}.empty p{margin:0 0 12px}
+footer{margin:40px 0 28px;padding-top:16px;border-top:1px solid var(--line);color:var(--soft);font-size:.88rem}
+@media (max-width:620px){
+  .pickdate{position:static;box-shadow:none}
+  .wrap{padding-left:14px;padding-right:14px}.top .wrap{gap:12px}.brand{font-size:1.25rem;width:62px}
+  .hero .wrap{gap:16px;padding-top:20px;padding-bottom:20px}.hero .poster{flex-basis:118px}.hero.small .poster{flex-basis:84px}
+  .hero p{font-size:.98rem;margin:8px 0 14px}
+  .fl{flex-direction:column;align-items:stretch;gap:6px}.fl>span{flex:none;font-size:.88rem}
+  .chips.scroll{flex-wrap:nowrap;overflow-x:auto;margin-right:-16px;padding:3px 16px 3px 3px;scrollbar-width:none}.chips.scroll .chip{flex:0 0 auto}
+  .place{flex:1 1 150px}
+}
+@media (prefers-reduced-motion:reduce){.card .poster{transition:none}}
 </style>
 </head>
 <body>
-<header><div class="wrap">
-  <p class="brand">Which Screen</p>
-  <div class="board">
-    <div id="pick">
-      <h1>What do you want to see?</h1>
-      <input class="search" id="q" type="search" placeholder="Search for a film" aria-label="Search for a film" autocomplete="off">
-    </div>
-    <div id="picked" hidden>
-      <h2 id="title" tabindex="-1"></h2>
-      <button class="plain" id="change">Change film</button>
-    </div>
-  </div>
-</div></header>
+<div class="top"><div class="wrap">
+  <button class="brand" id="home">Which Screen</button>
+  <input class="search" id="q" type="search" placeholder="Search for a film" aria-label="Search for a film" autocomplete="off" enterkeyhint="search">
+</div></div>
+<div id="hero"></div>
 <main class="wrap">
   <div class="days" id="days" role="group" aria-label="Day"></div>
   <div class="status" id="status" role="status" hidden></div>
-  <div class="bar" id="bar">
-    <p class="count" id="count" aria-live="polite"></p>
-    <label id="lfrom">Starting <select id="from"><option value="0">any time</option><option value="12">after 12:00</option><option value="17">after 17:00</option><option value="19">after 19:00</option><option value="21">after 21:00</option></select></label>
-    <label id="lsort">Order <select id="sort"><option value="name">A to Z</option><option value="near">nearest to me</option><option value="time">earliest showing</option></select></label>
-    <label>Date <input class="date" type="date" id="date"></label>
+  <div class="filters" id="filters" hidden>
+    <div class="fl"><span id="lt">Time</span><div class="chips scroll" id="ftime" role="group" aria-labelledby="lt"></div></div>
+    <div class="fl"><span id="ld">Distance</span><div class="chips" id="fdist" role="group" aria-labelledby="ld"></div></div>
+    <div class="fl"><span id="lp">Price</span><div class="chips scroll" id="fprice" role="group" aria-labelledby="lp"></div></div>
   </div>
   <div id="out"></div>
   <footer>
-    <p>Times can change, so check the cinema's page before you travel. London time throughout.</p>
-    <p>Screening data from <a href="https://clusterflick.com">Clusterflick</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>), with listings grouped by film and non-film events left out. <span id="fresh"></span></p>
+    <p>Times and prices can change, so check the cinema's page before you travel. Prices are a guide for one adult, checked <span id="pdate"></span>, and only shown where the cinema publishes them.</p>
+    <p>Screening data from <a href="https://clusterflick.com">Clusterflick</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>), with listings grouped by film and non-film events left out. Posters shown through <a href="https://en.wikipedia.org">Wikipedia</a> and belong to their owners. Postcodes are looked up with <a href="https://postcodes.io">postcodes.io</a>. <span id="fresh"></span></p>
   </footer>
 </main>
+<script src="prices.js?1"></script>
 <script>
 'use strict';
 const BASE='https://clusterflick.com/datasets/';
@@ -126,11 +160,13 @@ const longDay=d=>say(d,{weekday:'long',day:'numeric',month:'long'});
 const today=()=>dayOf(Date.now());
 
 /* ---------- Listings: V = venues, R = rows of one listing each ---------- */
+const EVENT=/\b(NT Live|National Theatre|RBO|Royal (Ballet|Opera)|Met(ropolitan)? Opera|Exhibition on Screen|Marathon|Quiz|Double Bill|Triple Bill|Sing-?-?a?-?along|Panto|Concert)\b/i;
 let V={},R=[],films=new Map(),loading=true,failed=0,stale=false,published='';
 const FILMISH=new Set(['movie','shorts','multiple-movies','tv']);
 const norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/&/g,'and').replace(/['’‘]/g,'').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
 function tidy(t){
-  const s=t.replace(/\s*\((?:U|PG|12A?|15|18|TBC|(?:19|20)\d\d)\)/gi,'').replace(/\s+/g,' ').trim();
+  const s=t.replace(/\s*\((?:U|PG|12A?|15|18|TBC|(?:19|20)\d\d)\)/gi,'').replace(/^(?:[\w' &+-]*\bclub|throwback|90 minutes or less|parent (?:&|and) baby(?: screening)?|carers (?:&|and) babies|(?:members' |new year )?previews?(?: screenings?)?|(?:members'|relaxed|dog-friendly)(?: screening)?|lights, camera, coffee|taste film presents):?\s+(?=\S)/i,m=>/:\s*$|presents\s*$/i.test(m)?'':m)
+    .replace(/\s*[-–(\[:]*\s*\d+(?:st|nd|rd|th) anniversary[^)\]]*[)\]]?\s*$/i,'').replace(/\s*[-–]\s*£\d.*$/,'').replace(/\s+/g,' ').trim();
   return s||t;
 }
 const TAGS={imax:'IMAX','imax-70mm':'IMAX 70mm','70mm':'70mm','35mm':'35mm','16mm':'16mm','3d':'3D','4dx':'4DX',screenx:'ScreenX','dolby-cinema':'Dolby Cinema',nitrate:'Nitrate',vhs:'VHS',
@@ -151,22 +187,22 @@ function compact(vid,list){
     const id=s.themoviedb&&s.themoviedb.id, multi=(s.themoviedbs||[]).map(m=>m.id).filter(Boolean);
     if(!id&&!multi.length&&!FILMISH.has(s.category))continue;
     const p=(s.performances||[]).map(p=>[p.time,p.bookingUrl||s.url,!!(p.status&&p.status.soldOut),tagsOf(p),p.screen||'']);
-    if(p.length)rows.push({v:vid,t:s.title,y:(s.overview&&s.overview.year)||'',id:id||0,m:multi,p});
+    if(p.length)rows.push({v:vid,c:s.category,g:(s.overview&&s.overview.categories||[]).some(c=>/^(family|animation)$/i.test(c)),t:s.title,y:(s.overview&&s.overview.year)||'',id:id||0,m:multi,p});
   }
   return rows;
 }
 function rebuild(){
   films=new Map();
-  const get=k=>{let f=films.get(k);if(!f)films.set(k,f={key:k,votes:new Map(),years:new Map(),shows:[],seen:new Set()});return f};
+  const get=k=>{let f=films.get(k);if(!f)films.set(k,f={key:k,votes:new Map(),years:new Map(),shows:[],kids:0,n:0,id:0,seen:new Set()});return f};
   const add=(f,r,bill)=>{for(const[t,u,sold,tags,scr]of r.p){
     if(!/^https?:\/\//i.test(u))continue;
     const sig=[r.v,t,scr].join('|'); if(f.seen.has(sig))continue; f.seen.add(sig);
-    f.shows.push({v:r.v,t,u,sold,tags:bill?[...tags,'Multi-film ticket']:tags,scr});
+    f.shows.push({v:r.v,t,u,sold,tags:bill?[...tags,'Multi-film ticket']:tags,scr,special:bill||r.c!=='movie'||EVENT.test(r.t)});
   }};
   const vote=(m,k,n)=>m.set(k,(m.get(k)||0)+n);
   for(const r of R){
     const f=get(r.id?'t'+r.id:'n'+norm(tidy(r.t)));
-    vote(f.votes,tidy(r.t),r.p.length); if(r.y)vote(f.years,String(r.y),1); add(f,r);
+    vote(f.votes,tidy(r.t),r.p.length); f.id=r.id; f.n++; if(r.g)f.kids++; if(r.y)vote(f.years,String(r.y),1); add(f,r);
   }
   // A listing with no film id joins the one film of the same name, if there is exactly one.
   const named=new Map();
@@ -198,7 +234,7 @@ async function json(path,tries=2){
 }
 async function load(){
   loading=true;failed=0;stale=false;status('Getting the latest listings',0);
-  let old=null;try{old=await db('readonly',s=>s.get('data'))}catch{}
+  let old=null;try{old=await db('readonly',s=>s.get('data2'))}catch{}
   if(old){V=old.V;R=old.R;published=old.published;rebuild();render()}
   try{
     const rel=(await json('latest.json')).releases.data;
@@ -218,7 +254,7 @@ async function load(){
     await Promise.all(Array.from({length:10},work));
     if(failed>ids.length/4)throw Error('too many failures');
     V=nv;R=rows;published=rel.publishedAt;loading=false;rebuild();
-    if(!failed)db('readwrite',s=>s.put({tag:rel.tag,published,V,R},'data')).catch(()=>{});
+    if(!failed)db('readwrite',s=>s.delete('data')&&s.put({tag:rel.tag,published,V,R},'data2')).catch(()=>{});
   }catch(e){console.error(e);stale=true;loading=false;if(old){V=old.V;R=old.R;rebuild()}}
   finish();
 }
@@ -234,99 +270,205 @@ function finish(){
   render();
 }
 
-/* ---------- State, kept in the address so a search can be sent to someone ---------- */
-let day=today(),film='',here=null,limit=40;
-function read(){const h=new URLSearchParams(location.hash.slice(1));const d=h.get('day')||'';
-  day=/^\d{4}-\d\d-\d\d$/.test(d)&&!isNaN(noon(d))&&d>=today()?d:today();film=h.get('film')||''}
-function go(ch,replace){
+/* ---------- Posters: film id -> Wikipedia article -> its poster, kept for a week ---------- */
+let art={};try{art=JSON.parse(localStorage.getItem('art2')||'{}')}catch{}
+for(const k in art)if(Date.now()-art[k][1]>(art[k][0]?7:1)*864e5)delete art[k];
+const wanted=new Set(),asked=new Set();let artTimer;
+function wantArt(id){if(!id||art[id]||asked.has(id))return;wanted.add(id);clearTimeout(artTimer);artTimer=setTimeout(fetchArt,60)}
+async function fetchArt(){
+  const ids=[...wanted].filter(Number.isInteger);wanted.clear();ids.forEach(i=>asked.add(i));
+  const grab=async u=>{const r=await fetch(u,{signal:AbortSignal.timeout(20000)});if(!r.ok)throw Error(r.status);return r.json()};
+  const groups=[];for(let i=0;i<ids.length;i+=120)groups.push(ids.slice(i,i+120));
+  await Promise.all(groups.map(async g=>{try{
+    const q=`SELECT ?t ?n WHERE{VALUES ?t{${g.map(i=>`"${i}"`).join(' ')}} ?f wdt:P4947 ?t. ?a schema:about ?f; schema:isPartOf <https://en.wikipedia.org/>; schema:name ?n.}`;
+    const names=new Map();for(const b of(await grab('https://query.wikidata.org/sparql?format=json&query='+encodeURIComponent(q))).results.bindings)names.set(b.n.value,+b.t.value);
+    const found={},years={},all=[...names.keys()],parts=[];for(let i=0;i<all.length;i+=50)parts.push(all.slice(i,i+50));
+    await Promise.all(parts.map(async p=>{for(const x of(await grab('https://en.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&origin=*&prop=pageimages|description&piprop=thumbnail&pithumbsize=400&pilicense=any&pilimit=50&titles='+encodeURIComponent(p.join('|')))).query.pages){
+      const t=x.thumbnail,y=/^(19|20)\d\d\b/.exec(x.description||'');if(y)years[names.get(x.title)]=y[0];if(t&&t.width/t.height<.85&&t.source.startsWith('https://'))found[names.get(x.title)]=t.source}}));
+    for(const i of g)art[i]=[found[i]||0,Date.now(),years[i]||''];
+    try{localStorage.setItem('art2',JSON.stringify(art))}catch{}
+    for(const n of document.querySelectorAll('[data-art]'))fill(n);
+    if(!film)render();
+  }catch(e){console.warn('Posters did not load',e)}}));
+}
+function fill(n){const a=art[n.dataset.art];if(!a||!a[0]||n.querySelector('img'))return;
+  const i=el('img',{alt:'',loading:n.dataset.now?'eager':'lazy',decoding:'async'});i.onerror=()=>i.remove();i.src=a[0];n.append(i)}
+function poster(f,now){const n=el('span',{className:'poster'},el('em',{textContent:f.title}));if(f.id){n.dataset.art=f.id;if(now)n.dataset.now=1;fill(n);wantArt(f.id)}return n}
+
+/* ---------- State: day and film live in the address so a search can be sent to someone ---------- */
+let day='',film='',place=null,sort='name';const pick={time:'',dist:0,price:0};
+try{place=JSON.parse(localStorage.getItem('place'))}catch{} if(place)sort='near';
+function read(){const h=new URLSearchParams(location.hash.slice(1)),d=h.get('day')||'';
+  day=/^\d{4}-\d\d-\d\d$/.test(d)&&!isNaN(noon(d))&&d>=today()?d:'';film=h.get('film')||''}
+function go(ch){
   if('day'in ch)day=ch.day; if('film'in ch)film=ch.film;
-  limit=40;const h=new URLSearchParams({day});if(film)h.set('film',film);
-  history[replace?'replaceState':'pushState'](null,'','#'+h);render();
+  const h=new URLSearchParams();if(day)h.set('day',day);if(film)h.set('film',film);
+  history.pushState(null,'',h.size?'#'+h:location.pathname+location.search);render();
 }
 addEventListener('popstate',()=>{read();render()});
+const plural=(n,w)=>`${n} ${w}${n===1?'':'s'}`, shortDay=d=>say(d,{weekday:'short',day:'numeric',month:'short'});
+const open=f=>{go({film:f.key,day:day&&daysFor(f).has(day)?day:[...daysFor(f).keys()].sort()[0]||''});scrollTo(0,0);$('ftitle')?.focus({preventScroll:true})};
 
-/* ---------- Drawing ---------- */
-const plural=(n,w)=>`${n} ${w}${n===1?'':'s'}`;
+/* ---------- Days ---------- */
 function drawDays(f){
-  const box=$('days'),x=box.scrollLeft,t=today(),has=f&&daysFor(f),list=Array.from({length:14},(_,i)=>addDays(t,i));
-  if(!list.includes(day))list.push(day);
-  const focus=box.contains(document.activeElement)&&document.activeElement.dataset.d;
-  box.replaceChildren(...list.map((d,i)=>{
-    const none=has&&!has.has(d),b=el('button',{className:'day'+(none?' none':''),onclick:()=>go({day:d})},
-      el('small',{textContent:i===0?'Today':say(d,{weekday:'short'})}),el('b',{textContent:say(d,{day:'numeric'})}),el('small',{textContent:say(d,{month:'short'})}));
-    b.dataset.d=d;b.setAttribute('aria-pressed',d===day);b.setAttribute('aria-label',longDay(d)+(none?', no showings':''));return b}));
-  box.scrollLeft=x;
+  const box=$('days'),x=box.scrollLeft,t=today(),has=f&&daysFor(f),list=Array.from({length:14},(_,i)=>addDays(t,i)),old=document.activeElement;
+  if(day&&!list.includes(day))list.push(day);
+  const focus=box.contains(old)&&old.dataset.d;
+  const kids=list.map((d,i)=>{const none=has&&!has.has(d),b=el('button',{className:'day'+(none?' none':''),onclick:()=>go({day:d})},
+    el('small',{textContent:i===0?'Today':say(d,{weekday:'short'})}),el('b',{textContent:say(d,{day:'numeric'})}),el('small',{textContent:say(d,{month:'short'})}));
+    b.dataset.d=d;b.setAttribute('aria-pressed',d===day);b.setAttribute('aria-label',longDay(d)+(none?', no showings':''));return b});
+  if(!f){const b=el('button',{className:'day any',textContent:'Any day',onclick:()=>go({day:''})});b.dataset.d='any';b.setAttribute('aria-pressed',!day);kids.unshift(b)}
+  const inp=el('input',{type:'date',min:t,value:day,onchange:e=>{if(e.target.value>=t)go({day:e.target.value})}});
+  kids.push(el('label',{className:'pickdate'},'Other date',inp));
+  box.replaceChildren(...kids);box.scrollLeft=x;
   if(focus)box.querySelector(`[data-d="${focus}"]`)?.focus({preventScroll:true});
   const on=box.querySelector('[aria-pressed=true]');
-  if(on.offsetLeft-box.offsetLeft<box.scrollLeft||on.offsetLeft-box.offsetLeft+on.offsetWidth>box.scrollLeft+box.clientWidth)box.scrollLeft=on.offsetLeft-box.offsetLeft-20;
-  $('date').value=day;$('date').min=t;
+  if(on){const l=on.offsetLeft-box.offsetLeft;if(l<box.scrollLeft||l+on.offsetWidth>box.scrollLeft+box.clientWidth)box.scrollLeft=l-20}
 }
-function filmRow(f,note,onclick){return el('li',{},el('button',{className:'film',onclick},
-  el('span',{},f.title,...(f.year&&+f.year<new Date().getFullYear()-1?[el('i',{textContent:` (${f.year})`})]:[])),el('span',{textContent:note})))}
-function pickFilm(f,d){go({film:f.key,day:d||day});scrollTo(0,0);$('title').focus({preventScroll:true})}
-function drawFilms(){
-  const words=norm($('q').value).split(' ').filter(Boolean),on=[],later=[];
-  for(const f of films.values()){
-    if(!words.every(w=>f.find.includes(' '+w)))continue;
-    const m=daysFor(f),s=m.get(day);
-    if(s)on.push([f,new Set(s.map(x=>x.v)).size,s.length]);
-    else if(words.length&&m.size){const ds=[...m.keys()].sort();later.push([f,ds.find(d=>d>day)||ds[ds.length-1]])}
+
+/* ---------- Front page ---------- */
+const yearOf=f=>+(art[f.id]?.[2]||f.year||0);
+function stats(){ // every film with showings on the chosen day, or in the next seven
+  const t=today(),end=addDays(t,7),out=[];
+  for(const f of films.values()){const m=daysFor(f);if(!m.size)continue;const v=new Set();let imax=false;
+    for(const[d,s]of m)if(day?d===day:d<end)for(const x of s){v.add(x.v);if(x.tags.some(g=>g.startsWith('IMAX')))imax=true}
+    const first=[...m.keys()].sort()[0];if(day&&!v.size)continue;
+    let all=v.size;if(!all){const a=new Set();for(const s of m.values())for(const x of s)a.add(x.v);all=a.size}
+    out.push({f,n:v.size,all,first,imax})}
+  return out.sort((a,b)=>b.n-a.n||b.all-a.all||a.f.title.localeCompare(b.f.title));
+}
+function card({f,n,first},rank){const b=el('button',{className:'card',onclick:()=>open(f)});
+  if(rank){const i=el('i',{textContent:rank});i.setAttribute('aria-hidden','true');b.append(i)}
+  b.append(poster(f),el('strong',{textContent:f.title+(yearOf(f)&&yearOf(f)<new Date().getFullYear()-1?` (${yearOf(f)})`:'')}),
+    el('span',{className:'note',textContent:n?plural(n,'cinema'):'From '+shortDay(first)}));return el('li',{},b)}
+function row(title,list,ranked){
+  if(list.length<3)return[];
+  if(!ranked){const bare=x=>!x.f.id||(art[x.f.id]&&!art[x.f.id][0]);list=[...list.filter(x=>!bare(x)),...list.filter(bare)]} // films with posters first
+  const strip=el(ranked?'ol':'ul',{className:'strip'+(ranked?' ranked':'')},...list.map((x,i)=>card(x,ranked&&i+1)));
+  const arrow=(c,t,l,d)=>{const b=el('button',{className:'arrow '+c,textContent:t,onclick:()=>strip.scrollBy({left:d*strip.clientWidth*.85,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})});b.setAttribute('aria-label',l+title);return b};
+  return[el('section',{className:'row'},el('h2',{textContent:title}),arrow('l','‹','Back in ',-1),arrow('r','›','More in ',1),strip)];
+}
+function hero(f,small,line,btn){
+  const h=el('section',{className:'hero'+(small?' small':'')}),bg=el('span',{}),a=art[f.id];
+  if(a&&a[0])h.append(el('img',{className:'blur',src:a[0],alt:''}));
+  const t=el('h1',{textContent:f.title,id:small?'ftitle':'htitle'});if(small)t.tabIndex=-1;
+  h.append(el('div',{className:'wrap'},poster(f,true),el('div',{},t,el('p',{textContent:line}),btn)));
+  if(f.id&&!a){const w=setInterval(()=>{if(!h.isConnected)return clearInterval(w);const z=art[f.id];if(z){clearInterval(w);if(z[0])h.prepend(el('img',{className:'blur',src:z[0],alt:''}))}},300)}
+  return h;
+}
+function drawHome(){
+  const words=norm($('q').value).split(' ').filter(Boolean),all=stats();
+  if(words.length){
+    $('hero').replaceChildren();
+    const hit=all.filter(x=>words.every(w=>x.f.find.includes(' '+w))),out=[];
+    if(hit.length)out.push(el('section',{className:'row'},el('h2',{textContent:plural(hit.length,'film')+(day?' on '+longDay(day):'')}),el('ul',{className:'grid'},...hit.slice(0,60).map(x=>card(x)))));
+    else if(!loading){const other=day&&[...films.values()].some(f=>words.every(w=>f.find.includes(' '+w))&&daysFor(f).size);
+      out.push(el('div',{className:'empty'},el('p',{textContent:other?`Nothing matching that on ${longDay(day)}.`:'No London listings match that title. Check the spelling, or try fewer words.'}),
+        ...(other?[el('button',{className:'plain',textContent:'Search any day',onclick:()=>go({day:''})})]:[])))}
+    return $('out').replaceChildren(...out);
   }
-  on.sort((a,b)=>b[1]-a[1]||b[2]-a[2]||a[0].title.localeCompare(b[0].title));
-  later.sort((a,b)=>a[1]<b[1]?-1:a[1]>b[1]?1:a[0].title.localeCompare(b[0].title));
-  $('count').textContent=films.size?`${plural(on.length,'film')} on ${longDay(day)}`:'';
+  if(!all.length){$('hero').replaceChildren();return $('out').replaceChildren(...(loading||!films.size?[]:[el('div',{className:'empty'},el('p',{textContent:'Nothing is listed for this day yet.'}),el('button',{className:'plain',textContent:'Show any day',onclick:()=>go({day:''})}))]))}
+  const yr=new Date().getFullYear(),now=all.filter(x=>x.n),top=now.slice(0,10),rest=now.slice(10),old=x=>yearOf(x.f)&&yearOf(x.f)<=yr-10,stage=x=>EVENT.test(x.f.title);
+  const lead=top[0]||all[0],when=day?(day===today()?'today':'on '+longDay(day)):'this week';
+  $('hero').replaceChildren(hero(lead.f,false,lead.n?`On at ${plural(lead.n,'London cinema')} ${when}`:'From '+longDay(lead.first),el('button',{className:'main',textContent:'See times',onclick:()=>open(lead.f)})));
+  const soon=day?[]:all.filter(x=>!x.n&&!old(x)&&!stage(x)&&x.first<=addDays(today(),120)).sort((a,b)=>b.all-a.all).slice(0,24);
+  const at=new Map([...document.querySelectorAll('.row')].map(r=>[r.firstChild.textContent,r.querySelector('.strip')?.scrollLeft]));
+  $('out').replaceChildren(
+    ...row(day?'Top 10 '+when:'Top 10 in London this week',top,true),
+    ...row('More new films',rest.filter(x=>!old(x)&&!stage(x)&&(!yearOf(x.f)||yearOf(x.f)>=yr-1)).slice(0,30)),
+    ...row('For the family',now.filter(x=>x.f.kids>x.f.n/3&&!stage(x)).slice(0,24)),
+    ...row('On in IMAX',now.filter(x=>x.imax&&!stage(x)).slice(0,24)),
+    ...row('Classics back on the big screen',now.filter(x=>old(x)&&!stage(x)).slice(0,30)),
+    ...row('Coming soon, booking now',soon),
+    ...row('Theatre, opera and ballet on screen',now.concat(all.filter(x=>!x.n)).filter(stage).slice(0,20)));
+  for(const r of document.querySelectorAll('.row'))if(at.get(r.firstChild.textContent))r.querySelector('.strip').scrollLeft=at.get(r.firstChild.textContent);
+}
+
+/* ---------- One film: filters ---------- */
+const TIMES=[['','Any time'],['5-12','Before 12'],['12-17','12 to 5pm'],['17-20','5 to 8pm'],['20-29','After 8pm']],
+  DISTS=[[0,'Any'],[1,'1 mile'],[3,'3 miles'],[5,'5 miles'],[10,'10 miles']],COSTS=[[0,'Any price'],[8,'Under £8'],[10,'Under £10'],[15,'Under £15']];
+const chips=(list,key)=>list.map(([v,t])=>{const b=el('button',{className:'chip',textContent:t,onclick:()=>{pick[key]=v;render();document.querySelector(`[data-k="${key+v}"]`)?.focus({preventScroll:true})}});b.dataset.k=key+v;b.setAttribute('aria-pressed',pick[key]===v);return b});
+let placeNote='';
+function setPlace(p){place=p;placeNote='';if(p)sort='near';else{pick.dist=0;if(sort==='near')sort='name'}try{p?localStorage.setItem('place',JSON.stringify(p)):localStorage.removeItem('place')}catch{}render()}
+const noPlace=t=>{placeNote=t;render()};
+function locate(){
+  if(!navigator.geolocation)return noPlace('Your location is not available here. Enter a postcode instead.');
+  noPlace('Finding you');
+  navigator.geolocation.getCurrentPosition(p=>setPlace({g:[+p.coords.latitude.toFixed(3),+p.coords.longitude.toFixed(3)],n:'you'}),()=>noPlace('Your location is not available. Enter a postcode instead.'),{timeout:15000,maximumAge:6e5});
+}
+async function postcode(e){
+  e.preventDefault();const c=e.target.elements.pc.value.toUpperCase().replace(/[^A-Z0-9]/g,'');if(!c)return;
+  try{let r=null;for(const kind of c.length>4?['postcodes']:['outcodes']){const x=await fetch(`https://api.postcodes.io/${kind}/${c}`,{signal:AbortSignal.timeout(10000)});if(x.ok)r=(await x.json()).result;else if(x.status!==404)throw Error(x.status)}
+    if(!r||r.latitude==null)return noPlace('That postcode was not found. Try one like SE15 or N1C 4DN.');
+    setPlace({g:[r.latitude,r.longitude],n:r.postcode||r.outcode});
+  }catch{noPlace('The postcode lookup did not respond. Try again in a moment.')}
+}
+function drawFilters(){
+  $('ftime').replaceChildren(...chips(TIMES,'time'));$('fprice').replaceChildren(...chips(COSTS,'price'));
+  const d=$('fdist');
+  if(place){d.replaceChildren(...chips(DISTS,'dist'),el('button',{className:'plain',textContent:`From ${place.n}. Change`,onclick:()=>{setPlace(null);$('fdist').querySelector('button').focus({preventScroll:true})}}));return}
+  if(d.querySelector('form')){d.querySelector('.hint').textContent=placeNote;return}
+  const i=el('input',{name:'pc',placeholder:'or postcode',autocomplete:'postal-code'});i.setAttribute('aria-label','Postcode');
+  const h=el('p',{className:'hint',textContent:placeNote});h.setAttribute('role','status');
+  d.replaceChildren(el('button',{className:'chip',textContent:'Use my location',onclick:locate}),el('form',{className:'place',onsubmit:postcode},i,el('button',{className:'chip',textContent:'Go'})),h);
+}
+const PREMIUM=/IMAX|4DX|ScreenX|Dolby|Q&A|Premiere|Live score|conversation|Panel|Multi-film/;
+function price(s){const p=PRICES[s.v];if(!p||s.special||s.tags.some(t=>PREMIUM.test(t)||(t==='3D'&&!p.threeD)))return null;
+  const d=dayOf(s.t);return Math.round(p.at(noon(d).getUTCDay(),+fTime.format(s.t).slice(0,2),BANK_HOLIDAYS.has(d),s)*100)/100}
+const money=(s,c)=>(PRICES[s.v].from?'from £':'£')+(Number.isInteger(c)?c:c.toFixed(2));
+const miles=(a,b)=>{const r=Math.PI/180,x=Math.sin((b[0]-a[0])*r/2)**2+Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.sin((b[1]-a[1])*r/2)**2;return 7918*Math.asin(Math.sqrt(x))};
+
+/* ---------- One film: showings ---------- */
+function stub({s,c},name){
+  const a=el('a',{className:'stub'+(s.sold?' sold':''),href:s.u,target:'_blank',rel:'noopener noreferrer'},el('b',{textContent:fTime.format(s.t)}));
+  if(s.sold)a.append(el('small',{textContent:'Sold out'}));else if(c!=null)a.append(el('small',{className:'price',textContent:money(s,c)}));
+  if(s.tags.length)a.append(el('small',{textContent:s.tags.join(', ')}));
+  a.setAttribute('aria-label',`${fTime.format(s.t)}${s.sold?', sold out':', book'} at ${name}${c!=null&&!s.sold?', '+money(s,c):''}${s.tags.length?', '+s.tags.join(', '):''} (opens in a new tab)`);return a;
+}
+function venue({v,s,d}){return el('section',{className:'venue'},el('h3',{textContent:v.n}),
+  el('p',{},...(d!=null?[el('b',{textContent:d.toFixed(1)+' miles'}),' · ']:[]),...(v.k&&v.k!=='Cinema'?[v.k+' · ']:[]),
+    el('a',{href:'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(v.n+', '+v.a),target:'_blank',rel:'noopener noreferrer',textContent:v.a||'Map'})),
+  el('div',{className:'times'},...s.map(x=>stub(x,v.n))))}
+function drawFilm(f){
+  const m=daysFor(f),all=m.get(day)||[],[a,b]=pick.time?pick.time.split('-').map(Number):[0,29];
+  const group=list=>{const g=new Map();for(const x of list)g.has(x.s.v)?g.get(x.s.v).push(x):g.set(x.s.v,[x]);
+    return[...g].map(([k,s])=>({v:V[k],s,d:place&&V[k].g?miles(place.g,V[k].g):null,c:Math.min(...s.map(x=>x.c??1e9))}))
+      .sort((p,q)=>(sort==='near'&&place?(p.d??1e9)-(q.d??1e9):sort==='time'?p.s[0].s.t-q.s[0].s.t:sort==='price'?p.c-q.c:0)||p.v.n.localeCompare(q.v.n))};
+  const near=k=>!place||!pick.dist||(V[k].g&&miles(place.g,V[k].g)<=pick.dist);
+  const fit=all.filter(s=>{let h=+fTime.format(s.t).slice(0,2);if(h<5)h+=24;return h>=a&&h<b&&near(s.v)}).map(s=>({s,c:price(s)}));
+  const yes=group(pick.price?fit.filter(x=>x.c!=null&&x.c<pick.price):fit),maybe=pick.price?group(fit.filter(x=>x.c==null)):[];
   const out=[];
-  if(on.length){out.push(el('ul',{className:'films'},...on.slice(0,limit).map(([f,n])=>filmRow(f,plural(n,'venue'),()=>pickFilm(f)))));
-    if(on.length>limit)out.push(el('button',{className:'plain more',textContent:'Show more films',onclick:()=>{const n=limit;limit+=100;render();document.querySelectorAll('.film')[n]?.focus()}}))}
-  if(later.length)out.push(el('h2',{className:'sub',textContent:'On other days'}),el('ul',{className:'films'},...later.slice(0,30).map(([f,d])=>filmRow(f,say(d,{weekday:'short',day:'numeric',month:'short'}),()=>pickFilm(f,d)))));
-  if(!out.length&&!loading&&films.size)out.push(el('div',{className:'empty'},el('p',{textContent:words.length?'No London listings match that title. Check the spelling, or try fewer words.':'Nothing is listed for this day yet. Try another date.'})));
+  if(yes.length||maybe.length){
+    const sel=el('select',{onchange:e=>{sort=e.target.value;render();document.querySelector('.head select').focus({preventScroll:true})}},...[['name','A to Z'],...(place?[['near','Nearest']]:[]),['time','Earliest'],['price','Cheapest']].map(([v,t])=>el('option',{value:v,textContent:t,selected:v===sort})));
+    const h=el('h2',{textContent:`${plural(yes.length,'cinema')}${pick.price?` under £${pick.price}`:''} on ${longDay(day)}`});h.setAttribute('aria-live','polite');
+    out.push(el('div',{className:'head'},h,el('label',{},'Order',sel)),...yes.map(venue));
+    if(maybe.length)out.push(el('details',{open:!yes.length},el('summary',{textContent:`${plural(maybe.length,'cinema')} with showings where we don't know the price`}),...maybe.map(venue)));
+  }else if(!loading){
+    const e=el('div',{className:'empty'});
+    if(all.length)e.append(el('p',{textContent:'No showings match these filters.'}),el('button',{className:'plain',textContent:'Clear filters',onclick:()=>{Object.assign(pick,{time:'',dist:0,price:0});render()}}));
+    else{const ds=[...m.keys()].sort(),n=ds.find(d=>d>day)||ds[ds.length-1];
+      e.append(el('p',{textContent:n?`No London showings on ${longDay(day)}.`:'There are no upcoming London showings of this film.'}));
+      if(n)e.append(el('button',{className:'plain',textContent:'See '+longDay(n),onclick:()=>go({day:n})}))}
+    out.push(e);
+  }
   $('out').replaceChildren(...out);
 }
-const miles=(a,b)=>{const r=Math.PI/180,x=Math.sin((b[0]-a[0])*r/2)**2+Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.sin((b[1]-a[1])*r/2)**2;return 7918*Math.asin(Math.sqrt(x))};
-function stub(s,name){
-  const a=el('a',{className:'stub'+(s.sold?' sold':''),href:s.u,target:'_blank',rel:'noopener noreferrer'},el('b',{textContent:fTime.format(s.t)}));
-  if(s.sold)a.append(el('small',{textContent:'Sold out'}));
-  if(s.tags.length)a.append(el('small',{textContent:s.tags.join(', ')}));
-  a.setAttribute('aria-label',`${fTime.format(s.t)}${s.sold?', sold out':', book'} at ${name}${s.tags.length?', '+s.tags.join(', '):''} (opens in a new tab)`);return a;
-}
-function drawVenues(f){
-  const all=daysFor(f).get(day)||[],from=+$('from').value,m=new Map();
-  for(const s of all)if(+fTime.format(s.t).slice(0,2)>=from)m.has(s.v)?m.get(s.v).push(s):m.set(s.v,[s]);
-  const sort=$('sort').value,rows=[...m].map(([v,s])=>({v:V[v],s,d:here&&V[v].g?miles(here,V[v].g):null}));
-  rows.sort((a,b)=>(sort==='near'&&here?(a.d??1e9)-(b.d??1e9):sort==='time'?a.s[0].t-b.s[0].t:0)||a.v.n.localeCompare(b.v.n));
-  $('count').textContent=rows.length?`${plural(rows.length,'venue')} on ${longDay(day)}`:'';
-  if(rows.length)return $('out').replaceChildren(...rows.map(({v,s,d})=>el('section',{className:'venue'},el('h3',{textContent:v.n}),
-    el('p',{},...(d!=null?[`${d.toFixed(1)} miles · `]:[]),...(v.k&&v.k!=='Cinema'?[v.k+' · ']:[]),
-      el('a',{href:'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(v.n+', '+v.a),target:'_blank',rel:'noopener noreferrer',textContent:v.a||'Map'})),
-    el('div',{className:'times'},...s.map(x=>stub(x,v.n))))));
-  if(loading)return $('out').replaceChildren();
-  const e=el('div',{className:'empty'});
-  if(all.length)e.append(el('p',{textContent:'No showings start that late.'}),el('button',{className:'plain',textContent:'Show any time',onclick:()=>{$('from').value='0';render()}}));
-  else{const ds=[...daysFor(f).keys()].sort(),n=ds.find(d=>d>day)||ds[ds.length-1];
-    e.append(el('p',{textContent:n?`No London showings on ${longDay(day)}.`:'There are no upcoming London showings of this film.'}));
-    if(n)e.append(el('button',{className:'plain',textContent:'See '+longDay(n),onclick:()=>go({day:n})}))}
-  $('out').replaceChildren(e);
-}
+let shown='';
 function render(){
   const f=film&&films.get(film);
-  $('pick').hidden=!!film;$('picked').hidden=!film;$('lfrom').hidden=$('lsort').hidden=!film;
-  drawDays(f);
-  if(film){
-    $('title').textContent=f?f.title:loading?'Finding your film':'No longer listed';
-    document.title=(f?f.title+' in London':'Which Screen: London cinema times');
-    if(f)drawVenues(f);else{$('count').textContent='';$('out').replaceChildren(...(loading?[]:[el('p',{textContent:'This film has no upcoming London showings.'})]))}
-  }else{document.title='Which Screen: London cinema times';drawFilms()}
+  if(f&&!day)day=[...daysFor(f).keys()].sort()[0]||today();
+  document.title=f?f.title+' in London':'Which Screen: London cinema times';
+  drawDays(f);$('filters').hidden=!f;
+  if(!film){shown='';return drawHome()}
+  if(!f){shown='';$('hero').replaceChildren();return $('out').replaceChildren(...(loading?[]:[el('div',{className:'empty'},el('p',{textContent:'This film has no upcoming London showings.'}),el('button',{className:'plain',textContent:'See all films',onclick:()=>go({film:''})}))]))}
+  const sig=f.key+f.title;
+  if(shown!==sig){shown=sig;$('hero').replaceChildren(hero(f,true,yearOf(f)||'',el('button',{className:'plain',textContent:'All films',onclick:()=>{$('q').value='';go({film:'',day:''});scrollTo(0,0)}})))}
+  drawFilters();drawFilm(f);
 }
-let timer;$('q').oninput=()=>{clearTimeout(timer);timer=setTimeout(()=>{limit=40;render()},120)};
-$('change').onclick=()=>{$('q').value='';go({film:''});$('q').focus()};
-$('date').onchange=e=>{if(e.target.value>=today())go({day:e.target.value});else e.target.value=day};
-$('from').onchange=render;
-$('sort').onchange=e=>{
-  if(e.target.value!=='near'||here)return render();
-  if(!navigator.geolocation)return noPlace();
-  navigator.geolocation.getCurrentPosition(p=>{here=[p.coords.latitude,p.coords.longitude];render()},noPlace,{timeout:15000,maximumAge:6e5});
-};
-function noPlace(){$('sort').value='name';render();$('count').textContent='Your location is not available, so venues are in A to Z order.'}
+let timer;$('q').oninput=()=>{clearTimeout(timer);timer=setTimeout(()=>{if(film)go({film:'',day:''});else render();scrollTo(0,0)},140)};
+$('q').onkeydown=e=>{if(e.key==='Enter')e.target.blur()};
+$('home').onclick=()=>{$('q').value='';go({film:'',day:''});scrollTo(0,0)};
+$('pdate').textContent=new Intl.DateTimeFormat('en-GB',{timeZone:'UTC',day:'numeric',month:'long',year:'numeric'}).format(noon(PRICES_CHECKED));
 read();render();load();
 </script>
 </body>
