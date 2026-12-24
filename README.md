@@ -11,6 +11,8 @@ and keeps the download on their device until a new release is out.
 - Clusterflick's `data-combined` file is not licensed for reuse. Do not switch to it.
 - Posters, film years, synopses and missing directors come from TMDB. For films it lacks, or if its list is missing, the
   visitor's browser asks Wikipedia, finding the article through Wikidata by film id.
+- That job also picks the films for two front page rows: Horror, and For the Film Bros (points for noted directors, cult and
+  art house films, age, language, acclaim and showings from real film; see `bro` in `log/posters.py`).
 - TMDB is asked once a day, never by visitors: `log/posters.py` runs every morning (`.github/workflows/posters.yml`,
   repository secret `TMDB_KEY`) and replaces the `posters` branch. TMDB's terms: non-commercial use, keep the logo and
   notice in the footer, and keep nothing of theirs for over 6 months, so those files must never be committed to main.

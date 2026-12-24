@@ -455,7 +455,7 @@ function compact(vid,list){
     if(!id&&!multi.length&&!FILMISH.has(s.category))continue;
     const p=(s.performances||[]).map(p=>[p.time,p.bookingUrl||s.url,!!(p.status&&p.status.soldOut),[...(membersOnly(s.title,p.notes)?[MEMBERS]:[]),...tagsOf(p)],p.screen||'']);
     const dirs=(s.overview&&Array.isArray(s.overview.directors)?s.overview.directors:[]).filter(x=>typeof x==='string'&&x.trim()&&x.length<60).slice(0,6);
-    if(p.length)rows.push({v:vid,c:s.category,g:(s.overview&&s.overview.categories||[]).some(c=>/^(family|animation)$/i.test(c)),t:s.title,y:(s.overview&&s.overview.year)||'',id:id||0,m:multi,p,...(dirs.length?{d:dirs}:{})});
+    if(p.length)rows.push({v:vid,c:s.category,t:s.title,y:(s.overview&&s.overview.year)||'',id:id||0,m:multi,p,...(dirs.length?{d:dirs}:{})});
   }
   return rows;
 }
@@ -471,7 +471,7 @@ async function pullSite(){try{const r=await fetch(`https://firestore.googleapis.
   SITE=now;try{localStorage.setItem('site',is)}catch{}dressSite();if(films.size){rebuild();render()}}catch{}}
 function rebuild(){
   films=new Map();const off=new Set(SITE.cinemas),gone=new Set(SITE.films.map(norm)),R=ROWS.filter(r=>!off.has(r.v));
-  const get=k=>{let f=films.get(k);if(!f)films.set(k,f={key:k,votes:new Map(),years:new Map(),dirs:new Map(),shows:[],kids:0,n:0,id:0,m:new Set(),seen:new Set()});return f};
+  const get=k=>{let f=films.get(k);if(!f)films.set(k,f={key:k,votes:new Map(),years:new Map(),dirs:new Map(),shows:[],n:0,id:0,m:new Set(),seen:new Set()});return f};
   const add=(f,r,bill)=>{for(const[t,u,sold,tags,scr]of r.p){
     if(!/^https?:\/\//i.test(u))continue;
     const sig=[r.v,t,scr].join('|'); if(f.seen.has(sig))continue; f.seen.add(sig);
@@ -480,7 +480,7 @@ function rebuild(){
   const vote=(m,k,n)=>m.set(k,(m.get(k)||0)+n);
   for(const r of R){
     const f=get(r.id?'t'+r.id:'n'+norm(tidy(r.t)));
-    vote(f.votes,tidy(r.t),r.p.length); f.id=r.id; for(const i of r.m)f.m.add(i); f.n++; if(r.g)f.kids++; if(r.y)vote(f.years,String(r.y),1); for(const d of r.d||[])vote(f.dirs,d.trim(),1); add(f,r);
+    vote(f.votes,tidy(r.t),r.p.length); f.id=r.id; for(const i of r.m)f.m.add(i); f.n++; if(r.y)vote(f.years,String(r.y),1); for(const d of r.d||[])vote(f.dirs,d.trim(),1); add(f,r);
   }
   // A listing with no film id joins the one film of the same name, if there is exactly one.
   const named=new Map();
@@ -574,15 +574,15 @@ async function fetchArt(){
 const bare=x=>!x.f.id||!artOf(x.f.id)&&(!!art[x.f.id]||artless.has(String(x.f.id))); // no artwork: search only, not the home screen
 // TMDB's posters and years, a small list remade every morning by log/posters.py, dropped here if it ever gets old
 const LIST='https://raw.githubusercontent.com/whichscreen/whichscreen.github.io/posters/';
-let spare={},spareYear={},about=false; // about: the synopses are there too
+let spare={},spareYear={},horror=new Set(),bros={},about=false; // horror and bros: which films go in those two rows. about: the synopses are there too
 function readSpare(x){const o={},y={};if(Date.now()-Date.parse(x.made)<120*864e5){for(const i in x.posters)if(/^\/[\w-]+\.(jpg|png)$/.test(x.posters[i]))o[i]='https://image.tmdb.org/t/p/w342'+x.posters[i];
-    for(const i in x.years)if(x.years[i]>1880&&x.years[i]<2100)y[i]=+x.years[i];about=!!x.years}spare=o;spareYear=y}
+    for(const i in x.years)if(x.years[i]>1880&&x.years[i]<2100)y[i]=+x.years[i];about=!!x.years;horror=new Set(Array.isArray(x.horror)?x.horror:[]);bros=x.bros&&typeof x.bros==='object'?x.bros:{}}spare=o;spareYear=y}
 const goArt=()=>{if(ready)return;ready=true;if(wanted.size)fetchArt()};
-async function pullSpare(){let last=0;try{const x=JSON.parse(localStorage.getItem('spare'));readSpare(x);last=x.at}catch{}
+async function pullSpare(){let last=0;try{const x=JSON.parse(localStorage.getItem('spare'));readSpare(x);last=x.bros?x.at:0}catch{}
   if(Object.keys(spare).length)goArt();else setTimeout(goArt,4000);
   if(Date.now()-last<6*36e5)return goArt();
-  try{const r=await fetch(LIST+'posters.json',{credentials:'omit',signal:AbortSignal.timeout(20000)});if(!r.ok)return;const{made,posters,years}=await r.json();readSpare({made,posters,years});
-    try{localStorage.setItem('spare',JSON.stringify({made,posters,years,at:Date.now()}))}catch{}
+  try{const r=await fetch(LIST+'posters.json',{credentials:'omit',signal:AbortSignal.timeout(20000)});if(!r.ok)return;const{made,posters,years,horror:hs,bros:bs}=await r.json(),x={made,posters,years,horror:hs,bros:bs};readSpare(x);
+    try{localStorage.setItem('spare',JSON.stringify({...x,at:Date.now()}))}catch{}
     for(const n of document.querySelectorAll('[data-art]'))fill(n);if(!film&&films.size)render()}catch{}finally{goArt()}}
 const artOf=id=>spare[id]||art[id]?.[0]||'';
 const seen=new Set(); // posters already faded in once
@@ -732,8 +732,8 @@ function card({f,n,first},rank){const b=el('button',{className:'card',onclick:()
   const g=guise(f);if(g!==f)b.setAttribute('aria-label',`${g.title}, really ${f.title}, `+(n?plural(n,'cinema'):'from '+shortDay(first)));
   b.append(poster(f,false,g),el('strong',{textContent:g.title+(yearOf(g)&&yearOf(g)<new Date().getFullYear()-1?` (${yearOf(g)})`:'')}),
     el('span',{className:'note',textContent:n?plural(n,'cinema'):'From '+shortDay(first)}));return el('li',{},b)}
-const HOMEROWS={top:'Top 10',soon:'Coming soon',fresh:'More new films',family:'For the family',imax:'On in IMAX',classic:'Classics',stage:'Theatre, opera and ballet'};
-const rowOrder=()=>[...new Set([...(Array.isArray(set.rows)?set.rows:[]).filter(k=>Object.hasOwn(HOMEROWS,k)),...Object.keys(HOMEROWS)])];
+const HOMEROWS={top:'Top 10',soon:'Coming soon',fresh:'More new films',horror:'Horror',imax:'On in IMAX',classic:'Classics',bros:'For the Film Bros'};
+const rowOrder=()=>[...new Set([...(Array.isArray(set.rows)?set.rows:[]).map(k=>({family:'horror',stage:'bros'})[k]||k).filter(k=>Object.hasOwn(HOMEROWS,k)),...Object.keys(HOMEROWS)])];
 function row(title,list,big,ranked){ // the first row has the big posters, with numbers if it is the Top 10
   const strip=el(ranked?'ol':'ul',{className:'strip'+(big?' big':'')+(ranked?' ranked':'')},...list.map((x,i)=>card(x,ranked&&i+1)));
   const arrow=(c,t,l,d)=>{const b=el('button',{className:'arrow '+c,textContent:t,onclick:()=>strip.scrollBy({left:d*strip.clientWidth*.85,behavior:moving()?'smooth':'auto'})});b.setAttribute('aria-label',l+title);return b};
@@ -769,13 +769,16 @@ function drawHome(){
   $('hero').replaceChildren(hero(lead.f,lead.n?`On at ${plural(lead.n,'London cinema')} ${when}`:'From '+longDay(lead.first),el('button',{className:'main',textContent:'See times',onclick:()=>open(lead.f)})));
   const soon=day?[]:all.filter(x=>!x.n&&!old(x)&&!stage(x)&&x.first<=addDays(today(),120)).sort((a,b)=>b.all-a.all).slice(0,24);
   const at=new Map([...document.querySelectorAll('.row')].map(r=>{const s=r.querySelector('.strip');return[r.firstChild.textContent+(s?s.className:''),s?.scrollLeft]}));
+  const later=day?[]:all.filter(x=>!x.n&&x.first<=addDays(today(),120)).sort((a,b)=>b.all-a.all);
+  // log/posters.py gives the points. No wide releases, and no more than three by one director, so a season cannot take over
+  const by=new Map(),cult=now.filter(x=>bros[x.f.id]&&x.n<=30&&!stage(x)).sort((a,b)=>bros[b.f.id]-bros[a.f.id]||b.n-a.n).filter(x=>{const d=norm(directors(x.f)[0]||x.f.key),n=by.get(d)||0;by.set(d,n+1);return n<3}).slice(0,30);
   const lists={top:[day?'Top 10 '+when:'Top 10 in London this week',top],
     soon:['Coming soon, booking now',soon],
     fresh:['More new films',rest.filter(x=>!old(x)&&!stage(x)&&(!yearOf(x.f)||yearOf(x.f)>=yr-1)).slice(0,30)],
-    family:['For the family',now.filter(x=>x.f.kids>x.f.n/3&&!stage(x)).slice(0,24)],
+    horror:['Horror',[...now,...later].filter(x=>horror.has(x.f.id)&&!stage(x)).slice(0,24)],
     imax:['On in IMAX',now.filter(x=>x.imax&&!stage(x)).slice(0,24)],
-    classic:['Classics back on the big screen',now.filter(x=>old(x)&&!stage(x)).slice(0,30)],
-    stage:['Theatre, opera and ballet on screen',now.concat(all.filter(x=>!x.n)).filter(stage).slice(0,20)]};
+    classic:['Classics back on the big screen',now.filter(x=>old(x)&&!stage(x)&&!cult.includes(x)).slice(0,30)],
+    bros:['For the Film Bros',cult]};
   $('out').replaceChildren(...rowOrder().filter(k=>lists[k][1].length>=3).flatMap((k,i)=>row(...lists[k],!i,!i&&k==='top')));
   for(const r of document.querySelectorAll('.row')){const s=r.querySelector('.strip'),x=at.get(r.firstChild.textContent+s.className);if(x)s.scrollLeft=x}
 }
