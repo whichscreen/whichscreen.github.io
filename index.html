@@ -385,13 +385,16 @@ function tagsOf(p){
   if(a.hardOfHearing&&a.subtitled)k.splice(k.indexOf('subtitled'),1);
   return[...new Set(k.map(x=>TAGS[x]).filter(Boolean))];
 }
+// Showings only a cinema's members can book, from the wording cinemas use in the title or notes
+const MEMBERS='Members only',membersOnly=(title,notes)=>/\bunlimited screening\b|\bmember(?:s|s['’]|['’]s)?[\s-]+(?:only|exclusive|preview|screening)/i.test(title)
+  ||/\bmember(?:s|s['’]|['’]s)?[\s-]+(?:only|exclusive|preview)\b|\bonly (?:available )?to [\w\s]{0,40}\bmembers\b/i.test(notes||'');
 // Only listing facts are kept. The TMDB details in these files are not ours to reuse, so only the id is used, to group titles.
 function compact(vid,list){
   const rows=[];
   for(const s of list){
     const id=s.themoviedb&&s.themoviedb.id, multi=(s.themoviedbs||[]).map(m=>m.id).filter(Boolean);
     if(!id&&!multi.length&&!FILMISH.has(s.category))continue;
-    const p=(s.performances||[]).map(p=>[p.time,p.bookingUrl||s.url,!!(p.status&&p.status.soldOut),tagsOf(p),p.screen||'']);
+    const p=(s.performances||[]).map(p=>[p.time,p.bookingUrl||s.url,!!(p.status&&p.status.soldOut),[...(membersOnly(s.title,p.notes)?[MEMBERS]:[]),...tagsOf(p)],p.screen||'']);
     if(p.length)rows.push({v:vid,c:s.category,g:(s.overview&&s.overview.categories||[]).some(c=>/^(family|animation)$/i.test(c)),t:s.title,y:(s.overview&&s.overview.year)||'',id:id||0,m:multi,p});
   }
   return rows;
@@ -450,7 +453,7 @@ async function json(path,tries=2){
 }
 async function load(){
   loading=true;failed=0;stale=false;status('Getting the latest listings',0);
-  let old=null;try{old=await db('readonly',s=>s.get('data2'))}catch{}
+  let old=null;try{old=await db('readonly',s=>s.get('data3'))}catch{}
   if(old){V=old.V;ROWS=old.R;published=old.published;rebuild();render()}
   try{
     const rel=(await json('latest.json')).releases.data;
@@ -470,7 +473,7 @@ async function load(){
     await Promise.all(Array.from({length:10},work));
     if(failed>ids.length/4)throw Error('too many failures');
     V=nv;ROWS=rows;published=rel.publishedAt;loading=false;rebuild();
-    if(!failed)db('readwrite',s=>s.delete('data')&&s.put({tag:rel.tag,published,V,R:ROWS},'data2')).catch(()=>{});
+    if(!failed)db('readwrite',s=>s.delete('data')&&s.delete('data2')&&s.put({tag:rel.tag,published,V,R:ROWS},'data3')).catch(()=>{});
   }catch(e){console.error(e);stale=true;loading=false;if(old){V=old.V;ROWS=old.R;rebuild()}}
   finish();
 }
@@ -762,7 +765,8 @@ $('sform').onsubmit=async e=>{e.preventDefault();if(await addPlace())$('settings
 $('settings').onclick=e=>{if(e.target===$('settings'))$('settings').close()};
 const PREMIUM=/IMAX|4DX|ScreenX|Dolby|Q&A|Premiere|Live score|conversation|Panel|Multi-film|3D/;
 const facts=s=>[s,dayOf(s.t),fTime.format(s.t),!s.special&&!s.tags.some(t=>PREMIUM.test(t))],usual=s=>fixed(s)??priceOf(...facts(s)),isAbout=s=>{if(fixed(s)!=null)return false;const a=facts(s);return firmPrice(...a)==null&&aboutPrice(...a)!=null};
-const price=s=>{const d=deal(s);return d&&d.c!=null?d.c:d&&d.t==='Extra to pay'?null:usual(s)};
+const shut=s=>s.tags.includes(MEMBERS)&&!mine().some(x=>x.m.on.test(s.v)); // members only, and this person has not said they are one: no price, so never the cheapest
+const price=s=>{if(shut(s))return null;const d=deal(s);return d&&d.c!=null?d.c:d&&d.t==='Extra to pay'?null:usual(s)};
 const money=(s,c,spoken)=>{const d=deal(s),mem=d&&d.c===c,n=Number.isInteger(c)?c:c.toFixed(2);if(mem&&c===0)return'Included';
   if(isAbout(s)&&(!mem||d.from)){const p='£'+Math.round(c);return spoken?'about '+p:set.approx==='ish'?p+'ish':'≈'+p}
   return((mem?d.from:(PRICES[s.v]||{from:true}).from)?'from £':'£')+n};
@@ -815,7 +819,7 @@ function compare(list,f){
   const hour=s=>{const h=+fTime.format(s.t).slice(0,2);return h<5?h+24:h},every=list.flatMap(c=>c.s).filter(x=>!x.s.sold&&x.c!=null),
     low=every.length?Math.min(...every.map(x=>x.c)):null,mark=low!=null&&(list.length>1||every.some(x=>x.c>low)),hours=[...new Set(list.flatMap(c=>c.s.map(x=>hour(x.s))))].sort((a,b)=>a-b);
   const head=c=>{const p=c.s.filter(x=>x.c!=null&&!x.s.sold).sort((a,b)=>a.c-b.c)[0],th=el('th',{scope:'col'},c.v.n,el('small',{textContent:(c.d!=null?c.d.toFixed(1)+' miles':'')}),el('small',{textContent:p?money(p.s,p.c).replace(/^£(?!.*ish)/,'from £'):'price not known'}));return th};
-  const cell=x=>{const a=stub(x,'');a.setAttribute('aria-label',a.getAttribute('aria-label').replace(' at  (',' ('));if(x.c==null&&!x.s.sold)a.children[0].after(el('small',{textContent:'£?'}));if(mark&&x.c===low&&!x.s.sold)a.classList.add('best');return a};
+  const cell=x=>{const a=stub(x,'');a.setAttribute('aria-label',a.getAttribute('aria-label').replace(' at  (',' ('));if(x.c==null&&!x.s.sold&&!shut(x.s))a.children[0].after(el('small',{textContent:'£?'}));if(mark&&x.c===low&&!x.s.sold)a.classList.add('best');return a};
   const t=el('table',{className:'cmp'},el('colgroup',{},el('col'),...list.map(()=>el('col'))),
     el('thead',{},el('tr',{},el('th',{scope:'col',ariaLabel:'Hour'}),...list.map(head))),
     el('tbody',{},...hours.map(h=>el('tr',{},el('th',{scope:'row',textContent:String(h%24).padStart(2,'0')+':00'}),...list.map(c=>el('td',{},...c.s.filter(x=>hour(x.s)===h).map(cell)))))));
@@ -832,7 +836,7 @@ function drawFilm(f){
   const m=daysFor(f),all=m.get(day)||[],[a,b]=pickTime?pickTime.split('-').map(Number):[0,29],place=set.place,sort=set.sort==='near'&&!place?'name':set.sort;
   const far=k=>place&&V[k].g?miles(place.g,V[k].g):null;
   const group=list=>{const g=new Map();for(const x of list)g.has(x.s.v)?g.get(x.s.v).push(x):g.set(x.s.v,[x]);
-    return[...g].map(([k,s])=>({v:V[k],v0:k,s,d:far(k),c:Math.min(...s.map(x=>x.s.sold?1e9:x.c??1e9)),t:(s.find(x=>!x.s.sold)||s[0]).s.t+(s.every(x=>x.s.sold)?1e12:0)}))
+    return[...g].map(([k,s])=>({v:V[k],v0:k,s,d:far(k),c:Math.min(...s.map(x=>x.s.sold?1e9:x.c??1e9)),t:(s.find(x=>!x.s.sold&&!shut(x.s))||s[0]).s.t+(s.every(x=>x.s.sold||shut(x.s))?1e12:0)}))
       .sort((p,q)=>isFav(q.v0)-isFav(p.v0)||(sort==='near'?(p.d??1e9)-(q.d??1e9):sort==='time'?p.t-q.t:sort==='price'?p.c-q.c:0)||p.v.n.localeCompare(q.v.n))};
   if(wand)return compare(group(all.filter(s=>isFav(s.v)).map(s=>({s,c:price(s)}))),f);
   const fit=all.filter(s=>{let h=+fTime.format(s.t).slice(0,2);if(h<5)h+=24;return h>=a&&h<b&&sizeFits(s,pickSize)&&(!set.dist||!place||(far(s.v)??1e9)<=set.dist)}).map(s=>({s,c:price(s)}));
