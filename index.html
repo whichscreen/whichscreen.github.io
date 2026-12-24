@@ -243,6 +243,7 @@ footer p{margin:0 0 4px}
   <div class="filters" id="filters" hidden>
     <div class="when"><div class="chips" id="ftime" role="group" aria-label="Time of day"></div>
       <button type="button" class="wand" id="wand" aria-pressed="false" title="Compare your favourite cinemas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20L14.2 9.8M12.6 8.2l3.2 3.2M17.5 2.5l.9 2.6 2.6.9-2.6.9-.9 2.6-.9-2.6-2.6-.9 2.6-.9zM7 3.5l.6 1.7 1.7.6-1.7.6L7 8.1l-.6-1.7-1.7-.6 1.7-.6zM19 14l.6 1.7 1.7.6-1.7.6-.6 1.7-.6-1.7-1.7-.6 1.7-.6z"/></svg><span></span></button></div>
+    <div class="when sizes" id="sizebox" hidden><div class="chips" id="fsize" role="group" aria-label="Screen size"></div></div>
     <label class="cost"><output id="costout" for="cost"></output><input type="range" id="cost" min="5" max="30" step="1" aria-label="Most you want to pay"></label>
   </div>
   <div id="out"></div>
@@ -293,6 +294,8 @@ footer p{margin:0 0 4px}
   <div class="pane" id="p-nerd" hidden>
   <div class="sub"><button type="button" class="back" data-back aria-label="Back to settings">‹</button><h2 id="h-nerd">Settings for Nerds</h2></div>
   <fieldset><label class="switch">Animations<input type="checkbox" role="switch" id="smove"></label></fieldset>
+  <fieldset><label class="switch">Screen size filter<input type="checkbox" role="switch" id="ssize" aria-describedby="sizehint"></label>
+    <p class="hint" id="sizehint">Finds the big screens when you look at a film. It knows London's best-known ones, using sizes from an <a href="https://web.archive.org/web/20240508011006/https://en.wikipedia.org/wiki/List_of_premium_large_format_cinema_screens_in_the_UK" target="_blank" rel="noopener noreferrer">archived Wikipedia list</a>.</p></fieldset>
   <fieldset><legend>Heading font</legend>
     <div id="fonts"></div>
   </fieldset>
@@ -311,6 +314,7 @@ footer p{margin:0 0 4px}
 <script src="price-log.js"></script>
 <script src="prices.js?3"></script>
 <script src="members.js?2"></script>
+<script src="screens.js?1"></script>
 <script>
 'use strict';
 const BASE='https://clusterflick.com/datasets/';
@@ -469,8 +473,8 @@ function poster(f,now){const n=el('span',{className:'poster'},el('em',{textConte
 
 /* ---------- State: day and film live in the address so a search can be sent to someone ---------- */
 const MAXCOST=30,OPEN=25; // At 25 or more, cinemas with no known price stay in the main list, so none in the West End are hidden.
-let day='',film='',pickTime='';
-let set={mode:'auto',place:null,dist:0,sort:'near',cost:MAXCOST,font:'avenir',approx:'ish',accts:null,motion:null,places:[],favs:[],mem:{},v:2};
+let day='',film='',pickTime='',pickSize='';
+let set={mode:'auto',place:null,dist:0,sort:'near',cost:MAXCOST,font:'avenir',approx:'ish',size:false,accts:null,motion:null,places:[],favs:[],mem:{},v:2};
 try{const old=JSON.parse(localStorage.getItem('settings')||'{}');if(old.v!==2)delete old.cost;set={...set,...old,v:2};
   for(const k of['places','favs'])if(!Array.isArray(set[k]))set[k]=[];
   if(!set.mem||typeof set.mem!=='object')set.mem={};
@@ -482,7 +486,7 @@ const calm=matchMedia('(prefers-reduced-motion:reduce)'),moving=()=>typeof set.m
   dress=()=>document.documentElement.classList.toggle('move',moving());
 dress();calm.addEventListener('change',dress);
 let view='',since=0,wand=false;
-function pace(){const k=film?film+'|'+day+'|'+pickTime+'|'+wand:'home|'+day+'|'+!!$('q').value.trim();
+function pace(){const k=film?film+'|'+day+'|'+pickTime+'|'+pickSize+'|'+wand:'home|'+day+'|'+!!$('q').value.trim();
   if(k!==view||!$('out').childElementCount){view=k;since=performance.now()}
   document.documentElement.style.setProperty('--gone',Math.round(since-performance.now())+'ms')}
 function stagger(){if(!moving())return;const go=(n,i)=>{n.classList.add('in');n.style.setProperty('--i',i)};
@@ -590,6 +594,8 @@ function drawFilters(){
   $('wand').lastElementChild.textContent=wand?'Show all cinemas':'Compare favourites';$('wand').setAttribute('aria-label',wand?'Show all cinemas':'Compare your favourite cinemas');
   const on=document.activeElement?.dataset?.k;
   $('ftime').replaceChildren(...TIMES.map(([v,t,h])=>{const b=el('button',{className:'chip',textContent:t,title:h,onclick:()=>{pickTime=v;render()}});b.dataset.k=v||'any';b.setAttribute('aria-pressed',pickTime===v);b.setAttribute('aria-label',`${t}, ${h}`);return b}));
+  $('sizebox').hidden=wand||!set.size;
+  $('fsize').replaceChildren(...(set.size?SIZES:[]).map(([v,t,h])=>{const b=el('button',{className:'chip',textContent:t,title:h,onclick:()=>{pickSize=v;render()}});b.dataset.k='size'+v;b.setAttribute('aria-pressed',pickSize===v);b.setAttribute('aria-label',`${t}, ${h}`);return b}));
   if(on)document.querySelector(`[data-k="${on}"]`)?.focus({preventScroll:true});
   $('cost').value=set.cost;showCost();
 }
@@ -690,8 +696,9 @@ for(const b of document.querySelectorAll('[data-back]'))b.onclick=()=>pane('main
 function drawApprox(){if(set.approx!=='sign')set.approx='ish';for(const b of $('approx').children)b.setAttribute('aria-pressed',b.dataset.a===set.approx)}
 for(const b of $('approx').children){b.onclick=()=>{set.approx=b.dataset.a;keep();drawApprox();render()};b.setAttribute('aria-label',b.dataset.a==='ish'?'The word ish, as in 11 pounds ish':'The approximately symbol, as in about 11 pounds')}
 drawApprox();
+$('ssize').onchange=e=>{set.size=e.target.checked;pickSize='';keep();render()};
 $('smove').onchange=e=>{set.motion=e.target.checked;keep();dress()};
-const openSettings=to=>{where=where==='Finding you'||set.mode==='auto'&&!set.place?where:'';$('fq').value=$('pn').value=$('pc').value='';showAdd(false);drawSettings();$('smove').checked=moving();pane(typeof to==='string'?to:'main');$('settings').showModal()};
+const openSettings=to=>{where=where==='Finding you'||set.mode==='auto'&&!set.place?where:'';$('fq').value=$('pn').value=$('pc').value='';showAdd(false);drawSettings();$('smove').checked=moving();$('ssize').checked=!!set.size;pane(typeof to==='string'?to:'main');$('settings').showModal()};
 $('cog').onclick=openSettings;
 $('sdist').onchange=e=>{set.dist=+e.target.value;keep();render()};
 $('ssort').onchange=e=>{set.sort=e.target.value;keep();render()};
@@ -729,12 +736,13 @@ function drawAccounts(focus){
 let said='';const say6=t=>{said=t};
 drawAccounts();
 function stub({s,c},name){
+  const w=set.size?screenSize(s):null,tags=w?[...s.tags,w==='EPIC'?w:Math.round(w)+'m wide']:s.tags;
   const a=el('a',{className:'stub'+(s.sold?' sold':''),...away(s.u)},el('b',{textContent:fTime.format(s.t)}));
   if(s.sold)a.append(el('small',{textContent:'Sold out'}));else{const d=deal(s),was=d&&d.c!=null&&usual(s);
     if(c!=null)a.append(el('small',{className:'price'},...(was&&was>c?[el('s',{textContent:'£'+(Number.isInteger(was)?was:was.toFixed(2))})]:[]),money(s,c)));
     if(d&&d.t&&d.t!=='Included'){a.append(el('small',{className:'deal',textContent:d.t}));name+=', '+d.t}}
-  if(s.tags.length)a.append(el('small',{textContent:s.tags.join(', ')}));
-  a.setAttribute('aria-label',`${fTime.format(s.t)}${s.sold?', sold out':', book'} at ${name}${c!=null&&!s.sold?', '+money(s,c,true):''}${s.tags.length?', '+s.tags.join(', '):''} (opens in a new tab)`);return a;
+  if(tags.length)a.append(el('small',{textContent:tags.join(', ')}));
+  a.setAttribute('aria-label',`${fTime.format(s.t)}${s.sold?', sold out':', book'} at ${name}${c!=null&&!s.sold?', '+money(s,c,true):''}${tags.length?', '+tags.join(', '):''} (opens in a new tab)`);return a;
 }
 const STAR='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2l2.7 5.6 6.1.8-4.5 4.3 1.1 6.1L12 17.1 6.6 20l1.1-6.1L3.2 9.6l6.1-.8z"/></svg>';
 function venue({v,v0,s,d}){const b=el('button',{className:'star',innerHTML:STAR,onclick:()=>starred(v0,v.n,sec)});b.setAttribute('aria-pressed',isFav(v0));b.setAttribute('aria-label','Favourite '+v.n);
@@ -771,7 +779,7 @@ function drawFilm(f){
     return[...g].map(([k,s])=>({v:V[k],v0:k,s,d:far(k),c:Math.min(...s.map(x=>x.s.sold?1e9:x.c??1e9)),t:(s.find(x=>!x.s.sold)||s[0]).s.t+(s.every(x=>x.s.sold)?1e12:0)}))
       .sort((p,q)=>isFav(q.v0)-isFav(p.v0)||(sort==='near'?(p.d??1e9)-(q.d??1e9):sort==='time'?p.t-q.t:sort==='price'?p.c-q.c:0)||p.v.n.localeCompare(q.v.n))};
   if(wand)return compare(group(all.filter(s=>isFav(s.v)).map(s=>({s,c:price(s)}))),f);
-  const fit=all.filter(s=>{let h=+fTime.format(s.t).slice(0,2);if(h<5)h+=24;return h>=a&&h<b&&(!set.dist||!place||(far(s.v)??1e9)<=set.dist)}).map(s=>({s,c:price(s)}));
+  const fit=all.filter(s=>{let h=+fTime.format(s.t).slice(0,2);if(h<5)h+=24;return h>=a&&h<b&&sizeFits(s,pickSize)&&(!set.dist||!place||(far(s.v)??1e9)<=set.dist)}).map(s=>({s,c:price(s)}));
   const open=set.cost>=OPEN,any=set.cost>=MAXCOST,yes=group(fit.filter(x=>x.c==null?open:any||x.c<=set.cost)),maybe=open?[]:group(fit.filter(x=>x.c==null));
   const out=[];
   if(yes.length||maybe.length){
@@ -781,11 +789,11 @@ function drawFilm(f){
       ...[['near auto','Nearest to me'],...set.places.map(p=>['near '+p.id,'Nearest to '+p.n]),['price','Cheapest'],['time','Earliest'],...(now==='name'?[['name','A to Z']]:[])]
         .map(([v,t])=>el('option',{value:v,textContent:t+within,selected:v===now})),...(lost?[el('option',{value:'set',textContent:'Set a location'})]:[]));
     order.setAttribute('aria-label','Order cinemas by');
-    out.push(el('div',{className:'head'},h,order),...yes.map(venue));
+    out.push(el('div',{className:'head'},h,order),...(pickSize?[el('p',{className:'hint',textContent:(pickSize==='huge'?'Screens at least 20 metres wide.':'Screens at least 13 metres wide, and Vue EPIC.')+' Screens with no known size are left out.'})]:[]),...yes.map(venue));
     if(maybe.length)out.push(el('details',{open:!yes.length},el('summary',{textContent:`${plural(maybe.length,'cinema')} with no known price`}),...maybe.map(venue)));
   }else if(!loading){
     const e=el('div',{className:'empty'});
-    if(all.length)e.append(el('p',{textContent:'No showings match these filters.'}),el('button',{className:'plain',textContent:'Clear filters',onclick:()=>{pickTime='';set.dist=0;set.cost=MAXCOST;keep();render()}}));
+    if(all.length)e.append(el('p',{textContent:'No showings match these filters.'}),el('button',{className:'plain',textContent:'Clear filters',onclick:()=>{pickTime=pickSize='';set.dist=0;set.cost=MAXCOST;keep();render()}}));
     else{const ds=[...m.keys()].sort(),n=ds.find(d=>d>day)||ds[ds.length-1];
       e.append(el('p',{textContent:n?`No London showings on ${longDay(day)}.`:'There are no upcoming London showings of this film.'}));
       if(n)e.append(el('button',{className:'plain',textContent:'See '+longDay(n),onclick:()=>go({day:n})}))}
