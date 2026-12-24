@@ -61,7 +61,7 @@ h1,h2,h3{margin:0;overflow-wrap:anywhere}
 .day,.chip{border:1px solid var(--line);background:var(--card);border-radius:6px}
 .day{flex:0 0 auto;padding:0 12px;min-height:42px;white-space:nowrap}
 .day b{font:700 1.15rem/1 var(--narrow);margin-left:5px}
-.day small{font-size:.88rem;color:var(--soft)}
+.day small{font-size:.88rem;color:var(--soft)}.day b+small{margin-left:5px}
 .day.none{opacity:.45;border-style:dashed}
 .day.any{font-weight:600}
 .day:hover,.chip:hover{border-color:var(--hi)}
@@ -118,6 +118,7 @@ dialog .two{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:18
 .link:hover{color:var(--hi)}
 .status{margin:14px 0;color:var(--soft)}
 progress{display:block;width:100%;height:6px;accent-color:var(--red);margin-top:6px}
+.date>h2{margin:26px 0 8px;font:700 1.2rem/1.3 var(--display);color:var(--ink);outline:none}.date:first-of-type>h2{margin-top:12px}.later{margin:18px 0 6px;width:100%}
 .venue{padding:14px 0;border-top:1px solid var(--line)}
 .venue h3{font-size:1.15rem}
 .venue p{margin:0 0 8px;color:var(--soft);font-size:.92rem}
@@ -597,17 +598,18 @@ function go(ch){
 }
 addEventListener('popstate',()=>{read();render()});
 const plural=(n,w)=>`${n} ${w}${n===1?'':'s'}`, shortDay=d=>say(d,{weekday:'short',day:'numeric',month:'short'});
-const open=(f,from)=>glide(()=>{go({film:f.key,day:day&&daysFor(f).has(day)?day:[...daysFor(f).keys()].sort()[0]||''});scrollTo(0,0);$('ftitle')?.focus({preventScroll:true})},from,()=>document.querySelector('.film .poster'));
+const firstDay=f=>{const m=daysFor(f),t=today();return day&&m.has(day)?day:!day&&[t,addDays(t,1)].find(d=>m.has(d))||''};
+const open=(f,from)=>glide(()=>{go({film:f.key,day:firstDay(f)});scrollTo(0,0);$('ftitle')?.focus({preventScroll:true})},from,()=>document.querySelector('.film .poster'));
 
 /* ---------- Days ---------- */
 function drawDays(f){
-  const box=$('days'),x=box.scrollLeft,t=today(),has=f&&daysFor(f),list=Array.from({length:14},(_,i)=>addDays(t,i)),old=document.activeElement;
-  if(day&&!list.includes(day))list.push(day);
+  const box=$('days'),x=box.scrollLeft,t=today(),has=f&&daysFor(f),list=has&&has.size?[...has.keys()].sort():Array.from({length:14},(_,i)=>addDays(t,i)),far=addDays(t,13),old=document.activeElement;
+  if(day&&!list.includes(day)){list.push(day);list.sort()}
   const focus=box.contains(old)&&old.dataset.d;
   const kids=list.map((d,i)=>{const none=has&&!has.has(d),b=el('button',{className:'day'+(none?' none':''),onclick:()=>go({day:d})},
-    el('small',{textContent:i===0?'Today':i>13?say(d,{weekday:'short',month:'short'}):say(d,{weekday:'short'})}),el('b',{textContent:say(d,{day:'numeric'})}));
+    el('small',{textContent:d===t?'Today':say(d,{weekday:'short'})}),el('b',{textContent:say(d,{day:'numeric'})}),...(d>far?[el('small',{textContent:say(d,{month:'short'})})]:[]));
     b.dataset.d=d;b.setAttribute('aria-pressed',d===day);b.setAttribute('aria-label',longDay(d)+(none?', no showings':''));return b});
-  if(!f){const b=el('button',{className:'day any',textContent:'Any day',onclick:()=>go({day:''})});b.dataset.d='any';b.setAttribute('aria-pressed',!day);kids.unshift(b)}
+  {const b=el('button',{className:'day any',textContent:'Any day',onclick:()=>go({day:''})});b.dataset.d='any';b.setAttribute('aria-pressed',!day);kids.unshift(b)}
   const inp=el('input',{type:'date',min:t,value:day,onchange:e=>{if(e.target.value>=t)go({day:e.target.value})}});
   kids.push(el('label',{className:'pickdate'},'Date',inp));
   box.replaceChildren(...kids);box.scrollLeft=x;
@@ -680,7 +682,7 @@ function drawHome(){
 
 /* ---------- One film: filters and settings ---------- */
 const TIMES=[['','Anytime','All showings'],['18-29','Evening','6pm onwards'],['12-18','Afternoon','12 to 6pm'],['5-12','Day','Before 12']];
-$('wand').onclick=()=>{wand=!wand;render()};
+$('wand').onclick=()=>{wand=!wand;const f=films.get(film);if(wand&&f&&!day){const ds=[...daysFor(f)].sort((a,b)=>a[0]<b[0]?-1:1);return go({day:(ds.find(([,s])=>s.some(x=>isFav(x.v)))||ds[0]||[today()])[0]})}render()};
 function drawFilters(){
   $('ftime').hidden=wand;document.querySelector('.cost').hidden=wand;$('wand').setAttribute('aria-pressed',wand);
   $('wand').lastElementChild.textContent=wand?'Show all cinemas':'Compare favourites';$('wand').setAttribute('aria-label',wand?'Show all cinemas':'Compare your favourite cinemas');
@@ -853,11 +855,11 @@ function stub({s,c},name){
   a.setAttribute('aria-label',`${fTime.format(s.t)}${s.sold?', sold out':', book'} at ${name}${c!=null&&!s.sold?', '+money(s,c,true):''}${tags.length?', '+tags.join(', '):''} (opens in a new tab)`);return a;
 }
 const STAR='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2l2.7 5.6 6.1.8-4.5 4.3 1.1 6.1L12 17.1 6.6 20l1.1-6.1L3.2 9.6l6.1-.8z"/></svg>';
-function venue({v,v0,s,d}){const b=el('button',{className:'star',innerHTML:STAR,onclick:()=>starred(v0,v.n,sec)});b.setAttribute('aria-pressed',isFav(v0));b.setAttribute('aria-label','Favourite '+v.n);
+function venue({v,v0,s,d},on=''){const b=el('button',{className:'star',innerHTML:STAR,onclick:()=>starred(v0,v.n,sec)});b.setAttribute('aria-pressed',isFav(v0));b.setAttribute('aria-label','Favourite '+v.n);
   const sec=el('section',{className:'venue'},el('div',{className:'name'},el('h3',{textContent:v.n}),b),
   el('p',{},...(d!=null?[el('b',{textContent:d.toFixed(1)+' miles'}),' · ']:[]),...(v.k&&v.k!=='Cinema'?[v.k+' · ']:[]),
     el('a',{href:'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(v.n+', '+v.a),target:'_blank',rel:'noopener noreferrer',textContent:v.a||'Map'})),
-  el('div',{className:'times'},...s.map(x=>stub(x,v.n))));sec.dataset.v=v0;return sec}
+  el('div',{className:'times'},...s.map(x=>stub(x,v.n))));sec.dataset.v=v0+on;return sec}
 /* The wand: the whole day at your favourites, whatever the time, price and distance filters say */
 function compare(list,f){
   const missing=set.favs.filter(x=>!list.some(c=>c.v0===x.v)).map(x=>V[x.v]?.n||x.n),on=longDay(day),out=[];
@@ -881,39 +883,45 @@ function compare(list,f){
 }
 addEventListener('resize',()=>document.querySelector('.cmpbox')?.fit?.());
 function drawFilm(f){
-  const m=daysFor(f),all=m.get(day)||[],[a,b]=pickTime?pickTime.split('-').map(Number):[0,29],place=set.place,sort=set.sort==='near'&&!place?'name':set.sort;
+  const m=daysFor(f),dates=[...m.keys()].sort(),all=day?m.get(day)||[]:dates.flatMap(d=>m.get(d)),[a,b]=pickTime?pickTime.split('-').map(Number):[0,29],place=set.place,sort=set.sort==='near'&&!place?'name':set.sort;
   const far=k=>place&&V[k].g?miles(place.g,V[k].g):null;
   const group=list=>{const g=new Map();for(const x of list)g.has(x.s.v)?g.get(x.s.v).push(x):g.set(x.s.v,[x]);
     return[...g].map(([k,s])=>({v:V[k],v0:k,s,d:far(k),c:Math.min(...s.map(x=>x.s.sold?1e9:x.c??1e9)),t:(s.find(x=>!x.s.sold&&!shut(x.s))||s[0]).s.t+(s.every(x=>x.s.sold||shut(x.s))?1e12:0)}))
       .sort((p,q)=>isFav(q.v0)-isFav(p.v0)||(sort==='near'?(p.d??1e9)-(q.d??1e9):sort==='time'?p.t-q.t:sort==='price'?p.c-q.c:0)||p.v.n.localeCompare(q.v.n))};
   if(wand)return compare(group(all.filter(s=>isFav(s.v)).map(s=>({s,c:price(s)}))),f);
   const fit=all.filter(s=>{let h=+fTime.format(s.t).slice(0,2);if(h<5)h+=24;return h>=a&&h<b&&sizeFits(s,pickSize)&&(!set.dist||!place||(far(s.v)??1e9)<=set.dist)}).map(s=>({s,c:price(s)}));
-  const open=set.cost>=OPEN,any=set.cost>=MAXCOST,yes=group(fit.filter(x=>x.c==null?open:any||x.c<=set.cost)),maybe=open?[]:group(fit.filter(x=>x.c==null));
+  const open=set.cost>=OPEN,any=set.cost>=MAXCOST,sure=x=>x.c==null?open:any||x.c<=set.cost,split=l=>[group(l.filter(sure)),open?[]:group(l.filter(x=>x.c==null))],[yes,maybe]=split(fit);
   const out=[];
   if(yes.length||maybe.length){
-    const h=el('h2',{textContent:plural(yes.length,'cinema')+(open?'':` up to £${set.cost}`)});h.setAttribute('aria-live','polite');
+    const h=el('h2',{textContent:plural(yes.length,'cinema')+(open?'':` up to £${set.cost}`)+(day?'':` over ${plural(new Set(fit.filter(sure).map(x=>dayOf(x.s.t))).size,'day')}`)});h.setAttribute('aria-live','polite');
     const within=set.dist&&place?`, within ${plural(set.dist,'mile')}`:'',lost=set.sort==='near'&&!place&&where!=='Finding you',now=lost?'name':set.sort==='near'?'near '+set.mode:set.sort;
     const order=el('select',{className:'near',id:'near',onchange:e=>{const v=e.target.value,k=keyed;reorder(v);if(k&&v!=='set')setTimeout(()=>$('near')?.focus({preventScroll:true}),300)}},
       ...[['near auto','Nearest to me'],...set.places.map(p=>['near '+p.id,'Nearest to '+p.n]),['price','Cheapest'],['time','Earliest'],...(now==='name'?[['name','A to Z']]:[])]
         .map(([v,t])=>el('option',{value:v,textContent:t+within,selected:v===now})),...(lost?[el('option',{value:'set',textContent:'Set a location'})]:[]));
     order.setAttribute('aria-label','Order cinemas by');
-    out.push(el('div',{className:'head'},h,order),...(pickSize?[el('p',{className:'hint',textContent:(pickSize==='huge'?'Screens at least 20 metres wide.':'Screens at least 13 metres wide, and Vue EPIC.')+' Screens with no known size are left out.'})]:[]),...yes.map(venue));
-    if(maybe.length)out.push(el('details',{open:!yes.length},el('summary',{textContent:`${plural(maybe.length,'cinema')} with no known price`}),...maybe.map(venue)));
+    out.push(el('div',{className:'head'},h,order),...(pickSize?[el('p',{className:'hint',textContent:(pickSize==='huge'?'Screens at least 20 metres wide.':'Screens at least 13 metres wide, and Vue EPIC.')+' Screens with no known size are left out.'})]:[]),...(day?yes.map(x=>venue(x)):[]));
+    const unpriced=(l,alone,d)=>l.length?[el('details',{open:alone},el('summary',{textContent:`${plural(l.length,'cinema')} with no known price`}),...l.map(x=>venue(x,d)))]:[];
+    if(day)out.push(...unpriced(maybe,!yes.length));
+    else{ // Any day: a heading for each date, a few dates at a time so a big film stays quick
+      const by=new Map();for(const x of fit)if(sure(x)||!open&&x.c==null){const d=dayOf(x.s.t);by.has(d)?by.get(d).push(x):by.set(d,[x])}
+      const ds=[...by.keys()].sort();let n=0,i=0,want=150*moreDays;
+      for(;i<ds.length&&n<want;i++){const[y,z]=split(by.get(ds[i]));n+=y.length+z.length;
+        out.push(el('section',{className:'date'},el('h2',{textContent:longDay(ds[i]),id:'on'+ds[i],tabIndex:-1}),...y.map(x=>venue(x,'|'+ds[i])),...unpriced(z,!y.length,'|'+ds[i])))}
+      if(i<ds.length)out.push(el('button',{className:'plain later',textContent:'Show more days, from '+shortDay(ds[i]),onclick:()=>{const to='on'+ds[i];moreDays=Math.ceil((n+1)/150);render();$(to)?.focus({preventScroll:true})}}))}
   }else if(!loading){
     const e=el('div',{className:'empty'});
     if(all.length)e.append(el('p',{textContent:'No showings match these filters.'}),el('button',{className:'plain',textContent:'Clear filters',onclick:()=>{pickTime=pickSize='';set.dist=0;set.cost=MAXCOST;keep();render()}}));
-    else{const ds=[...m.keys()].sort(),n=ds.find(d=>d>day)||ds[ds.length-1];
-      e.append(el('p',{textContent:n?`No London showings on ${longDay(day)}.`:'There are no upcoming London showings of this film.'}));
+    else{const ds=dates,n=ds.find(d=>d>day)||ds[ds.length-1];
+      e.append(el('p',{textContent:n?`No London showings on ${longDay(day||n)}.`:'There are no upcoming London showings of this film.'}));
       if(n)e.append(el('button',{className:'plain',textContent:'See '+longDay(n),onclick:()=>go({day:n})}))}
     out.push(e);
   }
   $('out').replaceChildren(...out);
 }
-let shown='',wandFor;
+let shown='',wandFor,moreDays=1;
 function render(){
   const f=film&&films.get(film);
-  if(f&&!day)day=[...daysFor(f).keys()].sort()[0]||today();
-  if(f?.key!==wandFor){wandFor=f?.key;wand=false}
+  if(f?.key!==wandFor){wandFor=f?.key;wand=false;moreDays=1}if(!day)wand=false;
   pace();
   document.title=f?f.title+' in London':'Which Screen: London cinema times';
   drawDays(f);$('filters').hidden=!f;
