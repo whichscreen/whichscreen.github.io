@@ -698,10 +698,8 @@ const money=(s,c,spoken)=>{const d=deal(s),mem=d&&d.c===c,n=Number.isInteger(c)?
 const miles=(a,b)=>{const r=Math.PI/180,x=Math.sin((b[0]-a[0])*r/2)**2+Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.sin((b[1]-a[1])*r/2)**2;return 7918*Math.asin(Math.sqrt(x))};
 
 /* ---------- One film: showings ---------- */
-/* These two ask "sign in or continue as guest?" once per tab, so each keeps one tab of its own and asks only the first time.
-   That needs the tab to stay linked to this page, so there is no noopener on them. Anyone signed in skips the question. */
-const ONETAB={'web.picturehouses.com':'picturehouse','web.cineworld.co.uk':'cineworld'};
-function away(u){const t=ONETAB[URL.canParse(u)?new URL(u).hostname:''];return t?{href:u,target:t,referrerPolicy:'no-referrer'}:{href:u,target:'_blank',rel:'noopener noreferrer'}}
+/* Every link to a cinema opens its own new tab. A shared, named tab replaces the page already in it. */
+const away=u=>({href:u,target:'_blank',rel:'noopener noreferrer'});
 const ACCOUNTS={cineworld:['Cineworld','https://web.cineworld.co.uk/sign-in'],curzon:['Curzon','https://www.curzon.com/member-account/overview/'],genesis:['Genesis','https://genesis.admit-one.co.uk/account'],
   odeon:['Odeon','https://www.odeon.co.uk/'],picturehouse:['Picturehouse','https://web.picturehouses.com/sign-in'],vue:['Vue','https://www.myvue.com/'], // the first six are the usual ones
   actone:['ActOne','https://actonecinema.co.uk/ActOneCinema.dll/Booking?Booking=TSelectItems.waLoginPrompt'],barbican:['Barbican','https://tickets.barbican.org.uk/account'],electric:['Electric','https://www.electriccinema.co.uk/my-account'],
