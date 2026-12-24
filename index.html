@@ -187,7 +187,7 @@ footer p{margin:0 0 4px}
 .menu{margin:0 0 16px}.menu .more{margin:0;border-radius:0;border-bottom-width:0}.menu .more:first-child{border-radius:6px 6px 0 0}.menu .more:last-child{border-radius:0 0 6px 6px;border-bottom-width:1px}
 .more span{color:var(--soft)}.more span::after{content:"›";margin-left:10px;color:var(--ink)}
 .hint.top0{margin:0 0 12px}.pane{padding-bottom:16px}#p-main{padding-bottom:0}
-.memrow{border-top:1px solid var(--line);padding:7px 0}.memrow label{display:grid;grid-template-columns:1fr minmax(0,1.1fr);gap:10px;align-items:center}.memrow .hint{margin:4px 0 2px}
+.memrow{border-top:1px solid var(--line);padding:7px 0}.memrow .pair{display:grid;grid-template-columns:1fr minmax(0,1.1fr);gap:10px;align-items:center}.memrow .hint{margin:4px 0 2px}
 .stub small.deal{color:#ffd574}.stub small.price s{color:var(--soft);font-weight:400;margin-right:5px}
 
 .more{display:flex;justify-content:space-between;align-items:center;width:100%;min-height:44px;margin:0 0 16px;padding:4px 14px;border:1px solid var(--line);border-radius:6px;background:var(--page)}
@@ -265,8 +265,8 @@ footer p{margin:0 0 4px}
     <p class="hint" id="phint" role="status"></p>
   </fieldset>
   <div class="two">
-    <label><span class="lab">Show cinemas</span><select id="sdist"><option value="0">At any distance</option><option value="1">Within 1 mile</option><option value="3">Within 3 miles</option><option value="5">Within 5 miles</option><option value="10">Within 10 miles</option></select></label>
-    <label><span class="lab">Order by</span><select id="ssort"><option value="near">Nearest</option><option value="time">Earliest</option><option value="price">Cheapest</option><option value="name">A to Z</option></select></label>
+    <div><label class="lab" for="sdist">Show cinemas</label><select id="sdist"><option value="0">At any distance</option><option value="1">Within 1 mile</option><option value="3">Within 3 miles</option><option value="5">Within 5 miles</option><option value="10">Within 10 miles</option></select></div>
+    <div><label class="lab" for="ssort">Order by</label><select id="ssort"><option value="near">Nearest</option><option value="time">Earliest</option><option value="price">Cheapest</option><option value="name">A to Z</option></select></div>
   </div>
   <fieldset><legend>Cinema accounts</legend>
     <div id="accounts"></div>
@@ -612,6 +612,7 @@ async function lookup(text){ // gives {g,p}, or a message saying what went wrong
     return!r||r.latitude==null?'That postcode was not found. Try one like SE15 or N1C 4DN.':{g:[r.latitude,r.longitude],p:r.postcode||r.outcode};
   }catch{return'The postcode lookup did not respond. Try again in a moment.'}
 }
+let keyed=false;addEventListener('keydown',()=>{keyed=true},true);addEventListener('pointerdown',()=>{keyed=false},true); // only put focus back for people using a keyboard
 function measure(id){ // 'auto', or the id of a saved place
   const p=set.places.find(p=>p.id===id);set.mode=p?id:'auto';set.place=p?{g:p.g,n:p.n}:null;where='';located=false;keep();
   drawPlaces();if(!p&&($('settings').open||film))locate();render()}
@@ -662,9 +663,12 @@ function deal(s){ // what the person's membership does to this showing
   const x=mine().find(x=>x.m.on.test(s.v));if(!x)return null;
   const d=dayOf(s.t),std=!s.special&&!s.tags.some(t=>PREMIUM.test(t)),got=x.t.deal({v:s.v,name:V[s.v]?.n||'',w:new Date(d+'T12:00:00Z').getUTCDay(),h:+fTime.format(s.t).slice(0,2),hol:BANK_HOLIDAYS.has(d),std,event:s.special,tags:s.tags,base:usual(s),r:PRICE_LOG?.rates[s.v]||{}});
   return got?{...got,c:Number.isFinite(got.c)?Math.round(got.c*100)/100:null}:null}
-function drawMems(){$('mems').replaceChildren(...MEMBERSHIPS.map(m=>{const t=m.tiers[set.mem[m.id]];
-  return el('div',{className:'memrow'},el('label',{},m.n,el('select',{id:'m-'+m.id,onchange:e=>{if(e.target.value)set.mem[m.id]=e.target.value;else delete set.mem[m.id];keep();drawMems();$('m-'+m.id).focus();render()}},
-    el('option',{value:'',textContent:'None'}),...Object.entries(m.tiers).map(([k,x])=>el('option',{value:k,textContent:x.n,selected:set.mem[m.id]===k})))),...(t?[el('p',{className:'hint',textContent:t.say})]:[]))}))}
+// Safari reopens a drop-down that is rebuilt, focused again or tapped through its label when a value is picked: so each stays in place, beside its label
+function drawMems(){$('mems').replaceChildren(...MEMBERSHIPS.map(m=>{
+  const say=el('p',{className:'hint',id:'mh-'+m.id}),note=()=>{const t=m.tiers[set.mem[m.id]];say.textContent=t?t.say:'';say.hidden=!t};
+  const pick=el('select',{id:'m-'+m.id,onchange:()=>{if(pick.value)set.mem[m.id]=pick.value;else delete set.mem[m.id];keep();note();render()}},
+    el('option',{value:'',textContent:'None'}),...Object.entries(m.tiers).map(([k,x])=>el('option',{value:k,textContent:x.n,selected:set.mem[m.id]===k})));
+  pick.setAttribute('aria-describedby',say.id);note();return el('div',{className:'memrow'},el('div',{className:'pair'},el('label',{htmlFor:pick.id,textContent:m.n}),pick),say)}))}
 
 function drawSettings(){drawPlaces();drawFavs();drawMems();picked=said='';drawAccounts();$('sdist').value=set.dist;$('ssort').value=set.sort}
 const FONTS={avenir:'Avenir Next',figtree:'Figtree',urbanist:'Urbanist',jakarta:'Plus Jakarta Sans',redhat:'Red Hat Display',bricolage:'Bricolage Grotesque'},STOCK='"Avenir Next",Avenir,"Segoe UI",system-ui,sans-serif';
@@ -769,7 +773,7 @@ function drawFilm(f){
   if(yes.length||maybe.length){
     const h=el('h2',{textContent:plural(yes.length,'cinema')+(open?'':` up to £${set.cost}`)});h.setAttribute('aria-live','polite');
     const order={near:'Nearest first',time:'Earliest first',price:'Cheapest first',name:'A to Z'}[sort]+(set.dist&&place?`, within ${plural(set.dist,'mile')}`:'');
-    const quick=sort==='near'&&set.places.length&&el('select',{className:'near',id:'near',onchange:e=>{measure(e.target.value);$('near')?.focus()}},
+    const quick=sort==='near'&&set.places.length&&el('select',{className:'near',id:'near',onchange:e=>{const k=keyed;measure(e.target.value);if(k)setTimeout(()=>$('near')?.focus({preventScroll:true}),300)}},
       ...[{id:'auto',n:'me'},...set.places].map(p=>el('option',{value:p.id,textContent:'Nearest to '+p.n+(set.dist?`, within ${plural(set.dist,'mile')}`:''),selected:p.id===set.mode})));
     if(quick)quick.setAttribute('aria-label','Measure distance from');
     out.push(el('div',{className:'head'},h,quick||el('button',{className:'link',textContent:set.sort==='near'&&!place&&where!=='Finding you'?'A to Z. Set your location':order,onclick:openSettings})),...yes.map(venue));
