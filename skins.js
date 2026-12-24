@@ -54,7 +54,7 @@ const skinFx=(()=>{
   const vary='li:nth-child(3n+2) .poster::before{background-image:var(--fx2),var(--tint)}li:nth-child(3n) .poster::before{background-image:var(--fx3),var(--tint)}';
   const CSS={
     noir:over(),
-    horror:':root{--tint:linear-gradient(rgba(120,0,6,.26),rgba(90,0,4,.34))}'+over('var(--tint)')+vary+'.hero .poster::before,.ranked li:first-child .poster::before{background-image:var(--fx4),var(--tint)}',
+    horror:':root{--tint:linear-gradient(rgba(120,0,6,.26),rgba(90,0,4,.34))}'+over('var(--tint)')+vary+'.hero .poster::before,.big li:first-child .poster::before{background-image:var(--fx4),var(--tint)}',
     scifi:':root{--tint:linear-gradient(160deg,rgba(120,200,255,.26),rgba(20,90,170,.34))}'+over('var(--tint)')+vary+`.card .poster{box-shadow:0 0 0 1px rgba(190,232,255,.22)}
       /* Behind everything: a dark world rising at the foot of the screen, and something red far off, watching */
       body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:
