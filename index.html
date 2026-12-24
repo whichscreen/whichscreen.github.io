@@ -102,9 +102,10 @@ dialog label.opt{display:flex;gap:10px;align-items:center;min-height:40px}
 dialog input[type=radio]{width:18px;height:18px;accent-color:var(--red);margin:0}
 dialog select,dialog input[type=text]{width:100%;border:1px solid #81777b;background:var(--page);border-radius:6px;padding:8px 12px;min-height:42px}
 dialog .two{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:18px}
-#accounts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+#accounts,#acgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .acct{display:grid;place-items:center;min-height:42px;padding:4px 6px;border:1px solid #81777b;border-radius:6px;background:var(--page);color:var(--ink);text-decoration:none;font-size:.95rem}
 .acct:hover{border-color:#fff}
+#acgrid button{font-family:inherit;cursor:pointer}#acgrid [aria-pressed=true]{background:#f3eeee;color:#151112;border-color:#f3eeee}#acspare{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}#acspare[hidden]{display:none}#acspare .chip{min-height:40px;padding:4px 13px}
 #fonts,#approx{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
 #fonts button,#approx button{min-height:42px;padding:4px 6px;font-size:1rem;font-weight:700;line-height:1.15;letter-spacing:-.015em}
 .hint{margin:6px 0 0;color:var(--soft);font-size:.88rem}
@@ -298,6 +299,11 @@ footer p{margin:0 0 4px}
   <fieldset><legend>Approximation style</legend>
     <div id="approx"><button type="button" class="chip" data-a="ish">£11ish</button><button type="button" class="chip" data-a="sign">≈£11</button></div>
   </fieldset>
+  <fieldset><legend>Cinema account buttons</legend>
+    <div id="acgrid"></div>
+    <p class="hint" id="achint" role="status"></p>
+    <div id="acspare"></div>
+  </fieldset>
   </div>
   <div class="foot"><button class="main" id="sdone">Done</button></div>
 </form></dialog>
@@ -464,7 +470,7 @@ function poster(f,now){const n=el('span',{className:'poster'},el('em',{textConte
 /* ---------- State: day and film live in the address so a search can be sent to someone ---------- */
 const MAXCOST=30,OPEN=25; // At 25 or more, cinemas with no known price stay in the main list, so none in the West End are hidden.
 let day='',film='',pickTime='';
-let set={mode:'auto',place:null,dist:0,sort:'near',cost:MAXCOST,font:'avenir',approx:'ish',motion:null,places:[],favs:[],mem:{},v:2};
+let set={mode:'auto',place:null,dist:0,sort:'near',cost:MAXCOST,font:'avenir',approx:'ish',accts:null,motion:null,places:[],favs:[],mem:{},v:2};
 try{const old=JSON.parse(localStorage.getItem('settings')||'{}');if(old.v!==2)delete old.cost;set={...set,...old,v:2};
   for(const k of['places','favs'])if(!Array.isArray(set[k]))set[k]=[];
   if(!set.mem||typeof set.mem!=='object')set.mem={};
@@ -660,7 +666,7 @@ function drawMems(){$('mems').replaceChildren(...MEMBERSHIPS.map(m=>{const t=m.t
   return el('div',{className:'memrow'},el('label',{},m.n,el('select',{id:'m-'+m.id,onchange:e=>{if(e.target.value)set.mem[m.id]=e.target.value;else delete set.mem[m.id];keep();drawMems();$('m-'+m.id).focus();render()}},
     el('option',{value:'',textContent:'None'}),...Object.entries(m.tiers).map(([k,x])=>el('option',{value:k,textContent:x.n,selected:set.mem[m.id]===k})))),...(t?[el('p',{className:'hint',textContent:t.say})]:[]))}))}
 
-function drawSettings(){drawPlaces();drawFavs();drawMems();$('sdist').value=set.dist;$('ssort').value=set.sort}
+function drawSettings(){drawPlaces();drawFavs();drawMems();picked=said='';drawAccounts();$('sdist').value=set.dist;$('ssort').value=set.sort}
 const FONTS={avenir:'Avenir Next',figtree:'Figtree',urbanist:'Urbanist',jakarta:'Plus Jakarta Sans',redhat:'Red Hat Display',bricolage:'Bricolage Grotesque'},STOCK='"Avenir Next",Avenir,"Segoe UI",system-ui,sans-serif';
 const face=k=>k==='avenir'?STOCK:`"WS ${FONTS[k]}",${STOCK}`;
 function drawFonts(){if(!Object.hasOwn(FONTS,set.font))set.font='avenir';document.documentElement.style.setProperty('--display',face(set.font));for(const b of $('fonts').children)b.setAttribute('aria-pressed',b.dataset.f===set.font)}
@@ -696,8 +702,26 @@ const miles=(a,b)=>{const r=Math.PI/180,x=Math.sin((b[0]-a[0])*r/2)**2+Math.cos(
    That needs the tab to stay linked to this page, so there is no noopener on them. Anyone signed in skips the question. */
 const ONETAB={'web.picturehouses.com':'picturehouse','web.cineworld.co.uk':'cineworld'};
 function away(u){const t=ONETAB[URL.canParse(u)?new URL(u).hostname:''];return t?{href:u,target:t,referrerPolicy:'no-referrer'}:{href:u,target:'_blank',rel:'noopener noreferrer'}}
-const ACCOUNTS=[['Cineworld','https://web.cineworld.co.uk/sign-in'],['Curzon','https://www.curzon.com/member-account/overview/'],['Everyman','https://www.everymancinema.com/'],['Odeon','https://www.odeon.co.uk/'],['Picturehouse','https://web.picturehouses.com/sign-in'],['Vue','https://www.myvue.com/']];
-$('accounts').append(...ACCOUNTS.map(([n,u])=>{const a=el('a',{className:'acct',textContent:n,...away(u)});a.setAttribute('aria-label',n+' account (opens in a new tab)');return a}));
+const ACCOUNTS={cineworld:['Cineworld','https://web.cineworld.co.uk/sign-in'],curzon:['Curzon','https://www.curzon.com/member-account/overview/'],genesis:['Genesis','https://genesis.admit-one.co.uk/account'],
+  odeon:['Odeon','https://www.odeon.co.uk/'],picturehouse:['Picturehouse','https://web.picturehouses.com/sign-in'],vue:['Vue','https://www.myvue.com/'], // the first six are the usual ones
+  actone:['ActOne','https://actonecinema.co.uk/ActOneCinema.dll/Booking?Booking=TSelectItems.waLoginPrompt'],barbican:['Barbican','https://tickets.barbican.org.uk/account'],electric:['Electric','https://www.electriccinema.co.uk/my-account'],
+  everyman:['Everyman','https://www.everymancinema.com/'],garden:['Garden Cinema','https://www.thegardencinema.co.uk/login/'],ica:['ICA','https://www.ica.art/loginlogout'],lexi:['Lexi','https://thelexicinema.co.uk/TheLexiCinema.dll/Booking?Booking=TSelectItems.waLoginPrompt'],
+  olympic:['Olympic','https://www.olympiccinema.com/account'],omniplex:['Omniplex','https://www.omniplexcinemas.co.uk/account/login'],phoenix:['Phoenix','https://www.phoenixcinema.co.uk/PhoenixCinemaLondon.dll/Booking?Booking=TSelectItems.waLoginPrompt'],rio:['Rio','https://riocinema.org.uk/Rio.dll/Booking?Booking=TSelectItems.waLoginPrompt']};
+let picked='';
+const accounts=()=>[...new Set([...(Array.isArray(set.accts)?set.accts:[]).filter(k=>Object.hasOwn(ACCOUNTS,k)),...Object.keys(ACCOUNTS)])].slice(0,6);
+function drawAccounts(focus){
+  const now=accounts(),name=k=>ACCOUNTS[k][0],put=list=>{set.accts=list;keep()};
+  $('accounts').replaceChildren(...now.map(k=>{const a=el('a',{className:'acct',textContent:name(k),...away(ACCOUNTS[k][1])});a.setAttribute('aria-label',name(k)+' account (opens in a new tab)');return a}));
+  $('acgrid').replaceChildren(...now.map(k=>{const b=el('button',{type:'button',className:'acct',textContent:name(k),onclick:()=>{
+      if(picked&&picked!==k){const from=picked;picked='';put(now.map(x=>x===from?k:x===k?from:x));say6(name(from)+' and '+name(k)+' swapped');return drawAccounts(from)}
+      picked=picked?'':k;say6('');drawAccounts(k)}});
+    b.dataset.k=k;b.setAttribute('aria-pressed',picked===k);return b}));
+  $('acspare').hidden=!picked;
+  $('acspare').replaceChildren(...(picked?Object.keys(ACCOUNTS).filter(k=>!now.includes(k)).sort((a,b)=>name(a).localeCompare(name(b))).map(k=>el('button',{type:'button',className:'chip',textContent:name(k),onclick:()=>{const from=picked;picked='';put(now.map(x=>x===from?k:x));say6(name(k)+' added in place of '+name(from));drawAccounts(k)}})):[]));
+  $('achint').textContent=picked?`Tap another to trade places with ${name(picked)}, or choose a replacement:`:said||'Tap a cinema to move it or swap it for another.';
+  if(focus)$('acgrid').querySelector(`[data-k="${focus}"]`)?.focus({preventScroll:true})}
+let said='';const say6=t=>{said=t};
+drawAccounts();
 function stub({s,c},name){
   const a=el('a',{className:'stub'+(s.sold?' sold':''),...away(s.u)},el('b',{textContent:fTime.format(s.t)}));
   if(s.sold)a.append(el('small',{textContent:'Sold out'}));else{const d=deal(s),was=d&&d.c!=null&&usual(s);
