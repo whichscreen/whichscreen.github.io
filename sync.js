@@ -11,6 +11,7 @@ let connect=async()=>{
   return{user:()=>auth.currentUser,signIn:()=>U.signInWithPopup(auth,ask),signOut:()=>U.signOut(auth),
     fresh:()=>Date.now()-Date.parse(auth.currentUser.metadata.lastSignInTime)<24e4?Promise.resolve():U.reauthenticateWithPopup(auth.currentUser,ask),
     change:fn=>S.runTransaction(db,async t=>{const d=await t.get(ref()),s=fn(d.exists()?d.data().s:null);if(s!=null)t.set(ref(),{s,t:S.serverTimestamp()})}),
+    share:x=>S.addDoc(S.collection(db,'prices'),{...x,t:S.serverTimestamp()}), // no name, address or account number goes with it
     wipe:async()=>{await S.deleteDoc(ref());await U.deleteUser(auth.currentUser)}};
 };
 const cloud=()=>cloudReady||=connect().then(c=>liveCloud=c).catch(e=>{cloudReady=null;throw e});

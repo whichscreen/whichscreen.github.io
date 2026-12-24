@@ -7,7 +7,8 @@ pages are closed to robots, and Picturehouse publishes no prices. BFI, Chiswick,
 Put prices people have seen in sightings.csv. robots.txt is read again on every run, and a page it closes is not read.
 
 Writes  rates.csv      every published rate, one line each time it changes
-        sightings.csv  prices of particular showings (Omniplex, BOOKING and Barbican automatically, any cinema by hand)
+        sightings.csv  prices of particular showings (Omniplex, BOOKING and Barbican automatically, any cinema by hand
+                       or shared by visitors)
         status.json    when each cinema was last read
         ../price-log.js  what the site uses: the latest rates and the latest like-for-like sightings
 Nothing is ever averaged: the most recent price seen wins.
@@ -227,6 +228,81 @@ def read_barbican(_, sightings):
     return rows
 
 
+SHARED = 'https://firestore.googleapis.com/v1/projects/which-screen/databases/(default)/documents:runQuery'
+
+
+def shared_docs():
+    """Prices visitors shared in the last 30 days, oldest first. The newest 300 are plenty at this size."""
+    since = (NOW - dt.timedelta(days=30)).astimezone(dt.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
+    query = {'structuredQuery': {'from': [{'collectionId': 'prices'}], 'limit': 300, 'orderBy': [{'field': {'fieldPath': 't'}, 'direction': 'DESCENDING'}],
+             'where': {'fieldFilter': {'field': {'fieldPath': 't'}, 'op': 'GREATER_THAN', 'value': {'timestampValue': since}}}}}
+    ask = urllib.request.Request(SHARED, json.dumps(query).encode(), {**UA, 'Content-Type': 'application/json'})
+    with urllib.request.urlopen(ask, timeout=40) as reply:
+        docs = [d['document']['fields'] for d in json.load(reply) if 'document' in d]
+    return [{k: next(iter(v.values())) for k, v in d.items()} for d in reversed(docs)]
+
+
+def check_shared(docs, sightings, listings):
+    """Visitors' prices are only believed when they fit. listings gives the showings of a cinema, or None if there is no such cinema.
+
+    A coming showing must be in the listings, which also say its screen and format. A past one is taken as it was given, but
+    only counts for that screen. A price far from what is already known waits until a second visitor gives the same one."""
+    rows, known, votes = [], {}, collections.Counter()
+    for r in sightings:
+        known.setdefault((r['cinema'], band_of(r['show_date'], r['show_time']), r['format']), []).append(float(r['price']))
+    have = {(r['cinema'], r['show_date'], r['show_time'], r['screen'], float(r['price'])) for r in sightings}
+    for d in docs:
+        votes[d.get('c'), d.get('d'), d.get('h'), float(d.get('p') or 0)] += 1
+    for d in docs:
+        try:
+            venue, date, clock, price = str(d['c']), str(d['d']), str(d['h']), round(float(d['p']), 2)
+            when = dt.datetime.strptime(f'{date} {clock}', '%Y-%m-%d %H:%M').replace(tzinfo=LONDON)
+            given = dt.datetime.fromisoformat(str(d['t'])[:19]).replace(tzinfo=dt.timezone.utc).astimezone(LONDON).date()
+        except (KeyError, ValueError):
+            continue
+        age = (NOW - when).days
+        if not (2 <= price <= 60 and -370 <= age <= 120) or not re.fullmatch(r'[a-z0-9._-]{3,80}', venue):
+            continue
+        shows = listings(venue)
+        if shows is None:
+            continue
+        screen, kind, source = re.sub(r'[^\w .&:-]', '', str(d['s']))[:30].strip(), re.sub(r'[^\w ]', '', str(d['f']))[:20], 'shared'
+        if when > NOW:
+            fits = [s for s in shows if s[0] == when]
+            exact = [s for s in fits if s[1] == screen] or (fits if len(fits) == 1 else [])
+            if not exact:
+                continue
+            screen, kind = exact[0][1], exact[0][2]
+        else:
+            source = 'shared, past'
+        near = known.get((venue, band_of(date, clock), kind))
+        if near and not min(near) * .6 <= price <= max(near) * 1.6 and votes[d['c'], d['d'], d['h'], float(d['p'])] < 2:
+            continue
+        key = (venue, date, clock, screen, price)
+        if key not in have:
+            have.add(key)
+            rows.append({'seen_on': min(given, when.date()).isoformat(), 'cinema': venue, 'show_date': date, 'show_time': clock,
+                         'screen': screen, 'format': kind, 'price': f'{price:g}', 'source': source})
+    return rows
+
+
+def read_shared(sightings):
+    ids, seen = None, {}
+
+    def listings(venue):
+        nonlocal ids
+        if ids is None:
+            index = json.loads(get('https://clusterflick.com/datasets/index.json'))
+            index = index.get('venues', index) if isinstance(index, dict) else index
+            ids = {v.get('id') if isinstance(v, dict) else v for v in index}
+        if venue not in ids:
+            return None
+        if venue not in seen:
+            seen[venue] = coming(venue)
+        return seen[venue]
+    return check_shared(shared_docs(), sightings, listings)
+
+
 def load(name):
     f = HERE / name
     return list(csv.DictReader(f.open(newline=''))) if f.exists() else []
@@ -256,6 +332,7 @@ def main():
         jobs = {v: pool.submit(attempt, read_rates, v) for v in PAGES}
         jobs[OMNIPLEX] = pool.submit(attempt, read_omniplex)
         jobs[BARBICAN] = pool.submit(attempt, read_barbican, BARBICAN, sightings)
+        given = pool.submit(attempt, read_shared, sightings)
         booking = {v: pool.submit(attempt, read_booking, v, sightings) for v in BOOKING}
     for venue, job in [*jobs.items(), *booking.items()]:
         found, problem = job.result()
@@ -278,6 +355,10 @@ def main():
                 log.append({'seen_on': TODAY, 'cinema': venue, 'rate': rate, 'price': f'{price:g}'})
                 latest[venue, rate] = price
                 print(f'{venue}: {rate} is now {price:.2f}')
+    found, problem = given.result()
+    status['shared by visitors'] = {'last_read': (status.get('shared by visitors') or {}).get('last_read') if problem else TODAY, 'problem': problem}
+    print(f'PROBLEM shared prices: {problem}' if problem else f'shared by visitors: {len(found)} new')
+    sightings += found or []
     save('rates.csv', ['seen_on', 'cinema', 'rate', 'price'], log)
     save('sightings.csv', SIGHT, sightings)
     (HERE / 'status.json').write_text(json.dumps(status, indent=1, sort_keys=True) + '\n')
@@ -286,7 +367,7 @@ def main():
     for (venue, rate), price in latest.items():
         rates.setdefault(venue, {})[rate] = price
     # Like for like: same cinema, weekday (or bank holiday), part of day, screen and format. Latest sighting wins.
-    # Prices checked by hand also stand, marked "about", for that cinema's other showings in the same band: Tuesday to
+    # Prices checked by hand or shared by visitors also stand, marked "about", for that cinema's other showings in the same band: Tuesday to
     # Thursday or Friday to Sunday (and bank holidays), evening or daytime. Mondays are often cheap, so they stand alone.
     # The same goes for prices read from booking pages, once showings on two dates in the band share one. The commonest is used there,
     # because these cinemas mix cheap family and club screenings in with ordinary ones.
@@ -302,7 +383,7 @@ def main():
         mixed = r['cinema'] in BOOKING or r['cinema'] == BARBICAN
         if mixed and r['source'] != 'checked by hand' and not r['format']:
             bands.setdefault((r['cinema'], band), {})[r['show_date'], r['show_time'], r['screen']] = (price, r['seen_on'])
-        if r['source'] == 'checked by hand' and not r['format']:
+        if r['source'] in ('checked by hand', 'shared') and not r['format'] and not mixed:
             about.setdefault(r['cinema'], {})[band] = [price, r['seen_on']]
         if not mixed:
             like.setdefault(r['cinema'], {})['|'.join((week, part, r['screen'], r['format']))] = [price, r['seen_on']]
@@ -312,10 +393,10 @@ def main():
         price = collections.Counter(p for p, _ in seen.values()).most_common(1)[0][0]
         if len({k[0] for k, (p, _) in seen.items() if p == price}) > 1:
             about.setdefault(venue, {})[band] = [price, max(d for p, d in seen.values() if p == price)]
-    read = [s['last_read'] for s in status.values() if s['last_read']]
+    read = [s['last_read'] for v, s in status.items() if v != 'shared by visitors' and s['last_read']]
     data = {'checked': max(read) if read else None, 'rates': rates, 'like': like, 'about': about, 'exact': exact}
     (HERE.parent / 'price-log.js').write_text('/* Made by log/collect.py. Do not edit. */\nconst PRICE_LOG=' + json.dumps(data, sort_keys=True, separators=(',', ':')) + ';\n')
-    old = [v for v, s in status.items() if not s['last_read'] or (NOW.date() - dt.date.fromisoformat(s['last_read'])).days > 7]
+    old = [v for v, s in status.items() if not s['last_read'] and v != 'shared by visitors' or s['last_read'] and (NOW.date() - dt.date.fromisoformat(s['last_read'])).days > 7]
     if old:
         print('Not read for over a week: ' + ', '.join(old))
     return bool(old)
