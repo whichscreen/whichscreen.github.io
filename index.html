@@ -269,7 +269,8 @@ footer p{margin:0 0 4px}
 ::view-transition-old(box),::view-transition-new(box){animation:.52s cubic-bezier(.4,0,.15,1) both;mix-blend-mode:normal;width:auto;height:auto;object-fit:none;object-position:0 0}
 ::view-transition-old(box){animation-name:boxout}::view-transition-new(box){animation-name:boxin}
 @keyframes boxout{from{transform:translateY(var(--out0))}to{transform:translateY(var(--out1))}}@keyframes boxin{from{transform:translateY(var(--in0))}}
-::view-transition-old(root),::view-transition-new(root){animation-duration:.22s}
+/* the new page fades in over the old one, which stays solid: fading both would dim whatever is the same on each */
+::view-transition-old(root){animation:none;mix-blend-mode:normal}::view-transition-new(root){animation:pagein .22s ease both;mix-blend-mode:normal}@keyframes pagein{from{opacity:0}}
 /* Genre colour schemes, picked at the top of settings. --film is how posters are graded. The TMDB logo keeps its own colours, as TMDB asks */
 [data-skin=noir]{--page:#000;--card:#141414;--lift:#262626;--ink:#fff;--soft:#bdbdbd;--line:#4a4a4a;--red:#fff;--hot:#cfcfcf;--on:#000;--redtext:#fff;--edge:#8c8c8c;--pick:#fff;--pickink:#000;--rank:#d9d9d9;--gold:#fff;--goldbg:#1f1f1f;--goldline:#9a9a9a;--hi:#fff;--picksoft:#000;--well:#000;--faint:#bdbdbd;--off:#8c8c8c;--star:#fff;--focus:#fff;--scrim:rgba(0,0,0,.45);--good:#fff;--goodbg:#333;--goodline:#fff;--film:grayscale(1) contrast(1.25)}
 [data-skin=horror]{--page:#050303;--card:#190a0a;--lift:#2c1111;--ink:#f3e8d8;--soft:#bda79b;--line:#571b1b;--red:#c4181b;--hot:#a11215;--on:#fff;--redtext:#ff7565;--edge:#946a66;--pick:#f3e8d8;--pickink:#1a0808;--rank:#c01418;--gold:#e9d6a8;--goldbg:#251a0d;--goldline:#8a6b35;--hi:#f3e8d8;--picksoft:#1a0808;--well:#050303;--faint:#bda79b;--off:#946a66;--star:#e9d6a8;--focus:#ff7565;--scrim:rgba(0,0,0,.45);--film:grayscale(.5) sepia(.75) hue-rotate(-42deg) saturate(2) contrast(1.12) brightness(.92)}
@@ -587,9 +588,18 @@ const artOf=id=>spare[id]||art[id]?.[0]||'';
 const seen=new Set(); // posters already faded in once
 const LALA={title:'La La Land',year:2016,id:313369},guise=f=>set.skin==='musical'?LALA:f; // the Musical colour scheme shows every film as this one
 const lost=new Set(); // looked for, but the poster service did not answer
+/* Pictures already loaded are kept and moved into the next drawing of the page. A new one, even of the same poster, starts blank for a moment */
+const POOL=new Map();
+function bank(...boxes){for(const x of boxes)for(const i of x.querySelectorAll('img')){if(!i.key)continue;const l=POOL.get(i.key)||[];POOL.delete(i.key);if(!l.includes(i))l.push(i);POOL.set(i.key,l)}
+  for(const k of POOL.keys()){if(POOL.size<=500)break;POOL.delete(k)}}
+const picture=key=>{const i=POOL.get(key)?.pop()||el('img',{alt:''});i.key=key;return i};
 function fill(n){if(n.querySelector('img'))return;const id=n.dataset.face||n.dataset.art,a=artOf(id);n.classList.toggle('bare',!a&&(!!art[id]||lost.has(+id)));if(!a)return;
-  const i=el('img',{alt:'',loading:n.dataset.now?'eager':'lazy',decoding:'async'});i.onerror=()=>{i.remove();n.classList.add('bare')};
-  if(!seen.has(a)){i.className='wait';i.onload=()=>{seen.add(a);i.className=''}}else{i.loading='eager';i.decoding='sync'}i.src=a;n.append(i)}
+  const i=picture(a);i.onerror=()=>{i.remove();n.classList.add('bare')};if(i.complete&&i.naturalWidth)seen.add(a);
+  if(!seen.has(a)){i.className='wait';i.decoding='async';i.loading=n.dataset.now?'eager':i.loading==='eager'&&i.src?'eager':'lazy';i.onload=()=>{seen.add(a);i.className=''}}else{i.className='';i.loading='eager';i.decoding='sync'}
+  if(!i.src)i.src=a;n.append(i)}
+/* Posters a little further along a row are fetched before they are swiped to, once the row is near the screen */
+const near=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting){near.unobserve(e.target);warm(e.target);e.target.addEventListener('scroll',()=>warm(e.target),{passive:true})}},{rootMargin:'500px 0px'});
+function warm(s){const w=s.children[0]?.offsetWidth+14||150,to=Math.ceil((s.scrollLeft+s.clientWidth)/w)+6;for(let k=s.warm||0;k<Math.min(to,s.children.length);k++){const i=s.children[k].querySelector('img');if(i)i.loading='eager'}s.warm=Math.max(s.warm||0,to)}
 function poster(f,now,g=f){const n=el('span',{className:'poster'},el('em',{textContent:g.title}));if(g!==f){n.dataset.face=g.id;wantArt(g.id)}if(f.id||g!==f){n.dataset.art=f.id;if(now)n.dataset.now=1;fill(n);wantArt(f.id)}else n.classList.add('bare');return n}
 
 /* ---------- Synopsis and director ---------- */
@@ -650,22 +660,24 @@ localStorage.removeItem('place')}catch{}
 const calm=matchMedia('(prefers-reduced-motion:reduce)'),moving=()=>typeof set.motion==='boolean'?set.motion:!calm.matches,
   dress=()=>document.documentElement.classList.toggle('move',moving());
 dress();calm.addEventListener('change',dress);
-let view='',since=0,wand=false;
+let view='',since=0,wand=false,intro='';
 function pace(){const k=film?film+'|'+day+'|'+pickTime+'|'+pickSize+'|'+wand:'home|'+day+'|'+!!$('q').value.trim();
   if(k!==view||!$('out').childElementCount){view=k;since=performance.now()}
   document.documentElement.style.setProperty('--gone',Math.round(since-performance.now())+'ms')}
 function stagger(){if(!moving())return;const go=(n,i)=>{n.classList.add('in');n.style.setProperty('--i',i)};
-  document.querySelectorAll('.hero h1,.hero p,.hero .main,.hero .poster').forEach((n,i)=>go(n,i));
+  if(!film){if(!intro)intro=view;else if(intro!==view)intro='done'}else if(intro)intro='done'; // the front page makes its entrance once a visit, so posters do not fade in again
+  if(film||intro===view)document.querySelectorAll('.hero h1,.hero p,.hero .main,.hero .poster').forEach((n,i)=>go(n,i));
   [...$('out').querySelectorAll('.cmp .stub')].slice(0,30).forEach((n,i)=>go(n,i*.4));
   [...$('out').querySelectorAll('.venue')].slice(0,7).forEach((n,i)=>go(n,i));
-  [...$('out').querySelectorAll('.row')].slice(0,2).forEach((s,j)=>{s.classList.add('still');[...s.querySelectorAll('li')].slice(0,9).forEach((n,i)=>go(n,i+j*2+1))})}
+  const rows=[...$('out').querySelectorAll('.row')].slice(0,2);for(const s of rows)s.classList.add('still');
+  if(film||intro===view)rows.forEach((s,j)=>{[...s.querySelectorAll('li')].slice(0,9).forEach((n,i)=>go(n,i+j*2+1))})}
 /* Moves between pages: the front page's heading box and the film's box push each other up, or down when going back */
 function glide(change,from,to,back){
   if(!moving()||!document.startViewTransition||document.hidden)return change();
   const name=(n,v)=>{if(n)n.style.viewTransitionName=v},was=from?.getBoundingClientRect(),bar=$('home').closest('.top').offsetHeight,seen=was&&was.bottom>bar,put=(k,n)=>document.documentElement.style.setProperty(k,n+'px');
   if(!seen)from=null;name(from,'box');let b;
   const t=document.startViewTransition(()=>{name(from,'');change();b=to();b?.querySelectorAll('.in').forEach(n=>n.classList.remove('in'));name(b,'box');
-    const next=b?b.offsetHeight:was?.height||0,at=seen&&b?was.top-bar:0,start=back?at-next:at+(seen?was.height:next);put('--out0',at);put('--in0',start);put('--out1',at-start)});
+    const next=b?b.offsetHeight:was?.height||0,at=seen&&b?was.top-b.getBoundingClientRect().top:0,start=back?at-next:at+(seen?was.height:next);put('--out0',at);put('--in0',start);put('--out1',at-start)});
   t.ready.catch(()=>{});t.finished.catch(()=>{}).then(()=>name(b,''));
 }
 const keep=()=>{try{localStorage.setItem('settings',JSON.stringify(set))}catch{}syncSoon()};
@@ -676,7 +688,13 @@ function go(ch){
   const h=new URLSearchParams();if(day)h.set('day',day);if(film)h.set('film',film);
   history.pushState(null,'',h.size?'#'+h:location.pathname+location.search);render();
 }
-addEventListener('popstate',()=>{read();render()});
+/* Where someone was on the front page (day, search, how far down, and how far along each row), kept while they look at a film */
+let homeLive=null,homeAt=null;
+const strips=()=>[...document.querySelectorAll('.row')].map(r=>{const s=r.querySelector('.strip');return[r.firstChild.textContent+(s?s.className:''),s]}).filter(x=>x[1]);
+function saveHome(){homeAt={day:homeLive.day,q:homeLive.q,y:scrollY,x:new Map(strips().map(([k,s])=>[k,s.scrollLeft]))};homeLive=null}
+function backHome(){const h=homeAt;homeAt=null;if(!h)return;if(h.day!==day||h.q!==$('q').value)return scrollTo(0,0);for(const[k,s]of strips())if(h.x.get(k))s.scrollLeft=h.x.get(k);scrollTo(0,h.y)}
+if('scrollRestoration'in history){history.scrollRestoration='manual';addEventListener('pagehide',()=>{history.scrollRestoration='auto'});addEventListener('pageshow',()=>{history.scrollRestoration='manual'})}
+addEventListener('popstate',()=>{const was=film;read();render();if(film&&film!==was)scrollTo(0,0)});
 const plural=(n,w)=>`${n} ${w}${n===1?'':'s'}`, shortDay=d=>say(d,{weekday:'short',day:'numeric',month:'short'});
 const firstDay=f=>{const m=daysFor(f),t=today();return day&&m.has(day)?day:!day&&[t,addDays(t,1)].find(d=>m.has(d))||''};
 const open=f=>glide(()=>{go({film:f.key,day:firstDay(f)});scrollTo(0,0);$('ftitle')?.focus({preventScroll:true})},document.querySelector('.hero'),()=>$('film'));
@@ -719,10 +737,11 @@ const rowOrder=()=>[...new Set([...(Array.isArray(set.rows)?set.rows:[]).filter(
 function row(title,list,big,ranked){ // the first row has the big posters, with numbers if it is the Top 10
   const strip=el(ranked?'ol':'ul',{className:'strip'+(big?' big':'')+(ranked?' ranked':'')},...list.map((x,i)=>card(x,ranked&&i+1)));
   const arrow=(c,t,l,d)=>{const b=el('button',{className:'arrow '+c,textContent:t,onclick:()=>strip.scrollBy({left:d*strip.clientWidth*.85,behavior:moving()?'smooth':'auto'})});b.setAttribute('aria-label',l+title);return b};
+  near.observe(strip);
   return[el('section',{className:'row'},el('h2',{textContent:title}),arrow('l','‹','Back in ',-1),arrow('r','›','More in ',1),strip)];
 }
 function hero(f,line,btn){
-  const h=el('section',{className:'hero'}),g=guise(f),blur=()=>{const a=artOf(g.id);if(a)h.prepend(el('img',{className:'blur',src:a,alt:''}));return a||art[g.id]};
+  const h=el('section',{className:'hero'}),g=guise(f),blur=()=>{const a=artOf(g.id);if(a){const i=picture('blur '+a);i.className='blur';if(!i.src)i.src=a;h.prepend(i)}return a||art[g.id]};
   h.append(el('div',{className:'wrap'},poster(f,true,g),el('div',{},el('h1',{textContent:g.title}),el('p',{textContent:line}),btn)));
   if(!blur()&&g.id){const w=setInterval(()=>{if(!h.isConnected||blur())clearInterval(w)},300)}
   return h;
@@ -890,7 +909,7 @@ function drawSkin(){if(!Object.hasOwn(SKINS,set.skin))set.skin='default';const o
 $('sskin').onchange=e=>{set.skin=e.target.value;keep();drawSkin();render();$('sform').onsubmit(e)}; // then the same as pressing Done
 drawSkin();
 $('snolan').onchange=e=>{set.nolan=e.target.checked;keep();if(!set.nolan)return render();
-  $('q').value='';$('settings').close();go({film:'',day:''});render();scrollTo(0,0);nolan()};
+  homeAt=null;$('q').value='';$('settings').close();go({film:'',day:''});render();scrollTo(0,0);nolan()};
 async function nolan(){ // only when the switch is turned on by hand, and never if the picture is slow to arrive
   $('nolan')?.remove();const i=el('img',{src:'nolan.jpg',alt:''}),box=el('div',{id:'nolan',onclick:()=>box.remove()},i);
   try{await Promise.race([i.decode(),new Promise((_,no)=>setTimeout(no,3000))])}catch{return}
@@ -1010,25 +1029,26 @@ function drawFilm(f){
 }
 let shown='',wandFor,moreDays=1;
 function render(){
-  const f=film&&films.get(film);
+  const f=film&&films.get(film);if(film&&homeLive)saveHome();bank($('hero'),$('out'));if(!f)bank($('film'));
   if(f?.key!==wandFor){wandFor=f?.key;wand=false;moreDays=1}if(!day)wand=false;
   pace();
   document.title=f?f.title+' in London':'Which Screen: London cinema times';
   document.documentElement.classList.toggle('isfilm',!!film);if(film)$('home').setAttribute('aria-label','Back to all films');else $('home').removeAttribute('aria-label');
   drawDays(f);$('filters').hidden=!f;
   if(!f){shown='';$('film').replaceChildren()}
-  if(!film){drawHome();return stagger()}
+  if(!film){drawHome();stagger();backHome();homeLive={day,q:$('q').value};return}
   $('hero').replaceChildren();
   if(!f)return $('out').replaceChildren(...(loading?[]:[el('div',{className:'empty'},el('p',{textContent:'This film has no upcoming London showings.'}),el('button',{className:'plain',textContent:'See all films',onclick:()=>go({film:''})}))]));
   const by=set.director&&directors(f).length?byline(directors(f)):'',line=by||set.director&&f.id?el('p',{className:'by',textContent:by||'\u00a0'}):null,sig=[f.key,f.title,yearOf(f),set.about,set.director,by].join('|');
   if(shown!==sig){shown=sig;const t=el('h1',{textContent:f.title+' ',id:'ftitle',tabIndex:-1});if(yearOf(f))t.append(el('small',{textContent:yearOf(f)}));
-    $('film').replaceChildren(el('div',{className:'wrap'},el('div',{className:'film'},poster(f,true),el('div',{},t,...(line?[line]:[]),...(set.about&&f.id?[story(f,by?null:line)]:[])))));
+    bank($('film'));$('film').replaceChildren(el('div',{className:'wrap'},el('div',{className:'film'},poster(f,true),el('div',{},t,...(line?[line]:[]),...(set.about&&f.id?[story(f,by?null:line)]:[])))));
     if(!set.about&&line&&!by)(about?shelf(f.id):Promise.resolve({})).then(x=>{const d=x[f.id]?.d;if(d?.length)line.textContent=byline(d);else line.hidden=true})}
   drawFilters();drawFilm(f);stagger();locate();
 }
-let timer;$('q').oninput=()=>{clearTimeout(timer);timer=setTimeout(()=>{if(film)go({film:'',day:''});else render();scrollTo(0,0)},140)};
+let timer;$('q').oninput=()=>{clearTimeout(timer);timer=setTimeout(()=>{homeAt=null;if(film)go({film:'',day:''});else render();scrollTo(0,0)},140)};
 $('q').onkeydown=e=>{if(e.key==='Enter')e.target.blur()};
-function leave(){glide(()=>{$('q').value='';go({film:'',day:''});scrollTo(0,0)},$('film'),()=>document.querySelector('.hero'),true)}
+function leave(){const h=homeAt,on=h&&h.day>=today()?h.day:'',boxed=!set.nolan&&!(h&&(h.q.trim()||h.y>=$('film').offsetHeight)); // boxed: the heading will be in view to slide in
+  glide(()=>{$('q').value=h?h.q:'';go({film:'',day:on});if(!h)scrollTo(0,0)},boxed?$('film'):null,()=>boxed?document.querySelector('.hero'):null,true)}
 $('home').onclick=()=>{if(film)return leave();$('q').value='';if(set.nolan){set.nolan=false;keep()}go({film:'',day:''});render();scrollTo(0,0)};
 if(typeof PRICE_LOG!=='undefined'&&PRICE_LOG.checked)$('pdate').textContent=', last checked '+new Intl.DateTimeFormat('en-GB',{timeZone:'UTC',day:'numeric',month:'long'}).format(noon(PRICE_LOG.checked));
 pullSpare();dressSite();read();render();load();pullSite();
