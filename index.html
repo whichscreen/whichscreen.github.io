@@ -45,20 +45,19 @@ h1,h2,h3{margin:0;overflow-wrap:anywhere}
 .search::placeholder{color:#696164}
 .hero{position:relative;overflow:hidden;isolation:isolate;background:var(--card)}
 .hero .blur{position:absolute;inset:-60px;z-index:-1;width:calc(100% + 120px);height:calc(100% + 120px);object-fit:cover;filter:blur(38px) brightness(.42) saturate(1.25)}
-.hero .wrap{display:flex;gap:32px;align-items:center;padding-top:22px;padding-bottom:22px}
-.hero .poster{flex:0 0 150px}
+/* The heading on the front page and the box on a film's page share one size, so the days below are in the same place on both */
+:root{--pw:150px;--pad:22px;--gap:32px;--box:calc(var(--pw)*1.5 + var(--pad)*2)}
+.hero .wrap{display:flex;gap:var(--gap);align-items:center;height:var(--box);padding-top:var(--pad);padding-bottom:var(--pad)}
+.hero .poster,.film .poster{flex:0 0 var(--pw)}
+.hero h1,.film:not(.all) h1,.film:not(.all) .by{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
 .hero h1{font:700 clamp(1.65rem,4.6vw,3rem)/1.06 var(--display);letter-spacing:-.02em;text-wrap:balance}
 .hero p{margin:10px 0 20px;font-size:1.05rem;color:var(--ink)}
-.film{--pw:114px;display:flex;gap:16px;align-items:flex-start;padding:16px 0 6px}
-.film>div{flex:1;min-width:0;align-self:center}
-/* The poster is as tall as the words beside it, within reason: opening a long synopsis does not stretch it */
-.film .poster{flex:0 0 var(--pw);align-self:stretch;aspect-ratio:auto;min-height:calc(var(--pw)*1.5);max-height:calc(var(--pw)*1.78)}
-.film .poster em{font-size:.95rem;padding:8px}
-.film:not(:has(.story)){--pw:60px;align-items:center}.film:not(:has(.story)) .poster em{font-size:0;padding:0;border-width:3px}
+.film{display:flex;gap:var(--gap);align-items:center;padding:var(--pad) 0;height:var(--box)}.film.all{height:auto;align-items:flex-start}
+.film>div{flex:1;min-width:0}.film:not(:has(.story)) h1{-webkit-line-clamp:4!important}
 .film h1{font:700 clamp(1.25rem,3.6vw,1.8rem)/1.15 var(--display);letter-spacing:-.015em;overflow-wrap:break-word}
 .film h1 small{letter-spacing:0;font:400 .95rem system-ui,sans-serif;color:var(--soft)}
 .film .by{margin:3px 0 0;font-size:.92rem;line-height:1.35}
-.story{max-width:74ch;padding-top:7px;font-size:.86rem;line-height:1.42;color:var(--soft)}.story p{margin:0}.story.wait{min-height:7em}
+.story{max-width:74ch;padding-top:7px;font-size:.86rem;line-height:1.42;color:var(--soft)}.story p{margin:0}.film:not(.all) .story p{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden}.story.wait{min-height:7em}
 .story .src{display:flex;gap:16px;align-items:center;font-size:.78rem;color:var(--faint)}.story .src a{color:inherit;padding:6px 0}.story .link[hidden]{display:none}
 .back{flex:0 0 40px;height:44px;margin-left:-8px;border:0;border-radius:6px;background:none;font-size:1.8rem;line-height:1}
 .back:hover{background:var(--card)}
@@ -157,9 +156,9 @@ footer p{margin:0 0 4px}
 @media (max-width:620px){
   .pickdate{position:static;box-shadow:none}
   .wrap{padding-left:14px;padding-right:14px}.top .wrap{gap:8px}.brand{--fold:.65;font-size:.98rem;line-height:1.1;width:min-content;min-width:44px;margin-right:4px}.search{flex:1}
-  .hero .wrap{gap:16px;padding-top:16px;padding-bottom:16px}.hero .poster{flex-basis:96px}
-  .story p:not(.all){display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden}.film{--pw:112px;gap:14px;padding-top:14px}
-  .hero p{font-size:.98rem;margin:6px 0 12px}.main{padding:9px 20px}
+  
+  :root{--pw:112px;--pad:14px;--gap:16px}
+  .hero p{font-size:.95rem;line-height:1.35;margin:5px 0 11px}.main{padding:9px 20px}
   .when{width:100%}.chips{flex:1}.chip{flex:1 1 auto;padding:5px 4px}.wand{padding:0 10px}.wand[aria-pressed=false] span{display:none}
   .cmp .stub{padding:4px 7px 5px}.cmp thead th{top:55px;font-size:.84rem;letter-spacing:-.02em}
  .cost{max-width:none;flex-basis:100%}
@@ -624,11 +623,13 @@ const byline=l=>(l.length>1?'Directors: ':'Director: ')+listed(l.length>4?[...l.
 const listed=l=>l.length>1?l.slice(0,-1).join(', ')+' and '+l[l.length-1]:l[0]||'';
 function story(f,by){ // by: the line for the directors, still empty when no cinema names one
   const box=el('div',{className:'story wait'}),put=x=>{box.classList.remove('wait');if(by&&x?.d?.length)by.textContent=byline(x.d);else if(by)by.hidden=true;if(!x?.t)return box.remove();
-    const p=el('p',{textContent:x.t}),more=el('button',{className:'link',textContent:'More',hidden:true,onclick:()=>{const on=p.classList.toggle('all');more.textContent=on?'Less':'More';more.setAttribute('aria-expanded',on)}}),
+    const p=el('p',{textContent:x.t}),more=el('button',{className:'link',textContent:'More',hidden:true,onclick:()=>{const on=box.closest('.film').classList.toggle('all');more.textContent=on?'Less':'More';more.setAttribute('aria-expanded',on)}}),
       a=el('a',{textContent:'From '+(x.n?'Wikipedia':'TMDB'),...away(x.n?'https://en.wikipedia.org/wiki/'+encodeURIComponent(x.n.replace(/ /g,'_')):'https://www.themoviedb.org/movie/'+f.id)});
     more.setAttribute('aria-expanded',false);more.setAttribute('aria-label','More of the synopsis');a.setAttribute('aria-label',`Read about this film on ${x.n?'Wikipedia':'TMDB'} (opens in a new tab)`);
     box.replaceChildren(p,el('div',{className:'src'},more,a));
-    box.fit=()=>{if(!p.classList.contains('all'))more.hidden=p.scrollHeight<=p.clientHeight+2};requestAnimationFrame(box.fit)};
+    box.fit=()=>{const w=box.closest('.film');if(!w||w.classList.contains('all'))return; // as many lines as the box has room for
+      const all=[...w.querySelectorAll('h1,.by'),p],room=w.querySelector('.poster').offsetHeight-(box.parentElement.offsetHeight-p.offsetHeight);
+      p.style.webkitLineClamp=Math.max(1,Math.floor(room/parseFloat(getComputedStyle(p).lineHeight)));more.hidden=all.every(n=>n.scrollHeight<n.clientHeight+10)};requestAnimationFrame(box.fit)};
   if(TALES.has(f.id))put(TALES.get(f.id));
   else tale(f.id).then(x=>{TALES.set(f.id,x);put(x)},()=>put(null)); // no answer: leave it out, and try again next time
   return box}
