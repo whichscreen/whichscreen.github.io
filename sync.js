@@ -1,7 +1,6 @@
 'use strict';
 /* Optional sign-in, so settings follow a person between devices. Nothing from Firebase loads until someone opens the sync screen
-   or is already signed in. The config below is meant to be public: firestore.rules is what protects the data. */
-const FIREBASE='https://www.gstatic.com/firebasejs/13.5.1/firebase-',FIREBASE_CONFIG={apiKey:'AIzaSyD1FWSXblI9yj6LXB2nk5tepDPlrv9sVqU',authDomain:'which-screen.firebaseapp.com',projectId:'which-screen',appId:'1:733322128098:web:7b38d9cab6eaea7c43ccbb'};
+   or is already signed in. The config is in site.js. */
 let cloudReady,liveCloud=null;
 /* {user(), signIn(), signOut(), fresh(), change(fn), share(price), wipe()}. change(fn) gives fn the saved text, or null, and saves what it returns unless that is null. */
 let connect=async()=>{

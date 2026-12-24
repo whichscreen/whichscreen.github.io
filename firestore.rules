@@ -3,6 +3,46 @@ service cloud.firestore {
   match /databases/{database}/documents {
     function mine(uid) { return request.auth != null && request.auth.uid == uid; }
 
+    // The person who runs the site. Accounts are listed in /admins, which can only be changed in the Firebase console, never from the web.
+    // The Google sign-in has to be less than an hour old.
+    function admin() {
+      return request.auth != null
+        && request.auth.token.firebase.sign_in_provider == 'google.com'
+        && request.auth.token.email_verified == true
+        && request.time.toMillis() - request.auth.token.auth_time * 1000 < 3600000
+        && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+    function sharingOn() {
+      return !exists(/databases/$(database)/documents/site/config)
+        || get(/databases/$(database)/documents/site/config).data.sharing == true;
+    }
+    match /admins/{uid} {
+      allow get: if mine(uid);
+    }
+    // Site-wide settings from /dev/. Every change has to be recorded in /changes in the same step, and records cannot be edited or removed.
+    match /site/config {
+      allow get: if true;
+      allow create, update: if admin()
+        && request.resource.data.keys().hasOnly(['s', 'sharing', 'log', 't'])
+        && request.resource.data.keys().hasAll(['s', 'sharing', 'log', 't'])
+        && request.resource.data.s is string && request.resource.data.s.size() < 30000
+        && request.resource.data.sharing is bool
+        && request.resource.data.t == request.time
+        && request.resource.data.log is string && request.resource.data.log.size() == 20
+        && !exists(/databases/$(database)/documents/changes/$(request.resource.data.log))
+        && getAfter(/databases/$(database)/documents/changes/$(request.resource.data.log)).data.s == request.resource.data.s;
+    }
+    match /changes/{id} {
+      allow get, list: if admin();
+      allow create: if admin()
+        && request.resource.data.keys().hasOnly(['s', 'by', 't'])
+        && request.resource.data.keys().hasAll(['s', 'by', 't'])
+        && request.resource.data.by == request.auth.uid
+        && request.resource.data.t == request.time
+        && getAfter(/databases/$(database)/documents/site/config).data.log == id
+        && getAfter(/databases/$(database)/documents/site/config).data.s == request.resource.data.s;
+    }
+
     // One small document per person, which only that person can read, change or delete. Everything else stays locked.
     match /users/{uid} {
       allow get, delete: if mine(uid);
@@ -31,10 +71,11 @@ service cloud.firestore {
         || (step() && request.resource.data.n == (resource.data.t.date() == request.time.date() ? resource.data.n + 1 : 1)));
     }
     // Prices people share. Anyone can read them. Adding one needs a sign-in, and has to move that account's tally on in the same step,
-    // so each price is counted. Nobody can change or remove one. log/collect.py decides which ones to believe.
+    // so each price is counted. Nobody can change one, and only the person who runs the site can remove one. log/collect.py decides which ones to believe.
     match /prices/{id} {
       allow list: if request.query.limit <= 300;
-      allow create: if request.auth != null
+      allow delete: if admin();
+      allow create: if request.auth != null && sharingOn()
         && getAfter(/databases/$(database)/documents/tally/$(request.auth.uid)).data.id == id
         && getAfter(/databases/$(database)/documents/tally/$(request.auth.uid)).data.t == request.time
         && request.resource.data.keys().hasOnly(['c', 'd', 'h', 's', 'f', 'p', 't'])

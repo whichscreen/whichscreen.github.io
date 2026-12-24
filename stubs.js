@@ -80,7 +80,7 @@ async function readFile(f){
   if(!/\.(eml|txt)$/i.test(f.name)&&!/^(text\/|message\/)/.test(f.type)){stubNote='Choose a PDF or a saved email.';return drawStubs()}
   let t='';for(let i=0;i<u.length;i+=32768)t+=String.fromCharCode(...u.subarray(i,i+32768)); // one character for each byte, as the email parts name their own alphabets
   gotMail(/\.eml$/i.test(f.name)?t:new TextDecoder().decode(u))}
-const showStubs=()=>{if($('settings').open)pane('stubs');else openSettings('stubs')};
+const showStubs=()=>{if(!SITE.stubs)return toast('Ticket stubs are off for now.');if($('settings').open)pane('stubs');else openSettings('stubs')};
 const listingsIn=async()=>{for(let i=0;i<100&&(loading||!films.size);i++)await new Promise(r=>setTimeout(r,150))}; // cinema and film names come from the listings
 /* The share shortcut on an iPhone opens this page with the email after #stub=. That part of an address is never sent to a website,
    and it is cleared straight away. It only fills in the form: nothing is saved or shared until the person says so. */
@@ -91,7 +91,7 @@ async function fromLink(){if(!location.hash.startsWith('#stub='))return;let t=lo
 async function sharePrice(x){const c=await cloud();if(!c.user())throw Object.assign(Error('signed out'),{code:'signed-out'});await c.share({c:x.v,d:x.d,h:x.h,s:(x.s||'').trim().slice(0,30),f:x.k||'',p:x.p})}
 /* Why a form cannot be shared, or nothing if it can. The booking has to be as the email had it, and the price has to fit its total */
 function whyNot(x){const m=x.mail,p=stubPrice(x.p),old=(set.stubs||[]).find(y=>stubKey(y)===stubKey(x));
-  if(x.type!=='adult')return'Only full-price adult tickets are shared.';if(old&&old.sent)return'You have already shared the price of this one.';
+  if(!SITE.sharing)return'Sharing is paused for now.';if(x.type!=='adult')return'Only full-price adult tickets are shared.';if(old&&old.sent)return'You have already shared the price of this one.';
   if(!m.v||!m.d||!m.h||m.v!==x.v||m.d!==x.d||m.h!==x.h)return'The cinema, date and time have to come from the email to be shared.';
   if(p!=null&&m.total&&String(m.p)!==String(x.p)&&(p>m.total+.005||m.count&&p<m.total/m.count-.005))return'That price does not fit the total in the email, so it can be kept but not shared.';return''}
 const shareFail=e=>/permission/.test(e.code)?'The price could not be shared (permission-denied).':e.code==='daily-limit'?'You have shared 10 prices today, which is the most for one day.':e.code==='signed-out'?'Sign in again to share it.':'The price could not be shared. Check your connection and try again.';

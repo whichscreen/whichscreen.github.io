@@ -290,6 +290,15 @@ def check_shared(docs, sightings, listings):
     return rows
 
 
+def taken_back(sightings, docs):
+    """Shared prices already in the log that have since been removed from the database at /dev/. Only looks where the database still would."""
+    have = {(d.get('c'), d.get('d'), d.get('h'), round(float(d.get('p') or 0), 2)) for d in docs}
+    since = (NOW.date() - dt.timedelta(days=25)).isoformat()
+    gone = [r for r in sightings if r['source'].startswith('shared') and r['seen_on'] >= since
+            and (r['cinema'], r['show_date'], r['show_time'], round(float(r['price']), 2)) not in have]
+    return [] if len(docs) >= 300 or len(gone) > 50 else gone  # too many at once looks like a fault, not a decision
+
+
 def read_shared(sightings):
     ids, seen = None, {}
 
@@ -304,7 +313,9 @@ def read_shared(sightings):
         if venue not in seen:
             seen[venue] = coming(venue)
         return seen[venue]
-    return check_shared(shared_docs(), sightings, listings)
+    docs = shared_docs()
+    gone = taken_back(sightings, docs)
+    return check_shared(docs, [r for r in sightings if r not in gone], listings), gone
 
 
 def load(name):
@@ -359,10 +370,11 @@ def main():
                 log.append({'seen_on': TODAY, 'cinema': venue, 'rate': rate, 'price': f'{price:g}'})
                 latest[venue, rate] = price
                 print(f'{venue}: {rate} is now {price:.2f}')
-    found, problem = given.result()
+    both, problem = given.result()
+    found, gone = both or ([], [])
     status['shared by visitors'] = {'last_read': (status.get('shared by visitors') or {}).get('last_read') if problem else TODAY, 'problem': problem}
-    print(f'PROBLEM shared prices: {problem}' if problem else f'shared by visitors: {len(found)} new')
-    sightings += found or []
+    print(f'PROBLEM shared prices: {problem}' if problem else f'shared by visitors: {len(found)} new, {len(gone)} removed')
+    sightings = [r for r in sightings if r not in gone] + found
     save('rates.csv', ['seen_on', 'cinema', 'rate', 'price'], log)
     save('sightings.csv', SIGHT, sightings)
     (HERE / 'status.json').write_text(json.dumps(status, indent=1, sort_keys=True) + '\n')

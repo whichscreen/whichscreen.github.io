@@ -183,6 +183,7 @@ footer p{margin:0 0 4px}
 .stubgrid input,#sb-paste{min-height:42px;padding:8px 12px;border:1px solid #81777b;border-radius:6px;background:#171314;color:inherit;font:inherit;color-scheme:dark;-webkit-appearance:none;appearance:none}
 .how{margin:12px 0}.how summary{min-height:36px;display:list-item;align-content:center;cursor:pointer}
 .stubgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.stubgrid>div{min-width:0}.stubgrid .wide{grid-column:1/-1}.stubgrid input,.stubgrid select,#sb-paste{width:100%;min-width:0;box-sizing:border-box}
+#notice{display:flex;align-items:center;gap:8px;margin:14px 0 0;padding:8px 6px 8px 16px;border:1px solid var(--line);border-left:4px solid var(--red);border-radius:8px;background:var(--card)}#notice[hidden]{display:none}#notice p{flex:1;margin:0;overflow-wrap:anywhere}#notice button{width:40px;height:40px;border:0;background:none;color:inherit;font-size:1.3rem}
 #stublist{list-style:none;margin:14px 0;padding:0}.keep{display:flex;justify-content:space-between;gap:12px;margin:0 0 10px;padding:12px 8px 12px 18px;border:1px solid var(--line);border-left:5px dotted #e11d3f;border-radius:4px;background:#171314;overflow-wrap:anywhere}.keep>div:first-child>*{display:block}.keep small,.keep span{color:var(--soft)}.keep .end{display:flex;align-items:center;gap:4px;flex:none}.keep button{width:40px;height:40px;border:0;background:none;color:inherit;font-size:1.2rem}
 #toast{position:fixed;left:50%;bottom:22px;z-index:9;width:max-content;max-width:calc(100vw - 28px);padding:11px 18px;border-radius:8px;background:#f6f2f3;color:#171314;font-weight:600;opacity:0;visibility:hidden;transform:translate(-50%,14px)}
 #toast.on{opacity:1;visibility:visible;transform:translate(-50%,0)}
@@ -242,6 +243,7 @@ footer p{margin:0 0 4px}
 </div></div>
 <div id="hero"></div>
 <main class="wrap">
+  <div id="notice" hidden><p></p><button type="button" aria-label="Close this message">×</button></div>
   <div id="film"></div>
   <div class="days" id="days" role="group" aria-label="Day"></div>
   <div class="status" id="status" role="status" hidden></div>
@@ -341,7 +343,8 @@ footer p{margin:0 0 4px}
 <script src="prices.js?4"></script>
 <script src="members.js?2"></script>
 <script src="screens.js?1"></script>
-<script src="sync.js?5"></script>
+<script src="site.js?1"></script>
+<script src="sync.js?6"></script>
 <script>
 'use strict';
 const BASE='https://clusterflick.com/datasets/';
@@ -362,7 +365,7 @@ const today=()=>dayOf(Date.now());
 
 /* ---------- Listings: V = venues, R = rows of one listing each ---------- */
 const EVENT=/\b(NT Live|National Theatre|RBO|Royal (Ballet|Opera)|Met(ropolitan)? Opera|Exhibition on Screen|Marathon|Quiz|Double Bill|Triple Bill|Sing-?-?a?-?along|Panto|Concert)\b/i;
-let V={},R=[],films=new Map(),loading=true,failed=0,stale=false,published='';
+let V={},ROWS=[],films=new Map(),loading=true,failed=0,stale=false,published='';
 const FILMISH=new Set(['movie','shorts','multiple-movies','tv']);
 const norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/&/g,'and').replace(/['’‘]/g,'').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
 function tidy(t){
@@ -392,8 +395,18 @@ function compact(vid,list){
   }
   return rows;
 }
+/* Site-wide settings from site.js: hidden cinemas and films, corrected prices, a message, and switches */
+let SITE=cleanSite();try{SITE=readSite(localStorage.getItem('site'))}catch{}
+function fixed(s){if(!SITE.fixes.length)return null;const d=dayOf(s.t),w=new Date(d+'T12:00:00Z').getUTCDay(),h=+fTime.format(s.t).slice(0,2),part=BANK_HOLIDAYS.has(d)||w===0||w===6?'end':h>=17||h<5?'we':'wd';
+  if(s.special||s.tags.some(t=>PREMIUM.test(t)))return null;const on=SITE.fixes.filter(f=>f.v===s.v&&d<=f.to);return(on.find(f=>f.w===part)||on.find(f=>f.w==='all'))?.p??null}
+function dressSite(){let seen='';try{seen=localStorage.getItem('noticeSeen')}catch{}$('notice').hidden=!SITE.notice||seen===SITE.notice;$('notice').firstElementChild.textContent=SITE.notice;
+  document.querySelector('[data-pane="stubs"]').hidden=!SITE.stubs;document.querySelector('[data-pane="sync"]').hidden=!SITE.sync&&!syncing()}
+$('notice').lastElementChild.onclick=()=>{$('notice').hidden=true;try{localStorage.setItem('noticeSeen',SITE.notice)}catch{}};
+async function pullSite(){try{const r=await fetch(`https://firestore.googleapis.com/v1/projects/${FIREBASE_CONFIG.projectId}/databases/(default)/documents/site/config`,{credentials:'omit',cache:'no-store'});
+  if(!r.ok)return;const now=readSite((await r.json()).fields.s.stringValue),was=JSON.stringify(SITE),is=JSON.stringify(now);if(was===is)return;
+  SITE=now;try{localStorage.setItem('site',is)}catch{}dressSite();if(films.size){rebuild();render()}}catch{}}
 function rebuild(){
-  films=new Map();
+  films=new Map();const off=new Set(SITE.cinemas),gone=new Set(SITE.films.map(norm)),R=ROWS.filter(r=>!off.has(r.v));
   const get=k=>{let f=films.get(k);if(!f)films.set(k,f={key:k,votes:new Map(),years:new Map(),shows:[],kids:0,n:0,id:0,seen:new Set()});return f};
   const add=(f,r,bill)=>{for(const[t,u,sold,tags,scr]of r.p){
     if(!/^https?:\/\//i.test(u))continue;
@@ -420,6 +433,7 @@ function rebuild(){
     f.find=' '+norm([...f.votes.keys()].join(' '));
     f.shows.sort((a,b)=>a.t-b.t); f.days=null; delete f.seen;
   }
+  if(gone.size)for(const[k,f]of films)if(gone.has(norm(f.title)))films.delete(k);
 }
 function daysFor(f){ // upcoming showings by day
   const now=Date.now();
@@ -436,7 +450,7 @@ async function json(path,tries=2){
 async function load(){
   loading=true;failed=0;stale=false;status('Getting the latest listings',0);
   let old=null;try{old=await db('readonly',s=>s.get('data2'))}catch{}
-  if(old){V=old.V;R=old.R;published=old.published;rebuild();render()}
+  if(old){V=old.V;ROWS=old.R;published=old.published;rebuild();render()}
   try{
     const rel=(await json('latest.json')).releases.data;
     if(old&&old.tag===rel.tag){loading=false;return finish()}
@@ -444,7 +458,7 @@ async function load(){
     const rank=t=>t==='Cinema'?0:1; ids.sort((a,b)=>rank(idx[a].type)-rank(idx[b].type));
     const nv={},rows=[];
     for(const i of ids){const x=idx[i];nv[i]={n:x.name,a:(x.address||'').replace(/, UK$/,''),k:x.type,g:x.geo?[x.geo.lat,x.geo.lon]:null}}
-    if(!old){V=nv;R=rows}
+    if(!old){V=nv;ROWS=rows}
     const cinemas=ids.filter(i=>idx[i].type==='Cinema').length;
     let next=0,done=0;
     const work=async()=>{while(next<ids.length){const i=ids[next++];
@@ -454,9 +468,9 @@ async function load(){
     }};
     await Promise.all(Array.from({length:10},work));
     if(failed>ids.length/4)throw Error('too many failures');
-    V=nv;R=rows;published=rel.publishedAt;loading=false;rebuild();
-    if(!failed)db('readwrite',s=>s.delete('data')&&s.put({tag:rel.tag,published,V,R},'data2')).catch(()=>{});
-  }catch(e){console.error(e);stale=true;loading=false;if(old){V=old.V;R=old.R;rebuild()}}
+    V=nv;ROWS=rows;published=rel.publishedAt;loading=false;rebuild();
+    if(!failed)db('readwrite',s=>s.delete('data')&&s.put({tag:rel.tag,published,V,R:ROWS},'data2')).catch(()=>{});
+  }catch(e){console.error(e);stale=true;loading=false;if(old){V=old.V;ROWS=old.R;rebuild()}}
   finish();
 }
 function status(text,part){const s=$('status');s.hidden=false;let l=s.querySelector('span'),p=s.querySelector('progress');
@@ -465,7 +479,7 @@ function status(text,part){const s=$('status');s.hidden=false;let l=s.querySelec
 function finish(){
   const s=$('status');s.hidden=true;s.replaceChildren();
   if(stale||failed){s.hidden=false;
-    s.append(stale?(R.length?'Could not reach the listings service, so some times may be missing or out of date. ':'Could not reach the listings service. Check your connection. ')
+    s.append(stale?(ROWS.length?'Could not reach the listings service, so some times may be missing or out of date. ':'Could not reach the listings service. Check your connection. ')
       :`${failed} venue${failed>1?'s':''} did not load, so some showings may be missing. `,el('button',{className:'plain',textContent:'Try again',onclick:load}))}
   if(published)$('fresh').textContent='Listings updated '+new Intl.DateTimeFormat('en-GB',{timeZone:TZ,weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}).format(new Date(published))+'.';
   render();
@@ -733,7 +747,7 @@ $('ssort').onchange=e=>{set.sort=e.target.value;keep();render()};
 $('sform').onsubmit=async e=>{e.preventDefault();if(await addPlace())$('settings').close();else pane('main')};
 $('settings').onclick=e=>{if(e.target===$('settings'))$('settings').close()};
 const PREMIUM=/IMAX|4DX|ScreenX|Dolby|Q&A|Premiere|Live score|conversation|Panel|Multi-film|3D/;
-const facts=s=>[s,dayOf(s.t),fTime.format(s.t),!s.special&&!s.tags.some(t=>PREMIUM.test(t))],usual=s=>priceOf(...facts(s)),isAbout=s=>{const a=facts(s);return firmPrice(...a)==null&&aboutPrice(...a)!=null};
+const facts=s=>[s,dayOf(s.t),fTime.format(s.t),!s.special&&!s.tags.some(t=>PREMIUM.test(t))],usual=s=>fixed(s)??priceOf(...facts(s)),isAbout=s=>{if(fixed(s)!=null)return false;const a=facts(s);return firmPrice(...a)==null&&aboutPrice(...a)!=null};
 const price=s=>{const d=deal(s);return d&&d.c!=null?d.c:d&&d.t==='Extra to pay'?null:usual(s)};
 const money=(s,c,spoken)=>{const d=deal(s),mem=d&&d.c===c,n=Number.isInteger(c)?c:c.toFixed(2);if(mem&&c===0)return'Included';
   if(isAbout(s)&&(!mem||d.from)){const p='£'+Math.round(c);return spoken?'about '+p:set.approx==='ish'?p+'ish':'≈'+p}
@@ -851,11 +865,11 @@ let timer;$('q').oninput=()=>{clearTimeout(timer);timer=setTimeout(()=>{if(film)
 $('q').onkeydown=e=>{if(e.key==='Enter')e.target.blur()};
 $('home').onclick=()=>{$('q').value='';go({film:'',day:''});scrollTo(0,0)};
 if(typeof PRICE_LOG!=='undefined'&&PRICE_LOG.checked)$('pdate').textContent=', last checked '+new Intl.DateTimeFormat('en-GB',{timeZone:'UTC',day:'numeric',month:'long'}).format(noon(PRICE_LOG.checked));
-read();render();load();
+dressSite();read();render();load();pullSite();
 if(syncing())addEventListener('load',()=>setTimeout(runSync,600)); // the listings come first
 /* The Christmas greeting, only for someone arriving from /luke/. The address is tidied at once, so refreshing or saving it gives the normal page. */
 if(location.search==='?luke'){history.replaceState(history.state,'',location.pathname+location.hash);document.head.append(el('script',{src:'luke/snow.js'}))}
 </script>
-<script src="stubs.js?4"></script>
+<script src="stubs.js?5"></script>
 </body>
 </html>
