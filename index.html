@@ -8,6 +8,12 @@
 <meta name="description" content="Pick a film and a day, and see every London cinema showing it, with booking links.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%238f1224'/%3E%3Cpath d='M5 10h22v4a2 2 0 0 0 0 4v4H5v-4a2 2 0 0 0 0-4z' fill='%23fff'/%3E%3C/svg%3E">
 <style>
+/* Downloaded only when chosen, or when settings opens to show them */
+@font-face{font-family:"WS Figtree";src:url(fonts/figtree.woff2) format("woff2");font-weight:700;font-display:swap}
+@font-face{font-family:"WS Urbanist";src:url(fonts/urbanist.woff2) format("woff2");font-weight:700;font-display:swap}
+@font-face{font-family:"WS Plus Jakarta Sans";src:url(fonts/jakarta.woff2) format("woff2");font-weight:700;font-display:swap}
+@font-face{font-family:"WS Red Hat Display";src:url(fonts/redhat.woff2) format("woff2");font-weight:700;font-display:swap}
+@font-face{font-family:"WS Bricolage Grotesque";src:url(fonts/bricolage.woff2) format("woff2");font-weight:700;font-display:swap}
 :root{color-scheme:dark;--page:#121011;--card:#1e1a1c;--lift:#2b2628;--ink:#f6f2f3;--soft:#b8afb2;--line:#3d3639;--red:#e0233c;--redtext:#ff8492;--focus:#8fc1ff;
   --display:"Avenir Next",Avenir,"Segoe UI",system-ui,sans-serif;
   --narrow:"Avenir Next Condensed","Roboto Condensed","sans-serif-condensed","Arial Narrow",system-ui,sans-serif}
@@ -99,6 +105,8 @@ dialog .two{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:18
 #accounts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .acct{display:grid;place-items:center;min-height:42px;padding:4px 6px;border:1px solid #81777b;border-radius:6px;background:var(--page);color:var(--ink);text-decoration:none;font-size:.95rem}
 .acct:hover{border-color:#fff}
+#fonts{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+#fonts button{min-height:42px;padding:4px 6px;font-size:1rem;font-weight:700;line-height:1.15;letter-spacing:-.015em}
 .hint{margin:6px 0 0;color:var(--soft);font-size:.88rem}
 .head{display:flex;flex-wrap:wrap;gap:2px 14px;align-items:center;justify-content:space-between;color:var(--soft);font-size:.95rem;margin:0 0 8px}
 .head h2{margin:0;font:600 1rem/1.4 system-ui,sans-serif;color:var(--ink)}
@@ -127,7 +135,7 @@ footer{margin:44px 0 20px;color:#857b7f;font-size:.72rem;line-height:1.5}
 footer p{margin:0 0 4px}
 @media (max-width:620px){
   .pickdate{position:static;box-shadow:none}
-  .wrap{padding-left:14px;padding-right:14px}.top .wrap{gap:8px}.brand{font-size:.98rem;line-height:1.1;width:56px;margin-right:4px}.search{flex:1}
+  .wrap{padding-left:14px;padding-right:14px}.top .wrap{gap:8px}.brand{font-size:.98rem;line-height:1.1;width:min-content;margin-right:4px}.search{flex:1}
   .hero .wrap{gap:16px;padding-top:16px;padding-bottom:16px}.hero .poster{flex-basis:96px}
   .hero p{font-size:.98rem;margin:6px 0 12px}.main{padding:9px 20px}
   .chips{width:100%}.chip{flex:1 1 auto;padding:5px 8px}.cost{max-width:none;flex-basis:100%}
@@ -171,6 +179,9 @@ footer p{margin:0 0 4px}
   <fieldset><legend>Cinema accounts</legend>
     <div id="accounts"></div>
     <p class="hint">Sign in on the cinema's own site. If it keeps you signed in, tickets you open from here use your account.</p>
+  </fieldset>
+  <fieldset><legend>Heading font</legend>
+    <div id="fonts"></div>
   </fieldset>
   <button class="main" id="sdone">Done</button>
 </form></dialog>
@@ -333,7 +344,7 @@ function poster(f,now){const n=el('span',{className:'poster'},el('em',{textConte
 /* ---------- State: day and film live in the address so a search can be sent to someone ---------- */
 const MAXCOST=30,OPEN=25; // At 25 or more, cinemas with no known price stay in the main list, so none in the West End are hidden.
 let day='',film='',pickTime='';
-let set={mode:'auto',place:null,dist:0,sort:'near',cost:MAXCOST,v:2};
+let set={mode:'auto',place:null,dist:0,sort:'near',cost:MAXCOST,font:'avenir',v:2};
 try{const old=JSON.parse(localStorage.getItem('settings')||'{}');if(old.v!==2)delete old.cost;set={...set,...old,v:2};localStorage.removeItem('place')}catch{}
 const keep=()=>{try{localStorage.setItem('settings',JSON.stringify(set))}catch{}};
 function read(){const h=new URLSearchParams(location.hash.slice(1)),d=h.get('day')||'';
@@ -452,6 +463,11 @@ async function postcode(){
 }
 function hint(){$('phint').textContent=where||(set.mode==='auto'&&set.place?'Using your location. It stays on this device.':'')}
 function drawSettings(){for(const x of document.getElementsByName('mode'))x.checked=x.value===set.mode;$('pc').hidden=set.mode!=='postcode';$('pc').value=set.mode==='postcode'&&set.place?set.place.n:'';$('sdist').value=set.dist;$('ssort').value=set.sort;hint()}
+const FONTS={avenir:'Avenir Next',figtree:'Figtree',urbanist:'Urbanist',jakarta:'Plus Jakarta Sans',redhat:'Red Hat Display',bricolage:'Bricolage Grotesque'},STOCK='"Avenir Next",Avenir,"Segoe UI",system-ui,sans-serif';
+const face=k=>k==='avenir'?STOCK:`"WS ${FONTS[k]}",${STOCK}`;
+function drawFonts(){if(!Object.hasOwn(FONTS,set.font))set.font='avenir';document.documentElement.style.setProperty('--display',face(set.font));for(const b of $('fonts').children)b.setAttribute('aria-pressed',b.dataset.f===set.font)}
+$('fonts').append(...Object.entries(FONTS).map(([k,n])=>{const b=el('button',{type:'button',className:'chip',textContent:n,onclick:()=>{set.font=k;keep();drawFonts()}});b.dataset.f=k;b.style.fontFamily=face(k);return b}));
+drawFonts();
 const openSettings=()=>{drawSettings();$('settings').showModal()};
 $('cog').onclick=openSettings;
 for(const x of document.getElementsByName('mode'))x.onchange=()=>{set.mode=x.value;set.place=null;where='';located=false;keep();drawSettings();if(x.value==='auto')locate();else $('pc').focus();render()};
