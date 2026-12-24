@@ -138,8 +138,30 @@ footer p{margin:0 0 4px}
   .wrap{padding-left:14px;padding-right:14px}.top .wrap{gap:8px}.brand{font-size:.98rem;line-height:1.1;width:min-content;margin-right:4px}.search{flex:1}
   .hero .wrap{gap:16px;padding-top:16px;padding-bottom:16px}.hero .poster{flex-basis:96px}
   .hero p{font-size:.98rem;margin:6px 0 12px}.main{padding:9px 20px}
-  .chips{width:100%}.chip{flex:1 1 auto;padding:5px 8px}.cost{max-width:none;flex-basis:100%}
+  .when{width:100%}.chips{flex:1}.chip{flex:1 1 auto;padding:5px 4px}.wand{padding:0 10px}.wand[aria-pressed=false] span{display:none}
+  .cmp .stub{padding:4px 7px 5px}.cmp thead th{top:55px;font-size:.84rem;letter-spacing:-.02em}
+ .cost{max-width:none;flex-basis:100%}
 }
+/* Magic wand: favourites side by side */
+.when{display:flex;gap:6px}
+.wand{flex:0 0 auto;display:flex;align-items:center;justify-content:center;gap:8px;min-width:44px;min-height:40px;padding:0 12px;border:1px solid #a5822f;border-radius:6px;background:#2a2314;color:#ffd574;font-weight:600}
+.wand:hover{border-color:#ffd574}.wand[aria-pressed=true]{background:#ffd574;border-color:#ffd574;color:#171314}
+.wand svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round}
+.cmp{border-collapse:separate;border-spacing:0;table-layout:fixed;width:100%}
+.cmp th{font-weight:600;text-align:left;vertical-align:bottom;background:var(--page)}
+.cmp thead th{position:sticky;top:57px;z-index:2;padding:8px 6px 8px 0;border-bottom:1px solid var(--line);font-size:.95rem;line-height:1.2;overflow-wrap:anywhere}
+.cmp thead small{display:block;margin-top:3px;font-weight:400;font-size:.8rem;color:var(--soft)}
+.cmp col:first-child{width:50px}
+.cmp tbody th{vertical-align:top;padding:13px 0 0;color:var(--soft);font-size:.85rem;font-variant-numeric:tabular-nums}
+.cmp td{vertical-align:top;padding:6px 6px 6px 0;border-bottom:1px solid #2a2527}.cmp tbody th{border-bottom:1px solid #2a2527}
+.cmp .stub{min-width:0;max-width:170px;padding:5px 9px 6px;overflow-wrap:anywhere}.cmp .stub+.stub{margin-top:6px}
+.cmp .stub::before,.cmp .stub::after{display:none}.cmp .stub b{font-size:1.25rem}
+.stub.best{border-color:#56c98a;background:#15271d}.stub.best small.price{color:#8be8b4;font-weight:600}
+.cmpbox.wide{overflow:auto;max-height:calc(100dvh - 84px);overscroll-behavior-x:contain}
+.cmpbox.wide .cmp{width:max-content}.cmpbox.wide .cmp col:not(:first-child){width:128px}
+.cmpbox.wide thead th{top:0}.cmpbox.wide tr>th:first-child{position:sticky;left:0;z-index:1}.cmpbox.wide thead th:first-child{z-index:3}
+.cmpnote{margin:0 0 6px;color:var(--soft);font-size:.92rem}.cmpnote b{color:#8be8b4}
+.move .wand svg{transition:transform .45s cubic-bezier(.3,1.7,.5,1)}.move .wand[aria-pressed=true] svg{transform:rotate(-24deg) scale(1.12)}.move .wand:active svg{transform:rotate(26deg)}
 /* Places and favourites */
 #settings{padding-bottom:0}
 .foot{position:sticky;bottom:0;z-index:1;margin:0 -20px;padding:12px 20px 16px;background:var(--card);border-top:1px solid var(--line)}
@@ -212,7 +234,8 @@ footer p{margin:0 0 4px}
   <div class="days" id="days" role="group" aria-label="Day"></div>
   <div class="status" id="status" role="status" hidden></div>
   <div class="filters" id="filters" hidden>
-    <div class="chips" id="ftime" role="group" aria-label="Time of day"></div>
+    <div class="when"><div class="chips" id="ftime" role="group" aria-label="Time of day"></div>
+      <button type="button" class="wand" id="wand" aria-pressed="false" title="Compare your favourite cinemas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20L14.2 9.8M12.6 8.2l3.2 3.2M17.5 2.5l.9 2.6 2.6.9-2.6.9-.9 2.6-.9-2.6-2.6-.9 2.6-.9zM7 3.5l.6 1.7 1.7.6-1.7.6L7 8.1l-.6-1.7-1.7-.6 1.7-.6zM19 14l.6 1.7 1.7.6-1.7.6-.6 1.7-.6-1.7-1.7-.6 1.7-.6z"/></svg><span></span></button></div>
     <label class="cost"><output id="costout" for="cost"></output><input type="range" id="cost" min="5" max="30" step="1" aria-label="Most you want to pay"></label>
   </div>
   <div id="out"></div>
@@ -431,12 +454,13 @@ localStorage.removeItem('place')}catch{}
 const calm=matchMedia('(prefers-reduced-motion:reduce)'),moving=()=>typeof set.motion==='boolean'?set.motion:!calm.matches,
   dress=()=>document.documentElement.classList.toggle('move',moving());
 dress();calm.addEventListener('change',dress);
-let view='',since=0;
-function pace(){const k=film?film+'|'+day+'|'+pickTime:'home|'+day+'|'+!!$('q').value.trim();
+let view='',since=0,wand=false;
+function pace(){const k=film?film+'|'+day+'|'+pickTime+'|'+wand:'home|'+day+'|'+!!$('q').value.trim();
   if(k!==view||!$('out').childElementCount){view=k;since=performance.now()}
   document.documentElement.style.setProperty('--gone',Math.round(since-performance.now())+'ms')}
 function stagger(){if(!moving())return;const go=(n,i)=>{n.classList.add('in');n.style.setProperty('--i',i)};
   document.querySelectorAll('.hero h1,.hero p,.hero .main,.hero .poster').forEach((n,i)=>go(n,i));
+  [...$('out').querySelectorAll('.cmp .stub')].slice(0,30).forEach((n,i)=>go(n,i*.4));
   [...$('out').querySelectorAll('.venue')].slice(0,7).forEach((n,i)=>go(n,i));
   [...$('out').querySelectorAll('.row')].slice(0,2).forEach((s,j)=>{s.classList.add('still');[...s.querySelectorAll('li')].slice(0,9).forEach((n,i)=>go(n,i+j*2+1))})}
 /* Moves between pages, with the poster flying from one to the other where the browser can */
@@ -533,7 +557,10 @@ function drawHome(){
 
 /* ---------- One film: filters and settings ---------- */
 const TIMES=[['','Anytime','All showings'],['18-29','Evening','6pm onwards'],['12-18','Afternoon','12 to 6pm'],['5-12','Day','Before 12']];
+$('wand').onclick=()=>{wand=!wand;render()};
 function drawFilters(){
+  $('ftime').hidden=wand;document.querySelector('.cost').hidden=wand;$('wand').setAttribute('aria-pressed',wand);
+  $('wand').lastElementChild.textContent=wand?'Show all cinemas':'Compare favourites';$('wand').setAttribute('aria-label',wand?'Show all cinemas':'Compare your favourite cinemas');
   const on=document.activeElement?.dataset?.k;
   $('ftime').replaceChildren(...TIMES.map(([v,t,h])=>{const b=el('button',{className:'chip',textContent:t,title:h,onclick:()=>{pickTime=v;render()}});b.dataset.k=v||'any';b.setAttribute('aria-pressed',pickTime===v);b.setAttribute('aria-label',`${t}, ${h}`);return b}));
   if(on)document.querySelector(`[data-k="${on}"]`)?.focus({preventScroll:true});
@@ -643,12 +670,35 @@ function venue({v,v0,s,d}){const b=el('button',{className:'star',innerHTML:STAR,
   el('p',{},...(d!=null?[el('b',{textContent:d.toFixed(1)+' miles'}),' · ']:[]),...(v.k&&v.k!=='Cinema'?[v.k+' · ']:[]),
     el('a',{href:'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(v.n+', '+v.a),target:'_blank',rel:'noopener noreferrer',textContent:v.a||'Map'})),
   el('div',{className:'times'},...s.map(x=>stub(x,v.n))));sec.dataset.v=v0;return sec}
+/* The wand: the whole day at your favourites, whatever the time, price and distance filters say */
+function compare(list,f){
+  const missing=set.favs.filter(x=>!list.some(c=>c.v0===x.v)).map(x=>V[x.v]?.n||x.n),on=longDay(day),out=[];
+  if(!list.length){
+    $('out').replaceChildren(el('div',{className:'empty'},el('p',{textContent:set.favs.length?`None of your favourite cinemas ${dayOf(Date.now())===day?'have any more showings of this today':'are showing this on '+on}. Try another day.`:'Tap the star beside the cinemas you like, then the wand compares their times and prices here.'}),
+      el('button',{className:'plain',textContent:set.favs.length?'Edit favourites':'Choose favourites',onclick:openSettings})));return}
+  const hour=s=>{const h=+fTime.format(s.t).slice(0,2);return h<5?h+24:h},every=list.flatMap(c=>c.s).filter(x=>!x.s.sold&&x.c!=null),
+    low=every.length?Math.min(...every.map(x=>x.c)):null,mark=low!=null&&(list.length>1||every.some(x=>x.c>low)),hours=[...new Set(list.flatMap(c=>c.s.map(x=>hour(x.s))))].sort((a,b)=>a-b);
+  const head=c=>{const p=c.s.filter(x=>x.c!=null&&!x.s.sold).sort((a,b)=>a.c-b.c)[0],th=el('th',{scope:'col'},c.v.n,el('small',{textContent:(c.d!=null?c.d.toFixed(1)+' miles':'')}),el('small',{textContent:p?money(p.s,p.c).replace(/^£/,'from £'):'price not known'}));return th};
+  const cell=x=>{const a=stub(x,'');a.setAttribute('aria-label',a.getAttribute('aria-label').replace(' at  (',' ('));if(x.c==null&&!x.s.sold)a.children[0].after(el('small',{textContent:'£?'}));if(mark&&x.c===low&&!x.s.sold)a.classList.add('best');return a};
+  const t=el('table',{className:'cmp'},el('colgroup',{},el('col'),...list.map(()=>el('col'))),
+    el('thead',{},el('tr',{},el('th',{scope:'col',ariaLabel:'Hour'}),...list.map(head))),
+    el('tbody',{},...hours.map(h=>el('tr',{},el('th',{scope:'row',textContent:String(h%24).padStart(2,'0')+':00'}),...list.map(c=>el('td',{},...c.s.filter(x=>hour(x.s)===h).map(cell)))))));
+  const box=el('div',{className:'cmpbox'},t);
+  if(mark){const at=[...new Set(list.filter(c=>c.s.some(x=>x.c===low&&!x.s.sold)).map(c=>c.v.n))],p=every.find(x=>x.c===low);
+    out.push(el('p',{className:'cmpnote'},'Lowest known price: ',el('b',{textContent:money(p.s,low).replace('from ','')}),' at '+at.join(', ')))}
+  if(missing.length)out.push(el('p',{className:'cmpnote',textContent:'Not showing it: '+missing.join(', ')}));
+  const old=document.querySelector('.cmpbox.wide'),x=old?old.scrollLeft:0;
+  $('out').replaceChildren(el('div',{className:'head'},el('h2',{textContent:'Your favourites, all day'}),el('button',{className:'link',textContent:'Edit favourites',onclick:openSettings})),...out,box);
+  const wide=()=>box.classList.toggle('wide',50+list.length*96>box.clientWidth);wide();box.scrollLeft=x;box.fit=wide;
+}
+addEventListener('resize',()=>document.querySelector('.cmpbox')?.fit?.());
 function drawFilm(f){
   const m=daysFor(f),all=m.get(day)||[],[a,b]=pickTime?pickTime.split('-').map(Number):[0,29],place=set.place,sort=set.sort==='near'&&!place?'name':set.sort;
   const far=k=>place&&V[k].g?miles(place.g,V[k].g):null;
   const group=list=>{const g=new Map();for(const x of list)g.has(x.s.v)?g.get(x.s.v).push(x):g.set(x.s.v,[x]);
     return[...g].map(([k,s])=>({v:V[k],v0:k,s,d:far(k),c:Math.min(...s.map(x=>x.c??1e9))}))
       .sort((p,q)=>isFav(q.v0)-isFav(p.v0)||(sort==='near'?(p.d??1e9)-(q.d??1e9):sort==='time'?p.s[0].s.t-q.s[0].s.t:sort==='price'?p.c-q.c:0)||p.v.n.localeCompare(q.v.n))};
+  if(wand)return compare(group(all.filter(s=>isFav(s.v)).map(s=>({s,c:price(s)}))),f);
   const fit=all.filter(s=>{let h=+fTime.format(s.t).slice(0,2);if(h<5)h+=24;return h>=a&&h<b&&(!set.dist||!place||(far(s.v)??1e9)<=set.dist)}).map(s=>({s,c:price(s)}));
   const open=set.cost>=OPEN,any=set.cost>=MAXCOST,yes=group(fit.filter(x=>x.c==null?open:any||x.c<=set.cost)),maybe=open?[]:group(fit.filter(x=>x.c==null));
   const out=[];
@@ -670,10 +720,11 @@ function drawFilm(f){
   }
   $('out').replaceChildren(...out);
 }
-let shown='';
+let shown='',wandFor;
 function render(){
   const f=film&&films.get(film);
   if(f&&!day)day=[...daysFor(f).keys()].sort()[0]||today();
+  if(f?.key!==wandFor){wandFor=f?.key;wand=false}
   pace();
   document.title=f?f.title+' in London':'Which Screen: London cinema times';
   drawDays(f);$('filters').hidden=!f;
