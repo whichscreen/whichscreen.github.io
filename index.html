@@ -264,7 +264,12 @@ footer p{margin:0 0 4px}
 }
 .move .top{view-transition-name:top}::view-transition-old(top){display:none}::view-transition-new(top){animation:none}
 ::view-transition-group(*){animation-duration:.36s;animation-timing-function:cubic-bezier(.2,.8,.2,1)}
-::view-transition-group(poster){animation-duration:.5s;z-index:1}::view-transition-old(poster),::view-transition-new(poster){height:100%;object-fit:cover;overflow:clip;border-radius:6px;animation-duration:.5s;animation-timing-function:ease-in-out}
+/* The heading box slides up and out, with the film's box right behind it, and back down again on the way home. The space is the new box's from the start, so nothing covers the days below. glide() sets where each starts and ends */
+::view-transition-group(top){z-index:2}::view-transition-group(box){z-index:1;animation:none}
+::view-transition-image-pair(box){overflow:clip}
+::view-transition-old(box),::view-transition-new(box){animation:.52s cubic-bezier(.4,0,.15,1) both;mix-blend-mode:normal;width:auto;height:auto;object-fit:none;object-position:0 0}
+::view-transition-old(box){animation-name:boxout}::view-transition-new(box){animation-name:boxin}
+@keyframes boxout{from{transform:translateY(var(--out0))}to{transform:translateY(var(--out1))}}@keyframes boxin{from{transform:translateY(var(--in0))}}
 ::view-transition-old(root),::view-transition-new(root){animation-duration:.22s}
 /* Genre colour schemes, picked at the top of settings. --film is how posters are graded. The TMDB logo keeps its own colours, as TMDB asks */
 [data-skin=noir]{--page:#000;--card:#141414;--lift:#262626;--ink:#fff;--soft:#bdbdbd;--line:#4a4a4a;--red:#fff;--hot:#cfcfcf;--on:#000;--redtext:#fff;--edge:#8c8c8c;--pick:#fff;--pickink:#000;--rank:#d9d9d9;--gold:#fff;--goldbg:#1f1f1f;--goldline:#9a9a9a;--hi:#fff;--picksoft:#000;--well:#000;--faint:#bdbdbd;--off:#8c8c8c;--star:#fff;--focus:#fff;--scrim:rgba(0,0,0,.45);--good:#fff;--goodbg:#333;--goodline:#fff;--film:grayscale(1) contrast(1.25)}
@@ -287,9 +292,9 @@ footer p{margin:0 0 4px}
   <button class="cog" id="cog" aria-label="Settings" title="Settings"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1"/><circle cx="12" cy="12" r="6.6"/></svg></button>
 </div></div>
 <div id="hero"></div>
+<div id="film"></div>
 <main class="wrap">
   <div id="notice" hidden><p></p><button type="button" aria-label="Close this message">×</button></div>
-  <div id="film"></div>
   <div class="days" id="days" role="group" aria-label="Day"></div>
   <div class="status" id="status" role="status" hidden></div>
   <div class="filters" id="filters" hidden>
@@ -653,11 +658,13 @@ function stagger(){if(!moving())return;const go=(n,i)=>{n.classList.add('in');n.
   [...$('out').querySelectorAll('.cmp .stub')].slice(0,30).forEach((n,i)=>go(n,i*.4));
   [...$('out').querySelectorAll('.venue')].slice(0,7).forEach((n,i)=>go(n,i));
   [...$('out').querySelectorAll('.row')].slice(0,2).forEach((s,j)=>{s.classList.add('still');[...s.querySelectorAll('li')].slice(0,9).forEach((n,i)=>go(n,i+j*2+1))})}
-/* Moves between pages. The poster in the front page's heading slides to its place on the film's page and turns into that film's, and back again */
-function glide(change,from,to){
+/* Moves between pages: the front page's heading box and the film's box push each other up, or down when going back */
+function glide(change,from,to,back){
   if(!moving()||!document.startViewTransition||document.hidden)return change();
-  const name=(n,v)=>{if(n)n.style.viewTransitionName=v};name(from,'poster');let b;
-  const t=document.startViewTransition(()=>{name(from,'');change();b=to();b?.classList.remove('in');name(b,'poster')});
+  const name=(n,v)=>{if(n)n.style.viewTransitionName=v},was=from?.getBoundingClientRect(),bar=$('home').closest('.top').offsetHeight,seen=was&&was.bottom>bar,put=(k,n)=>document.documentElement.style.setProperty(k,n+'px');
+  if(!seen)from=null;name(from,'box');let b;
+  const t=document.startViewTransition(()=>{name(from,'');change();b=to();b?.querySelectorAll('.in').forEach(n=>n.classList.remove('in'));name(b,'box');
+    const next=b?b.offsetHeight:was?.height||0,at=seen&&b?was.top-bar:0,start=back?at-next:at+(seen?was.height:next);put('--out0',at);put('--in0',start);put('--out1',at-start)});
   t.ready.catch(()=>{});t.finished.catch(()=>{}).then(()=>name(b,''));
 }
 const keep=()=>{try{localStorage.setItem('settings',JSON.stringify(set))}catch{}syncSoon()};
@@ -671,7 +678,7 @@ function go(ch){
 addEventListener('popstate',()=>{read();render()});
 const plural=(n,w)=>`${n} ${w}${n===1?'':'s'}`, shortDay=d=>say(d,{weekday:'short',day:'numeric',month:'short'});
 const firstDay=f=>{const m=daysFor(f),t=today();return day&&m.has(day)?day:!day&&[t,addDays(t,1)].find(d=>m.has(d))||''};
-const open=f=>glide(()=>{go({film:f.key,day:firstDay(f)});scrollTo(0,0);$('ftitle')?.focus({preventScroll:true})},document.querySelector('.hero .poster'),()=>document.querySelector('.film .poster'));
+const open=f=>glide(()=>{go({film:f.key,day:firstDay(f)});scrollTo(0,0);$('ftitle')?.focus({preventScroll:true})},document.querySelector('.hero'),()=>$('film'));
 
 /* ---------- Days ---------- */
 function drawDays(f){
@@ -1014,13 +1021,13 @@ function render(){
   if(!f)return $('out').replaceChildren(...(loading?[]:[el('div',{className:'empty'},el('p',{textContent:'This film has no upcoming London showings.'}),el('button',{className:'plain',textContent:'See all films',onclick:()=>go({film:''})}))]));
   const by=set.director&&directors(f).length?byline(directors(f)):'',line=by||set.director&&f.id?el('p',{className:'by',textContent:by||'\u00a0'}):null,sig=[f.key,f.title,yearOf(f),set.about,set.director,by].join('|');
   if(shown!==sig){shown=sig;const t=el('h1',{textContent:f.title+' ',id:'ftitle',tabIndex:-1});if(yearOf(f))t.append(el('small',{textContent:yearOf(f)}));
-    $('film').replaceChildren(el('div',{className:'film'},poster(f,true),el('div',{},t,...(line?[line]:[]),...(set.about&&f.id?[story(f,by?null:line)]:[]))));
+    $('film').replaceChildren(el('div',{className:'wrap'},el('div',{className:'film'},poster(f,true),el('div',{},t,...(line?[line]:[]),...(set.about&&f.id?[story(f,by?null:line)]:[])))));
     if(!set.about&&line&&!by)(about?shelf(f.id):Promise.resolve({})).then(x=>{const d=x[f.id]?.d;if(d?.length)line.textContent=byline(d);else line.hidden=true})}
   drawFilters();drawFilm(f);stagger();locate();
 }
 let timer;$('q').oninput=()=>{clearTimeout(timer);timer=setTimeout(()=>{if(film)go({film:'',day:''});else render();scrollTo(0,0)},140)};
 $('q').onkeydown=e=>{if(e.key==='Enter')e.target.blur()};
-function leave(){glide(()=>{$('q').value='';go({film:'',day:''});scrollTo(0,0)},document.querySelector('.film .poster'),()=>document.querySelector('.hero .poster'))}
+function leave(){glide(()=>{$('q').value='';go({film:'',day:''});scrollTo(0,0)},$('film'),()=>document.querySelector('.hero'),true)}
 $('home').onclick=()=>{if(film)return leave();$('q').value='';if(set.nolan){set.nolan=false;keep()}go({film:'',day:''});render();scrollTo(0,0)};
 if(typeof PRICE_LOG!=='undefined'&&PRICE_LOG.checked)$('pdate').textContent=', last checked '+new Intl.DateTimeFormat('en-GB',{timeZone:'UTC',day:'numeric',month:'long'}).format(noon(PRICE_LOG.checked));
 pullSpare();dressSite();read();render();load();pullSite();
