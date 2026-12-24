@@ -36,6 +36,11 @@ const MEMBERSHIPS=[
   {id:'castlesidcup',n:'Castle, Sidcup',on:/^castlesidcup\.com$/,tiers:{member:{n:'Member',say:'Lower prices all week, and no booking fee.',deal:x=>x.std?{c:x.w===1?x.r.mMon:x.w>1&&x.w<6&&x.h<17?x.r.mMatinee:x.r.mPeak,t:'Member'}:null}}},
   {id:'lumiere',n:'Ciné Lumière',on:/^institut-francais\.org\.uk$/,tiers:{member:{n:'Institut français member',say:'Lower prices except Mondays, and no booking fee.',deal:x=>x.std?{c:x.w===1&&!x.hol?x.r.mMon:!peakDay(x)&&x.h<17?x.r.mMatinee:x.r.mPeak,t:'Member'}:null}}},
   {id:'garden',n:'Garden Cinema',on:/^thegardencinema\.co\.uk$/,tiers:{member:{n:'Annual member',say:'£3 off standard tickets for you and a friend, and one free ticket.',deal:x=>x.std?{c:off(x.base,3),t:'Member'}:null}}},
+  // Studio screens are not covered by Martini or Student, and the listings do not say which screen a film is in
+  {id:'genesis',n:'Genesis',on:/^genesiscinema\.co\.uk$/,tiers:{
+    mocha:{n:'Mocha',say:'£1 off, no booking fee, and 4 free tickets a year.',deal:x=>x.std&&x.base!=null?{c:off(x.base,3),t:'Member',from:true}:null}, // 2.00 fee and 1.00 discount
+    martini:{n:'Martini',say:'Every film in screens 1 to 3 is included. The studio screens are not.',deal:x=>x.std?{c:0,t:'Screens 1–3'}:null},
+    student:{n:'Student (free)',say:'£4 tickets in screens 1 to 3, and no booking fee.',deal:x=>x.std?{c:4,t:'Screens 1–3'}:null}}},
   {id:'ica',n:'ICA',on:/^ica\.art$/,tiers:{member:{n:'Member',say:'50% off tickets.',deal:()=>({t:'50% off'})}}},
   {id:'pcc',n:'Prince Charles',on:/^princecharlescinema\.com$/,tiers:{member:{n:'Annual or lifetime',say:'At least £2.50 off, and cheap weekday matinees.',deal:x=>x.std&&x.r.fee!=null?{c:(peakDay(x)||x.h>=17?x.r.mPeak:x.r.mMatinee)+x.r.fee,t:'Member'}:null}}},
   {id:'rio',n:'Rio, Dalston',on:/^riocinema\.org\.uk$/,tiers:{member:{n:'Member',say:'£3 off, every day.',deal:x=>x.std?{c:x.w===1?x.r.mMon:x.w>1&&x.w<5?x.r.mTueThu:x.r.mFriSun,t:'Member'}:null}}},
