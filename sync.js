@@ -1,0 +1,100 @@
+'use strict';
+/* Optional sign-in, so settings follow a person between devices. Nothing from Firebase loads until someone opens the sync screen
+   or is already signed in. The config below is meant to be public: firestore.rules is what protects the data. */
+const FIREBASE='https://www.gstatic.com/firebasejs/13.5.1/firebase-',FIREBASE_CONFIG={apiKey:'AIzaSyD1FWSXblI9yj6LXB2nk5tepDPlrv9sVqU',authDomain:'which-screen.firebaseapp.com',projectId:'which-screen',appId:'1:733322128098:web:7b38d9cab6eaea7c43ccbb'};
+let cloudReady,liveCloud=null;
+/* {user(), signIn(), signOut(), fresh(), change(fn), wipe()}. change(fn) gives fn the saved text, or null, and saves what it returns unless that is null. */
+let connect=async()=>{
+  const[A,U,S]=await Promise.all(['app','auth','firestore-lite'].map(n=>import(FIREBASE+n+'.js')));
+  const app=A.initializeApp(FIREBASE_CONFIG),auth=U.getAuth(app),db=S.getFirestore(app),ask=new U.GoogleAuthProvider(),ref=()=>S.doc(db,'users',auth.currentUser.uid);
+  ask.setCustomParameters({prompt:'select_account'});await auth.authStateReady(); // ready before the button is, or Safari blocks the sign-in window
+  return{user:()=>auth.currentUser,signIn:()=>U.signInWithPopup(auth,ask),signOut:()=>U.signOut(auth),
+    fresh:()=>Date.now()-Date.parse(auth.currentUser.metadata.lastSignInTime)<24e4?Promise.resolve():U.reauthenticateWithPopup(auth.currentUser,ask),
+    change:fn=>S.runTransaction(db,async t=>{const d=await t.get(ref()),s=fn(d.exists()?d.data().s:null);if(s!=null)t.set(ref(),{s,t:S.serverTimestamp()})}),
+    wipe:async()=>{await S.deleteDoc(ref());await U.deleteUser(auth.currentUser)}};
+};
+const cloud=()=>cloudReady||=connect().then(c=>liveCloud=c).catch(e=>{cloudReady=null;throw e});
+
+/* What is synced. Never the location a device finds for itself. Anything malformed is dropped. */
+const text=(x,n)=>typeof x==='string'&&x.length>0&&x.length<=n;
+function cleanSet(o){
+  o=o&&typeof o==='object'?o:{};const list=(x,ok,n)=>(Array.isArray(x)?x:[]).filter(i=>i&&ok(i)).slice(0,n);
+  const places=list(o.places,p=>text(p.id,40)&&p.id!=='auto'&&text(p.n,40)&&text(p.p,12)&&Array.isArray(p.g)&&p.g.length===2&&p.g.every(Number.isFinite),20).map(({id,n,p,g})=>({id,n,p,g}));
+  return{mode:places.some(p=>p.id===o.mode)?o.mode:'auto',dist:[0,1,3,5,10].includes(o.dist)?o.dist:0,sort:['near','time','price','name'].includes(o.sort)?o.sort:'near',
+    cost:o.cost>=5&&o.cost<=30?+o.cost:30,font:text(o.font,20)?o.font:'avenir',approx:o.approx==='sign'?'sign':'ish',size:o.size===true,
+    accts:Array.isArray(o.accts)?list(o.accts,k=>text(k,30),6):null,motion:typeof o.motion==='boolean'?o.motion:null,places,
+    favs:list(o.favs,f=>text(f.v,120)&&text(f.n,200),100).map(({v,n})=>({v,n})),
+    mem:Object.fromEntries(MEMBERSHIPS.filter(m=>o.mem&&typeof o.mem==='object'&&Object.hasOwn(o.mem,m.id)&&text(o.mem[m.id],30)&&Object.hasOwn(m.tiers,o.mem[m.id])).map(m=>[m.id,o.mem[m.id]]))}}
+const pack=o=>JSON.stringify(cleanSet(o)),unpack=s=>{try{return cleanSet(JSON.parse(s))}catch{return cleanSet()}};
+
+/* Joins this device's settings with the saved ones. base is what both had at the last sync: whatever changed here since wins,
+   everything else comes from the saved copy. With no base (first time) nothing is lost: lists are added together. */
+function join(base,here,saved){
+  const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b),one=(b,h,s)=>b===undefined?(s===undefined?h:s):same(h,b)?s:h;
+  const maps=(b,h,s)=>{const out={};for(const k of new Set([...Object.keys(s),...Object.keys(h)])){const v=one(b[k],h[k],s[k]);if(v!==undefined)out[k]=v}return out};
+  const by=(l,k)=>Object.fromEntries((l||[]).map(x=>['_'+x[k],x])),b=base||{},out={};
+  for(const k of Object.keys(saved))out[k]=k==='favs'?Object.values(maps(by(b.favs,'v'),by(here.favs,'v'),by(saved.favs,'v')))
+    :k==='places'?Object.values(maps(by(b.places,'id'),by(here.places,'id'),by(saved.places,'id'))):k==='mem'?maps(b.mem||{},here.mem,saved.mem):one(b[k],here[k],saved[k]);
+  if(!base){ // the same place, added on both devices
+    const seen=new Map();out.places=out.places.filter(p=>{const n=p.n.toLowerCase();if(seen.has(n)){if(out.mode===p.id)out.mode=seen.get(n);return false}seen.set(n,p.id);return true});
+    if(out.mode==='auto'&&!saved.places.length)out.mode=here.mode}
+  return cleanSet(out)}
+
+/* set.sync={uid,base,off}: kept with the settings, so the two can never disagree. off means signed out, with the settings left here. */
+const syncing=()=>!!(set.sync&&!set.sync.off);
+let syncBusy=null,syncAgain=false,syncTimer=0,syncLast=0,syncSay='',adopting=false;
+function adopt(o){ // put synced settings into use
+  if(pack(set)===pack(o)&&set.mode===o.mode){keep();return}
+  const was=set.mode;Object.assign(set,o);const p=set.places.find(p=>p.id===set.mode);
+  if(p)set.place={g:p.g,n:p.n};else if(was!=='auto'){set.place=null;located=false}
+  if(!set.size)pickSize='';
+  adopting=true;keep();drawFonts();drawApprox();dress();if($('settings').open){drawSettings();switches();counts()}render();adopting=false}
+function runSync(){
+  if(syncBusy){syncAgain=true;return syncBusy}
+  clearTimeout(syncTimer);syncTimer=0;
+  return syncBusy=(async()=>{try{do{syncAgain=false;await once()}while(syncAgain&&syncing())}
+    catch(e){syncSay=/permission/.test(e.code)?'Your settings could not be saved. Try again later.':'Not synced yet. It will try again by itself.'}
+    finally{syncBusy=null;syncLast=Date.now();drawSync()}})()}
+async function once(){
+  if(!syncing())return;const c=await cloud();
+  if(!syncing())return;const u=c.user();
+  if(!u||u.uid!==set.sync.uid){set.sync.off=true;keep();syncSay='You have been signed out here. Your settings are still on this device.';return}
+  const base=set.sync.base,sent=pack(set);let got,gone=false;
+  await c.change(s=>{gone=s==null&&!!base;if(gone)return null; // deleted from another device: do not put it back
+    got=s==null?sent:JSON.stringify(join(base?unpack(base):null,unpack(sent),unpack(s)));return s!=null&&got===pack(unpack(s))?null:got});
+  if(!syncing())return;
+  if(gone){set.sync=null;keep();await c.signOut();syncSay='Your synced data was deleted, so syncing is off. Your settings are still on this device.';return}
+  const now=join(unpack(sent),cleanSet(set),unpack(got));set.sync.base=got;adopt(now);syncSay='';
+  if(pack(set)!==got)syncAgain=true}
+function syncSoon(){if(adopting||!syncing()||pack(set)===set.sync.base)return;clearTimeout(syncTimer);syncTimer=setTimeout(runSync,1500)}
+document.addEventListener('visibilitychange',()=>{if(syncing()&&(document.hidden?syncTimer:Date.now()-syncLast>3e4))runSync()});
+addEventListener('online',()=>{if(syncing())runSync()});
+
+/* The sync screen */
+const WHY={'auth/popup-blocked':'Your browser blocked the Google window. Allow pop-ups for this site, then try again.','auth/network-request-failed':'Google could not be reached. Check your connection and try again.'};
+const quit=e=>/popup-closed|cancelled-popup|user-cancelled/.test(e.code)?'':WHY[e.code]||'That did not work. Try again in a moment.';
+let sureWipe=false,syncWait=false;
+function drawSync(){
+  if(!$('syncbox'))return;const on=syncing(),b=(t,c,fn,off)=>el('button',{type:'button',className:c,textContent:t,onclick:fn,disabled:!!off});$('nsync').textContent=on?'On':'';
+  if(!$('p-sync').hidden&&!cloudReady)cloud().then(drawSync,()=>{syncSay='Google sign-in did not load. Check your connection, then open this screen again.';paint(false)});
+  const paint=ready=>{const u=ready&&ready.user(),kids=on?[
+      el('p',{},'Syncing is on',...(u&&u.email?[' for ',el('b',{textContent:u.email})]:[]),'.'),
+      ...(sureWipe?[el('p',{textContent:'Delete your synced settings and sign-in from Which Screen? This cannot be undone. The settings on this device stay.'}),
+        el('div',{className:'btns'},b('Yes, delete','main',doWipe,!ready||syncWait),b('Cancel','plain',()=>{sureWipe=false;drawSync()},syncWait))]
+        :[el('div',{className:'btns'},b('Sign out','plain',doOut,!ready||syncWait),b('Delete my synced data','link',()=>{sureWipe=true;drawSync()},!ready||syncWait))])]
+    :[b(ready?'Sign in with Google':'Getting ready…','main',doIn,!ready||syncWait)];
+    $('syncbox').replaceChildren(...kids);$('syncsay').textContent=syncSay||(on?syncBusy?'Syncing…':'Everything is up to date.':'')};
+  paint(null);if(cloudReady)cloudReady.then(paint,()=>{})}
+async function act(fn){syncWait=true;syncSay='';try{const p=fn();drawSync();await p}catch(e){syncSay=quit(e)}finally{syncWait=false;drawSync()}}
+/* the Google window has to open straight from the tap, so nothing may be waited for before it */
+const doIn=()=>liveCloud&&act(async()=>{
+  const{user}=await liveCloud.signIn(),old=set.sync;
+  if(old&&old.uid!==user.uid){
+    if(!confirm('This browser has settings from another account. Add them to this one? Choose Cancel to leave them out.')){
+      const d=cleanSet();set.sync={uid:user.uid,base:''};adopt(d)}
+    else set.sync={uid:user.uid,base:''}}
+  else set.sync={uid:user.uid,base:old?old.base:''};
+  keep();await runSync()});
+const doOut=()=>liveCloud&&act(async()=>{await runSync();if(set.sync){set.sync.off=true;keep()}await liveCloud.signOut()});
+const doWipe=()=>liveCloud&&act(async()=>{await liveCloud.fresh();const s=set.sync;set.sync=null; // stop syncing first, so nothing is put back
+  try{await syncBusy;await liveCloud.wipe();sureWipe=false;keep();syncSay='Deleted. Your settings are still on this device.'}catch(e){set.sync=s;throw e}});

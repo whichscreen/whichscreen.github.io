@@ -108,6 +108,7 @@ dialog .two{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:18
 #acgrid button{font-family:inherit;cursor:pointer}#acgrid [aria-pressed=true]{background:#f3eeee;color:#151112;border-color:#f3eeee}#acspare{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}#acspare[hidden]{display:none}#acspare .chip{min-height:40px;padding:4px 13px}
 #fonts,#approx{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
 #fonts button,#approx button{min-height:42px;padding:4px 6px;font-size:1rem;font-weight:700;line-height:1.15;letter-spacing:-.015em}
+#syncbox p{margin:0 0 12px;overflow-wrap:anywhere}.btns{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center}#syncbox button:disabled{opacity:.55;cursor:default}
 .hint{margin:6px 0 0;color:var(--soft);font-size:.88rem}
 .head{display:flex;flex-wrap:wrap;gap:2px 14px;align-items:center;justify-content:space-between;color:var(--soft);font-size:.95rem;margin:0 0 8px}
 .head h2{margin:0;font:600 1rem/1.4 system-ui,sans-serif;color:var(--ink)}
@@ -249,7 +250,7 @@ footer p{margin:0 0 4px}
   <div id="out"></div>
   <footer>
     <p>Times and prices can change, so check the cinema's page before you travel. Prices are a guide for one adult<span id="pdate"></span>.</p>
-    <p>Screening data from <a href="https://clusterflick.com">Clusterflick</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>), with listings grouped by film and non-film events left out. Posters shown through <a href="https://en.wikipedia.org">Wikipedia</a> and belong to their owners. Postcodes are looked up with <a href="https://postcodes.io">postcodes.io</a>. <span id="fresh"></span></p>
+    <p>Screening data from <a href="https://clusterflick.com">Clusterflick</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>), with listings grouped by film and non-film events left out. Posters shown through <a href="https://en.wikipedia.org">Wikipedia</a> and belong to their owners. Postcodes are looked up with <a href="https://postcodes.io">postcodes.io</a>. <a href="privacy.html">Privacy</a>. <span id="fresh"></span></p>
   </footer>
 </main>
 <dialog id="settings" aria-labelledby="h-main"><form method="dialog" id="sform">
@@ -277,6 +278,7 @@ footer p{margin:0 0 4px}
   <button type="button" class="more" data-pane="favs">Favourite cinemas<span id="nfavs"></span></button>
   <button type="button" class="more" data-pane="mem">Memberships<span id="nmem"></span></button>
   <button type="button" class="more" data-pane="nerd">Settings for Nerds<span></span></button>
+  <button type="button" class="more" data-pane="sync">Sync across devices<span id="nsync"></span></button>
   </div>
   </div>
   <div class="pane" id="p-favs" hidden>
@@ -308,6 +310,13 @@ footer p{margin:0 0 4px}
     <div id="acspare"></div>
   </fieldset>
   </div>
+  <div class="pane" id="p-sync" hidden>
+  <div class="sub"><button type="button" class="back" data-back aria-label="Back to settings">‹</button><h2 id="h-sync">Sync across devices</h2></div>
+  <p class="hint top0">Optional. Sign in on your phone and your laptop, and your places, favourites, memberships and other settings stay the same on both. Your live location is never sent.</p>
+  <div id="syncbox"></div>
+  <p class="hint" id="syncsay" role="status"></p>
+  <p class="hint"><a href="privacy.html" target="_blank" rel="noopener">What is stored, and how to delete it</a></p>
+  </div>
   <div class="foot"><button class="main" id="sdone">Done</button></div>
 </form></dialog>
 <div id="toast" role="status"></div>
@@ -315,6 +324,7 @@ footer p{margin:0 0 4px}
 <script src="prices.js?3"></script>
 <script src="members.js?2"></script>
 <script src="screens.js?1"></script>
+<script src="sync.js?1"></script>
 <script>
 'use strict';
 const BASE='https://clusterflick.com/datasets/';
@@ -501,7 +511,7 @@ function glide(change,from,to){
   const t=document.startViewTransition(()=>{name(from,'');change();b=to();name(b,'poster')});
   t.ready.catch(()=>{});t.finished.catch(()=>{}).then(()=>name(b,''));
 }
-const keep=()=>{try{localStorage.setItem('settings',JSON.stringify(set))}catch{}};
+const keep=()=>{try{localStorage.setItem('settings',JSON.stringify(set))}catch{}syncSoon()};
 function read(){const h=new URLSearchParams(location.hash.slice(1)),d=h.get('day')||'';
   day=/^\d{4}-\d\d-\d\d$/.test(d)&&!isNaN(noon(d))&&d>=today()?d:'';film=h.get('film')||''}
 function go(ch){
@@ -687,9 +697,9 @@ function drawFonts(){if(!Object.hasOwn(FONTS,set.font))set.font='avenir';documen
 $('fonts').append(...Object.entries(FONTS).map(([k,n])=>{const b=el('button',{type:'button',className:'chip',textContent:n,onclick:()=>{set.font=k;keep();drawFonts()}});b.dataset.f=k;b.style.fontFamily=face(k);return b}));
 drawFonts();
 let shownPane='main';
-function pane(id,turn){const from=shownPane;shownPane=id;$('settings').setAttribute('aria-labelledby','h-'+id);$('settings').scrollTop=0;
+function pane(id,turn){const from=shownPane;shownPane=id;sureWipe=false;$('settings').setAttribute('aria-labelledby','h-'+id);$('settings').scrollTop=0;
   for(const p of document.querySelectorAll('.pane')){p.hidden=p.id!=='p-'+id;p.classList.toggle('turn',!!turn);p.style.setProperty('--from',id==='main'?'-26px':'26px')}
-  counts();if(turn)(id==='main'?document.querySelector(`[data-pane="${from}"]`):$('p-'+id).querySelector('[data-back]')).focus({preventScroll:true})}
+  counts();drawSync();if(turn)(id==='main'?document.querySelector(`[data-pane="${from}"]`):$('p-'+id).querySelector('[data-back]')).focus({preventScroll:true})}
 function counts(){$('nfavs').textContent=set.favs.length||'';$('nmem').textContent=Object.keys(set.mem).length||''}
 for(const b of document.querySelectorAll('[data-pane]'))b.onclick=()=>pane(b.dataset.pane,true);
 for(const b of document.querySelectorAll('[data-back]'))b.onclick=()=>pane('main',true);
@@ -698,7 +708,8 @@ for(const b of $('approx').children){b.onclick=()=>{set.approx=b.dataset.a;keep(
 drawApprox();
 $('ssize').onchange=e=>{set.size=e.target.checked;pickSize='';keep();render()};
 $('smove').onchange=e=>{set.motion=e.target.checked;keep();dress()};
-const openSettings=to=>{where=where==='Finding you'||set.mode==='auto'&&!set.place?where:'';$('fq').value=$('pn').value=$('pc').value='';showAdd(false);drawSettings();$('smove').checked=moving();$('ssize').checked=!!set.size;pane(typeof to==='string'?to:'main');$('settings').showModal()};
+const switches=()=>{$('smove').checked=moving();$('ssize').checked=!!set.size};
+const openSettings=to=>{where=where==='Finding you'||set.mode==='auto'&&!set.place?where:'';$('fq').value=$('pn').value=$('pc').value='';showAdd(false);drawSettings();switches();pane(typeof to==='string'?to:'main');$('settings').showModal()};
 $('cog').onclick=openSettings;
 $('sdist').onchange=e=>{set.dist=+e.target.value;keep();render()};
 $('ssort').onchange=e=>{set.sort=e.target.value;keep();render()};
@@ -824,6 +835,7 @@ $('q').onkeydown=e=>{if(e.key==='Enter')e.target.blur()};
 $('home').onclick=()=>{$('q').value='';go({film:'',day:''});scrollTo(0,0)};
 if(typeof PRICE_LOG!=='undefined'&&PRICE_LOG.checked)$('pdate').textContent=', last checked '+new Intl.DateTimeFormat('en-GB',{timeZone:'UTC',day:'numeric',month:'long'}).format(noon(PRICE_LOG.checked));
 read();render();load();
+if(syncing())addEventListener('load',()=>setTimeout(runSync,600)); // the listings come first
 /* The Christmas greeting, only for someone arriving from /luke/. The address is tidied at once, so refreshing or saving it gives the normal page. */
 if(location.search==='?luke'){history.replaceState(history.state,'',location.pathname+location.hash);document.head.append(el('script',{src:'luke/snow.js'}))}
 </script>

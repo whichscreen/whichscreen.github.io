@@ -1,0 +1,16 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // One small document per person, which only that person can read, change or delete. Everything else stays locked.
+    match /users/{uid} {
+      function mine() { return request.auth != null && request.auth.uid == uid; }
+      allow get, delete: if mine();
+      allow create, update: if mine()
+        && request.resource.data.keys().hasOnly(['s', 't'])
+        && request.resource.data.keys().hasAll(['s', 't'])
+        && request.resource.data.s is string
+        && request.resource.data.s.size() < 20000
+        && request.resource.data.t == request.time;
+    }
+  }
+}
