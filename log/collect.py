@@ -246,8 +246,9 @@ def check_shared(docs, sightings, listings):
     """Visitors' prices are only believed when they fit. listings gives the showings of a cinema, or None if there is no such cinema.
 
     A coming showing must be in the listings, which also say its screen and format. A past one is taken as it was given, but
-    only counts for that screen. A price far from what is already known waits until a second visitor gives the same one."""
-    rows, known, votes = [], {}, collections.Counter()
+    only counts for that screen. Anyone can share without signing in, so a price far from what is already known there waits
+    until the same one is shared again, and no cinema gains more than 40 a day."""
+    rows, known, votes, gained = [], {}, collections.Counter(), collections.Counter()
     for r in sightings:
         known.setdefault((r['cinema'], band_of(r['show_date'], r['show_time']), r['format']), []).append(float(r['price']))
     have = {(r['cinema'], r['show_date'], r['show_time'], r['screen'], float(r['price'])) for r in sightings}
@@ -276,10 +277,13 @@ def check_shared(docs, sightings, listings):
         else:
             source = 'shared, past'
         near = known.get((venue, band_of(date, clock), kind))
-        if near and not min(near) * .6 <= price <= max(near) * 1.6 and votes[d['c'], d['d'], d['h'], float(d['p'])] < 2:
+        wide = near or [p for (v, _, k), seen in known.items() if v == venue and k == kind for p in seen]
+        low, high = (min(near) * .6, max(near) * 1.6) if near else (min(wide) * .5, max(wide) * 2) if wide else (4, 30)
+        if not low <= price <= high and votes[d['c'], d['d'], d['h'], float(d['p'])] < 2:
             continue
         key = (venue, date, clock, screen, price)
-        if key not in have:
+        if key not in have and gained[venue] < 40:
+            gained[venue] += 1
             have.add(key)
             rows.append({'seen_on': min(given, when.date()).isoformat(), 'cinema': venue, 'show_date': date, 'show_time': clock,
                          'screen': screen, 'format': kind, 'price': f'{price:g}', 'source': source})

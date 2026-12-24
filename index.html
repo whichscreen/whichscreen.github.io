@@ -303,7 +303,7 @@ footer p{margin:0 0 4px}
   </div>
   <div class="pane" id="p-stubs" hidden>
   <div class="sub"><button type="button" class="back" data-back aria-label="Back to settings">‹</button><h2 id="h-stubs">Ticket stubs</h2></div>
-  <p class="hint top0">Keep what you have booked, and share prices to help everyone. Copy a whole booking email and paste it here, or print it to a PDF and open that. It is read on this device and never sent anywhere.</p>
+  <p class="hint top0">Keep what you have booked, and share prices to help everyone. Copy a whole booking email and paste it here, or print it to a PDF and open that. The email is read on this device and never sent anywhere.</p>
   <div id="stubform"></div>
   <details class="how"><summary>Printing from Gmail</summary><p class="hint"><b>iPhone:</b> open the email, tap ⋯ and Print. Tap the share button, then Save to Files. Come back here and open it.</p><p class="hint"><b>Computer:</b> choose Print, then Save as PDF. Drag the file onto this page.</p></details>
   <input type="file" id="sb-file" accept=".pdf,.eml,.txt,application/pdf,message/rfc822,text/plain" hidden>
@@ -312,7 +312,7 @@ footer p{margin:0 0 4px}
   <p class="hint" id="stubshare"></p>
   <ul id="stublist"></ul>
   <fieldset><label class="switch">Ask for the price after I look at tickets<input type="checkbox" role="switch" id="sask"></label></fieldset>
-  <p class="hint">Stubs stay in this browser and do not sync.</p>
+  <p class="hint" id="stubwhere"></p>
   </div>
   <div class="pane" id="p-nerd" hidden>
   <div class="sub"><button type="button" class="back" data-back aria-label="Back to settings">‹</button><h2 id="h-nerd">Settings for Nerds</h2></div>
@@ -333,7 +333,7 @@ footer p{margin:0 0 4px}
   </div>
   <div class="pane" id="p-sync" hidden>
   <div class="sub"><button type="button" class="back" data-back aria-label="Back to settings">‹</button><h2 id="h-sync">Sync across devices</h2></div>
-  <p class="hint top0">Optional. Sign in on your phone and your laptop, and your places, favourites, memberships and other settings stay the same on both. Your live location is never sent.</p>
+  <p class="hint top0">Optional. Sign in on your phone and your laptop, and your places, favourites, memberships, ticket stubs and other settings stay the same on both. Your live location is never sent.</p>
   <div id="syncbox"></div>
   <p class="hint" id="syncsay" role="status"></p>
   <p class="hint"><a href="privacy.html" target="_blank" rel="noopener">What is stored, and how to delete it</a></p>
@@ -348,7 +348,7 @@ footer p{margin:0 0 4px}
 <script src="prices.js?4"></script>
 <script src="members.js?2"></script>
 <script src="screens.js?1"></script>
-<script src="sync.js?3"></script>
+<script src="sync.js?4"></script>
 <script>
 'use strict';
 const BASE='https://clusterflick.com/datasets/';
@@ -724,7 +724,7 @@ let shownPane='main';
 function pane(id,turn){const from=shownPane;shownPane=id;stubForm=null;stubNote='';sureWipe=false;$('settings').setAttribute('aria-labelledby','h-'+id);$('settings').scrollTop=0;
   for(const p of document.querySelectorAll('.pane')){p.hidden=p.id!=='p-'+id;p.classList.toggle('turn',!!turn);p.style.setProperty('--from',id==='main'?'-26px':'26px')}
   counts();drawSync();drawStubs();if(turn)(id==='main'?document.querySelector(`[data-pane="${from}"]`):$('p-'+id).querySelector('[data-back]')).focus({preventScroll:true})}
-function counts(){$('nfavs').textContent=set.favs.length||'';$('nstubs').textContent=stubList.length||'';$('nmem').textContent=Object.keys(set.mem).length||''}
+function counts(){$('nfavs').textContent=set.favs.length||'';$('nstubs').textContent=(set.stubs||[]).length||'';$('nmem').textContent=Object.keys(set.mem).length||''}
 for(const b of document.querySelectorAll('[data-pane]'))b.onclick=()=>pane(b.dataset.pane,true);
 for(const b of document.querySelectorAll('[data-back]'))b.onclick=()=>pane('main',true);
 function drawApprox(){if(set.approx!=='sign')set.approx='ish';for(const b of $('approx').children)b.setAttribute('aria-pressed',b.dataset.a===set.approx)}
@@ -863,6 +863,6 @@ if(syncing())addEventListener('load',()=>setTimeout(runSync,600)); // the listin
 /* The Christmas greeting, only for someone arriving from /luke/. The address is tidied at once, so refreshing or saving it gives the normal page. */
 if(location.search==='?luke'){history.replaceState(history.state,'',location.pathname+location.hash);document.head.append(el('script',{src:'luke/snow.js'}))}
 </script>
-<script src="stubs.js?2"></script>
+<script src="stubs.js?3"></script>
 </body>
 </html>

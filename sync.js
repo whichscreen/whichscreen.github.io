@@ -11,10 +11,16 @@ let connect=async()=>{
   return{user:()=>auth.currentUser,signIn:()=>U.signInWithPopup(auth,ask),signOut:()=>U.signOut(auth),
     fresh:()=>Date.now()-Date.parse(auth.currentUser.metadata.lastSignInTime)<24e4?Promise.resolve():U.reauthenticateWithPopup(auth.currentUser,ask),
     change:fn=>S.runTransaction(db,async t=>{const d=await t.get(ref()),s=fn(d.exists()?d.data().s:null);if(s!=null)t.set(ref(),{s,t:S.serverTimestamp()})}),
-    share:x=>S.addDoc(S.collection(db,'prices'),{...x,t:S.serverTimestamp()}), // no name, address or account number goes with it
     wipe:async()=>{await S.deleteDoc(ref());await U.deleteUser(auth.currentUser)}};
 };
 const cloud=()=>cloudReady||=connect().then(c=>liveCloud=c).catch(e=>{cloudReady=null;throw e});
+
+/* Shares one price with everyone. It needs no sign-in, and is sent without one even if there is one, so nothing says who it came from. */
+let postPrice=async x=>{const id=[...crypto.getRandomValues(new Uint8Array(20))].map(b=>'abcdefghijklmnopqrstuvwxyz234567'[b&31]).join(''),root='projects/'+FIREBASE_CONFIG.projectId+'/databases/(default)/documents';
+  const fields=Object.fromEntries(Object.entries(x).map(([k,v])=>[k,typeof v==='number'?{doubleValue:v}:{stringValue:v}]));
+  const res=await fetch('https://firestore.googleapis.com/v1/'+root+':commit',{method:'POST',credentials:'omit',referrerPolicy:'no-referrer',headers:{'Content-Type':'text/plain'},
+    body:JSON.stringify({writes:[{update:{name:root+'/prices/'+id,fields},updateTransforms:[{fieldPath:'t',setToServerValue:'REQUEST_TIME'}],currentDocument:{exists:false}}]})});
+  if(!res.ok)throw Object.assign(Error('share'),{code:res.status===403?'permission-denied':res.status===429?'busy':'http-'+res.status})};
 
 /* What is synced. Never the location a device finds for itself. Anything malformed is dropped. */
 const text=(x,n)=>typeof x==='string'&&x.length>0&&x.length<=n;
@@ -25,7 +31,11 @@ function cleanSet(o){
     cost:o.cost>=5&&o.cost<=30?+o.cost:30,font:text(o.font,20)?o.font:'avenir',approx:o.approx==='sign'?'sign':'ish',size:o.size===true,
     accts:Array.isArray(o.accts)?list(o.accts,k=>text(k,30),6):null,motion:typeof o.motion==='boolean'?o.motion:null,places,
     favs:list(o.favs,f=>text(f.v,120)&&text(f.n,200),100).map(({v,n})=>({v,n})),
-    mem:Object.fromEntries(MEMBERSHIPS.filter(m=>o.mem&&typeof o.mem==='object'&&Object.hasOwn(o.mem,m.id)&&text(o.mem[m.id],30)&&Object.hasOwn(m.tiers,o.mem[m.id])).map(m=>[m.id,o.mem[m.id]]))}}
+    mem:Object.fromEntries(MEMBERSHIPS.filter(m=>o.mem&&typeof o.mem==='object'&&Object.hasOwn(o.mem,m.id)&&text(o.mem[m.id],30)&&Object.hasOwn(m.tiers,o.mem[m.id])).map(m=>[m.id,o.mem[m.id]])),stubs:cleanStubs(o.stubs)}}
+/* Ticket stubs, newest first. null means there is no list at all, as in a copy saved by an older version, which is not the same as an empty one */
+const stubKey=x=>[x.v,x.d,x.h].join('|');
+const cleanStubs=l=>!Array.isArray(l)?null:[...new Map(l.filter(x=>x&&typeof x==='object'&&text(x.v,120)&&/^\d{4}-\d\d-\d\d$/.test(x.d)&&/^\d\d:\d\d$/.test(x.h)).map(x=>[stubKey(x),{v:x.v,n:text(x.n,200)?x.n:x.v,
+  f:text(x.f,80)?x.f:'',d:x.d,h:x.h,s:text(x.s,40)?x.s:'',p:x.p>=2&&x.p<=60?+x.p:null,sent:x.sent===true}])).values()].sort((a,b)=>{const p=b.d+b.h+b.v,q=a.d+a.h+a.v;return p<q?-1:p>q?1:0}).slice(0,300);
 const pack=o=>JSON.stringify(cleanSet(o)),unpack=s=>{try{return cleanSet(JSON.parse(s))}catch{return cleanSet()}};
 
 /* Joins this device's settings with the saved ones. base is what both had at the last sync: whatever changed here since wins,
@@ -33,9 +43,10 @@ const pack=o=>JSON.stringify(cleanSet(o)),unpack=s=>{try{return cleanSet(JSON.pa
 function join(base,here,saved){
   const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b),one=(b,h,s)=>b===undefined?(s===undefined?h:s):same(h,b)?s:h;
   const maps=(b,h,s)=>{const out={};for(const k of new Set([...Object.keys(s),...Object.keys(h)])){const v=one(b[k],h[k],s[k]);if(v!==undefined)out[k]=v}return out};
-  const by=(l,k)=>Object.fromEntries((l||[]).map(x=>['_'+x[k],x])),b=base||{},out={};
+  const by=(l,k)=>Object.fromEntries((l||[]).map(x=>['_'+(typeof k==='string'?x[k]:k(x)),x])),b=base||{},out={};
   for(const k of Object.keys(saved))out[k]=k==='favs'?Object.values(maps(by(b.favs,'v'),by(here.favs,'v'),by(saved.favs,'v')))
-    :k==='places'?Object.values(maps(by(b.places,'id'),by(here.places,'id'),by(saved.places,'id'))):k==='mem'?maps(b.mem||{},here.mem,saved.mem):one(b[k],here[k],saved[k]);
+    :k==='places'?Object.values(maps(by(b.places,'id'),by(here.places,'id'),by(saved.places,'id'))):k==='stubs'?(saved.stubs?Object.values(maps(by(b.stubs,stubKey),by(here.stubs,stubKey),by(saved.stubs,stubKey))):here.stubs)
+    :k==='mem'?maps(b.mem||{},here.mem,saved.mem):one(b[k],here[k],saved[k]);
   if(!base){ // the same place, added on both devices, becomes one. Two postcodes under one name are both kept
     const seen=[];for(const p of out.places){const twin=seen.find(q=>q.n.toLowerCase()===p.n.toLowerCase());
       if(twin&&twin.p===p.p){if(out.mode===p.id)out.mode=twin.id}else seen.push(twin?{...p,n:(p.n+' '+p.p).slice(0,40)}:p)}
@@ -50,7 +61,7 @@ function adopt(o){ // put synced settings into use
   const was=set.mode;Object.assign(set,o);const p=set.places.find(p=>p.id===set.mode);
   if(p)set.place={g:p.g,n:p.n};else if(was!=='auto'){set.place=null;located=false}
   if(!set.size)pickSize='';
-  adopting=true;keep();drawFonts();drawApprox();dress();if($('settings').open){drawSettings();switches();counts()}render();adopting=false}
+  adopting=true;keep();drawFonts();drawApprox();dress();if($('settings').open){drawSettings();switches();counts()}render();if(typeof drawStubs==='function'&&!stubForm)drawStubs();adopting=false}
 function runSync(){
   if(syncBusy){syncAgain=true;return syncBusy}
   clearTimeout(syncTimer);syncTimer=0;
@@ -84,11 +95,11 @@ function drawSync(){
   if(!$('p-sync').hidden&&!cloudReady)cloud().then(drawSync,()=>{syncSay='Google sign-in did not load. Check your connection, then open this screen again.';paint(false)});
   const paint=ready=>{const u=ready&&ready.user(),kids=on?[
       el('p',{},'Syncing is on',...(u&&u.email?[' for ',el('b',{textContent:u.email})]:[]),'.'),
-      ...(sureWipe?[el('p',{textContent:'Delete your synced settings and sign-in from Which Screen? This cannot be undone. The settings on this device stay.'}),
+      ...(sureWipe?[el('p',{textContent:'Delete your synced settings, ticket stubs and sign-in from Which Screen? This cannot be undone. The settings on this device stay.'}),
         el('div',{className:'btns'},b('Yes, delete','main',doWipe,!ready||syncWait),b('Cancel','plain',()=>{sureWipe=false;drawSync()},syncWait))]
         :[el('div',{className:'btns'},b('Sync now','plain',()=>{syncSay='';runSync();drawSync()},!ready||syncWait||!!syncBusy),b('Sign out','plain',doOut,!ready||syncWait),b('Delete my synced data','link',()=>{sureWipe=true;drawSync()},!ready||syncWait))])]
     :[b(ready?'Sign in with Google':'Getting ready…','main',doIn,!ready||syncWait)];
-    $('syncbox').replaceChildren(...kids);$('syncsay').textContent=syncSay||(on?syncBusy||!syncLast?'Syncing…':`Synced at ${fTime.format(syncLast)}: ${plural(set.places.length,'place')}, ${plural(set.favs.length,'favourite')} and ${plural(Object.keys(set.mem).length,'membership')}.`:'')};
+    $('syncbox').replaceChildren(...kids);$('syncsay').textContent=syncSay||(on?syncBusy||!syncLast?'Syncing…':`Synced at ${fTime.format(syncLast)}: ${plural(set.places.length,'place')}, ${plural(set.favs.length,'favourite')}, ${plural(Object.keys(set.mem).length,'membership')} and ${plural((set.stubs||[]).length,'ticket stub')}.`:'')};
   paint(null);if(cloudReady)cloudReady.then(paint,()=>{})}
 async function act(fn){syncWait=true;syncSay='';try{const p=fn();drawSync();await p}catch(e){syncSay=quit(e)}finally{syncWait=false;drawSync()}}
 /* the Google window has to open straight from the tap, so nothing may be waited for before it */

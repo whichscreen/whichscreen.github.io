@@ -9,14 +9,14 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['s', 't'])
         && request.resource.data.keys().hasAll(['s', 't'])
         && request.resource.data.s is string
-        && request.resource.data.s.size() < 20000
+        && request.resource.data.s.size() < 200000
         && request.resource.data.t == request.time;
     }
-    // Prices people share. Anyone can read them, only someone signed in can add one, and nobody can change or remove one here.
+    // Prices people share. Anyone can read them, anyone can add one without signing in,
+    // and nobody can change or remove one. Only these exact fields are taken. log/collect.py decides which ones to believe.
     match /prices/{id} {
       allow list: if request.query.limit <= 300;
-      allow create: if request.auth != null
-        && request.resource.data.keys().hasOnly(['c', 'd', 'h', 's', 'f', 'p', 't'])
+      allow create: if request.resource.data.keys().hasOnly(['c', 'd', 'h', 's', 'f', 'p', 't'])
         && request.resource.data.keys().hasAll(['c', 'd', 'h', 's', 'f', 'p', 't'])
         && request.resource.data.c is string && request.resource.data.c.matches('[a-z0-9._-]{3,80}')
         && request.resource.data.d is string && request.resource.data.d.matches('20[0-9]{2}-[0-9]{2}-[0-9]{2}')
