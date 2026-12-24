@@ -67,7 +67,7 @@ const skinFx=(()=>{
       .main{box-shadow:0 0 16px rgba(255,40,170,.55)}:is(.day,.chip)[aria-pressed=true]{box-shadow:0 0 14px rgba(69,239,224,.5)}.wand{box-shadow:0 0 10px rgba(255,228,92,.28)}.stub b{text-shadow:0 0 9px rgba(69,239,224,.55)}
       .stub,.day,.chip,.arrow{border-color:#6a3fae}.hero h1,.row h2{text-shadow:0 0 16px rgba(190,120,255,.55)}.search{box-shadow:0 0 12px rgba(69,239,224,.35)}`,
     western:over()+'.poster{border-radius:2px}',
-    romance:':root{--tint:linear-gradient(rgba(255,90,150,.1),rgba(255,60,130,.16))}'+over('var(--tint)')+vary+`.ranked .card>i{position:relative;z-index:0}.ranked .card>i::before{content:"";position:absolute;z-index:-1;left:57%;top:50%;width:.68em;height:.64em;transform:translate(-50%,-50%) rotate(-8deg);background:${HEART} center/contain no-repeat}`,
+    romance:':root{--tint:linear-gradient(rgba(255,120,180,.3),rgba(255,45,130,.36))}'+over('var(--tint)')+vary+`.ranked .card>i{position:relative;z-index:0}.ranked .card>i::before{content:"";position:absolute;z-index:-1;left:57%;top:50%;width:.68em;height:.64em;transform:translate(-50%,-50%) rotate(-8deg);background:${HEART} center/contain no-repeat}`,
     fantasy:':root{--tint:linear-gradient(165deg,rgba(255,214,120,.2),rgba(120,90,220,.2) 60%,rgba(40,190,140,.2))}'+over('var(--tint)')+vary+`.card .poster,.hero .poster{box-shadow:0 0 0 1px rgba(255,226,150,.5),0 0 12px 2px rgba(255,205,100,.5),0 0 24px 5px rgba(140,110,255,.34)}
       .strip,.grid{padding-top:22px;margin-top:-22px}.brand,.row h2{text-shadow:0 0 14px rgba(255,214,120,.4)}.move .hero .poster::before{animation:twinkle 3.2s ease-in-out infinite alternate}@keyframes twinkle{from{opacity:.45}to{opacity:1}}`
   };
