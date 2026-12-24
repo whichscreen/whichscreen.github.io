@@ -1,16 +1,21 @@
 """Finds posters on TMDB for listed films that have none on Wikipedia, and writes them to one small file.
 
-python3 log/posters.py OUT.json      (needs TMDB_KEY, TMDB's API Read Access Token)
+python3 log/posters.py OUT.json      (needs TMDB_KEY, TMDB's API Read Access Token or API key)
 
 Run each morning by .github/workflows/posters.yml, which replaces the `posters` branch with the result. TMDB's terms
 allow nothing of theirs to be kept for more than 6 months, so the file is made afresh each time and never goes in main.
 """
-import datetime as dt, json, os, re, sys, time, urllib.error, urllib.parse, urllib.request
+import collections, datetime as dt, json, os, re, sys, time, urllib.error, urllib.parse, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 
 UA = {'User-Agent': 'WhichScreen/1.0 (+https://whichscreen.github.io)'}
 LISTINGS = 'https://clusterflick.com/datasets/'
 PATH = re.compile(r'/[\w-]+\.(jpg|png)')
+
+
+def stop(why):
+    print('::error::' + why)  # shown on the run's page; never put the key in here
+    sys.exit(1)
 
 
 def get(url, headers={}, tries=4):
@@ -43,7 +48,7 @@ def listed(now):
     with ThreadPoolExecutor(8) as pool:
         found = list(pool.map(one, venues))
     if found.count(None) > len(found) / 4:
-        sys.exit('Too many venues could not be read')
+        stop('Too many venues could not be read')
     return set().union(*(f for f in found if f))
 
 
@@ -72,7 +77,8 @@ def on_wikipedia(ids):
 
 
 def main(out):
-    key = os.environ.get('TMDB_KEY', '').strip()
+    key = re.sub(r'^bearer\s+|[\s"\']', '', os.environ.get('TMDB_KEY', '').strip(), flags=re.I)
+    short, why = bool(re.fullmatch(r'[0-9a-f]{32}', key)), collections.Counter()
     if not key:
         print('No TMDB_KEY yet, so nothing to do')
         return
@@ -82,13 +88,15 @@ def main(out):
 
     def one(i):
         try:
-            p = get(f'https://api.themoviedb.org/3/movie/{i}', {'Authorization': 'Bearer ' + key}).get('poster_path')
+            p = get(f'https://api.themoviedb.org/3/movie/{i}' + (f'?api_key={key}' if short else ''), {} if short else {'Authorization': 'Bearer ' + key}).get('poster_path')
             return i, p if p and PATH.fullmatch(p) else ''
         except urllib.error.HTTPError as e:
             if e.code == 401:
-                sys.exit('TMDB did not accept TMDB_KEY. It should be the long API Read Access Token.')
+                stop('TMDB did not accept TMDB_KEY. It is ' + ('a short API key' if short else 'shaped like a Read Access Token' if re.fullmatch(r'eyJ[\w-]+\.[\w-]+\.[\w-]+', key) else 'not shaped like a key or a token') + '.')
+            why[e.code] += e.code != 404
             return i, '' if e.code == 404 else None
-        except (OSError, ValueError):
+        except (OSError, ValueError) as e:
+            why[type(e).__name__] += 1
             return i, None
     first = [one(i) for i in ask[:1]]  # a wrong key stops here
     with ThreadPoolExecutor(6) as pool:
@@ -97,7 +105,7 @@ def main(out):
     posters = {str(i): p for i, p in got if p}
     print(len(posters), 'posters found on TMDB,', failed, 'lookups failed')
     if failed > len(ask) / 10 or not posters:
-        sys.exit('Too little came back, so the last list is kept')
+        stop(f'Too little came back, so the last list is kept: {len(posters)} posters, {failed} of {len(ask)} lookups failed {dict(why)}')
     with open(out, 'w') as f:
         json.dump({'made': dt.date.today().isoformat(), 'posters': posters}, f, separators=(',', ':'))
 
