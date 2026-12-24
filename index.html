@@ -680,7 +680,7 @@ $('settings').onclick=e=>{if(e.target===$('settings'))$('settings').close()};
 const PREMIUM=/IMAX|4DX|ScreenX|Dolby|Q&A|Premiere|Live score|conversation|Panel|Multi-film|3D/;
 const facts=s=>[s,dayOf(s.t),fTime.format(s.t),!s.special&&!s.tags.some(t=>PREMIUM.test(t))],usual=s=>priceOf(...facts(s)),isAbout=s=>{const a=facts(s);return firmPrice(...a)==null&&aboutPrice(...a)!=null};
 const price=s=>{const d=deal(s);return d&&d.c!=null?d.c:d&&d.t==='Extra to pay'?null:usual(s)};
-const money=(s,c)=>{const d=deal(s),mem=d&&d.c===c;if(mem&&c===0)return'Included';return(isAbout(s)&&(!mem||d.from)?'about £':(mem?d.from:(PRICES[s.v]||{from:true}).from)?'from £':'£')+(Number.isInteger(c)?c:c.toFixed(2))};
+const money=(s,c)=>{const d=deal(s),mem=d&&d.c===c;if(mem&&c===0)return'Included';return(isAbout(s)&&(!mem||d.from)?'≈£':(mem?d.from:(PRICES[s.v]||{from:true}).from)?'from £':'£')+(Number.isInteger(c)?c:c.toFixed(2))};
 const miles=(a,b)=>{const r=Math.PI/180,x=Math.sin((b[0]-a[0])*r/2)**2+Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.sin((b[1]-a[1])*r/2)**2;return 7918*Math.asin(Math.sqrt(x))};
 
 /* ---------- One film: showings ---------- */
@@ -696,7 +696,7 @@ function stub({s,c},name){
     if(c!=null)a.append(el('small',{className:'price'},...(was&&was>c?[el('s',{textContent:'£'+(Number.isInteger(was)?was:was.toFixed(2))})]:[]),money(s,c)));
     if(d&&d.t&&d.t!=='Included'){a.append(el('small',{className:'deal',textContent:d.t}));name+=', '+d.t}}
   if(s.tags.length)a.append(el('small',{textContent:s.tags.join(', ')}));
-  a.setAttribute('aria-label',`${fTime.format(s.t)}${s.sold?', sold out':', book'} at ${name}${c!=null&&!s.sold?', '+money(s,c):''}${s.tags.length?', '+s.tags.join(', '):''} (opens in a new tab)`);return a;
+  a.setAttribute('aria-label',`${fTime.format(s.t)}${s.sold?', sold out':', book'} at ${name}${c!=null&&!s.sold?', '+money(s,c).replace('≈','about '):''}${s.tags.length?', '+s.tags.join(', '):''} (opens in a new tab)`);return a;
 }
 const STAR='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2l2.7 5.6 6.1.8-4.5 4.3 1.1 6.1L12 17.1 6.6 20l1.1-6.1L3.2 9.6l6.1-.8z"/></svg>';
 function venue({v,v0,s,d}){const b=el('button',{className:'star',innerHTML:STAR,onclick:()=>starred(v0,v.n,sec)});b.setAttribute('aria-pressed',isFav(v0));b.setAttribute('aria-label','Favourite '+v.n);
@@ -719,7 +719,7 @@ function compare(list,f){
     el('tbody',{},...hours.map(h=>el('tr',{},el('th',{scope:'row',textContent:String(h%24).padStart(2,'0')+':00'}),...list.map(c=>el('td',{},...c.s.filter(x=>hour(x.s)===h).map(cell)))))));
   const box=el('div',{className:'cmpbox'},t);
   if(mark){const at=[...new Set(list.filter(c=>c.s.some(x=>x.c===low&&!x.s.sold)).map(c=>c.v.n))],p=every.find(x=>x.c===low);
-    out.push(el('p',{className:'cmpnote'},'Lowest known price: ',el('b',{textContent:money(p.s,low).replace(/^(from|about) /,'')}),(low===0?' with your membership at ':' at ')+at.join(', ')))}
+    out.push(el('p',{className:'cmpnote'},'Lowest known price: ',el('b',{textContent:money(p.s,low).replace(/^(from |≈)/,'')}),(low===0?' with your membership at ':' at ')+at.join(', ')))}
   if(missing.length)out.push(el('p',{className:'cmpnote',textContent:'Not showing it: '+missing.join(', ')}));
   const old=document.querySelector('.cmpbox.wide'),x=old?old.scrollLeft:0;
   $('out').replaceChildren(el('div',{className:'head'},el('h2',{textContent:'Your favourites, all day'}),el('button',{className:'link',textContent:'Edit favourites',onclick:()=>openSettings('favs')})),...out,box);

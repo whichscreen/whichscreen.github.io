@@ -35,7 +35,7 @@ function firmPrice(s,date,time,standard){
   if(!standard&&!(rule.threeD&&format==='3D'&&!s.special))return null;
   const c=rule.at&&rule.at(w,h,hol,s,log.rates[v]||{}); return Number.isFinite(c)?Math.round(c*100)/100:null;
 }
-/* Otherwise the latest hand-checked price at that cinema for the same part of the week, shown as "about". See log/collect.py. */
+/* Otherwise the latest hand-checked price at that cinema for the same part of the week, shown with ≈. See log/collect.py. */
 function aboutPrice(s,date,time,standard){
   if(!standard||s.special||typeof PRICE_LOG==='undefined')return null;
   const w=new Date(date+'T12:00:00Z').getUTCDay(),h=+time.slice(0,2),e=h>=18||h<5;
