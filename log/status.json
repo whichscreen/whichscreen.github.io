@@ -55,6 +55,10 @@
   "last_read": "2026-12-24",
   "problem": null
  },
+ "shared by visitors": {
+  "last_read": null,
+  "problem": "HTTPError: HTTP Error 403: Forbidden"
+ },
  "thearzner.com booking": {
   "last_read": "2026-12-24",
   "problem": null
