@@ -178,7 +178,7 @@ footer p{margin:0 0 4px}
 .star{flex:0 0 44px;height:44px;margin:-9px -10px -9px 0;padding:0;border:0;border-radius:6px;background:none;color:#8f8589;display:grid;place-items:center}
 .star:hover{color:#fff}.star svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round}
 .star[aria-pressed=true]{color:#ffc94d}.star[aria-pressed=true] svg{fill:currentColor}
-.near{border:0;background:none;color:var(--soft);padding:6px 0;max-width:62vw;text-decoration:underline;cursor:pointer}.near option{color:#171314;background:#fff}
+.near{field-sizing:content;text-align-last:right;border:0;background:none;color:var(--soft);padding:6px 0;max-width:62vw;text-decoration:underline;cursor:pointer}.near option{color:#171314;background:#fff}
 #toast{position:fixed;left:50%;bottom:22px;z-index:9;width:max-content;max-width:calc(100vw - 28px);padding:11px 18px;border-radius:8px;background:#f6f2f3;color:#171314;font-weight:600;opacity:0;visibility:hidden;transform:translate(-50%,14px)}
 #toast.on{opacity:1;visibility:visible;transform:translate(-50%,0)}
 .move #toast{transition:opacity .22s,transform .22s,visibility .22s}
@@ -600,7 +600,7 @@ let located=false,where='';
 function setPlace(g,n){const moved=!set.place||miles(g,set.place.g)>.1||set.place.n!==n;where='';if(moved){set.place={g,n};keep();if(film)render()}hint()}
 function locate(){ // asked for once a visit, when a film is first opened
   if(set.mode!=='auto'||located)return;located=true;
-  const no=()=>{where='Your location is not available. Allow it in the browser, or add a place.';if(set.mode==='auto'&&set.place){set.place=null;keep()}hint();if(film)render()};
+  const no=()=>{where='Your location is not available. Allow it in the browser, or add a place.';if(set.mode==='auto'&&set.place){set.place=null;keep()}hint();if(film)render();if(asking)toast(where);asking=false};
   if(!navigator.geolocation)return no();
   where='Finding you';hint();
   navigator.geolocation.getCurrentPosition(p=>{if(set.mode==='auto')setPlace([+p.coords.latitude.toFixed(3),+p.coords.longitude.toFixed(3)],'')},no,{timeout:15000,maximumAge:6e5});
@@ -616,7 +616,11 @@ let keyed=false;addEventListener('keydown',()=>{keyed=true},true);addEventListen
 function measure(id){ // 'auto', or the id of a saved place
   const p=set.places.find(p=>p.id===id);set.mode=p?id:'auto';set.place=p?{g:p.g,n:p.n}:null;where='';located=false;keep();
   drawPlaces();if(!p&&($('settings').open||film))locate();render()}
-let adding=false;
+function reorder(v){ // from the menu above the results: 'near auto', 'near ' and a saved place, 'price', 'time' or 'name'
+  if(v==='set'){render();return openSettings()}
+  set.sort=v.split(' ')[0];if(set.sort!=='near'){keep();return render()}
+  asking=v==='near auto';measure(v.slice(5))}
+let asking=false,adding=false;
 async function addPlace(){ // true when there is nothing left to add
   if($('newplace').hidden||!$('pc').value.trim()&&!$('pn').value.trim())return true;if(adding)return false;
   adding=true;where='Looking up the postcode';hint();const got=await lookup($('pc').value);adding=false;
@@ -764,19 +768,20 @@ function drawFilm(f){
   const m=daysFor(f),all=m.get(day)||[],[a,b]=pickTime?pickTime.split('-').map(Number):[0,29],place=set.place,sort=set.sort==='near'&&!place?'name':set.sort;
   const far=k=>place&&V[k].g?miles(place.g,V[k].g):null;
   const group=list=>{const g=new Map();for(const x of list)g.has(x.s.v)?g.get(x.s.v).push(x):g.set(x.s.v,[x]);
-    return[...g].map(([k,s])=>({v:V[k],v0:k,s,d:far(k),c:Math.min(...s.map(x=>x.c??1e9))}))
-      .sort((p,q)=>isFav(q.v0)-isFav(p.v0)||(sort==='near'?(p.d??1e9)-(q.d??1e9):sort==='time'?p.s[0].s.t-q.s[0].s.t:sort==='price'?p.c-q.c:0)||p.v.n.localeCompare(q.v.n))};
+    return[...g].map(([k,s])=>({v:V[k],v0:k,s,d:far(k),c:Math.min(...s.map(x=>x.s.sold?1e9:x.c??1e9)),t:(s.find(x=>!x.s.sold)||s[0]).s.t+(s.every(x=>x.s.sold)?1e12:0)}))
+      .sort((p,q)=>isFav(q.v0)-isFav(p.v0)||(sort==='near'?(p.d??1e9)-(q.d??1e9):sort==='time'?p.t-q.t:sort==='price'?p.c-q.c:0)||p.v.n.localeCompare(q.v.n))};
   if(wand)return compare(group(all.filter(s=>isFav(s.v)).map(s=>({s,c:price(s)}))),f);
   const fit=all.filter(s=>{let h=+fTime.format(s.t).slice(0,2);if(h<5)h+=24;return h>=a&&h<b&&(!set.dist||!place||(far(s.v)??1e9)<=set.dist)}).map(s=>({s,c:price(s)}));
   const open=set.cost>=OPEN,any=set.cost>=MAXCOST,yes=group(fit.filter(x=>x.c==null?open:any||x.c<=set.cost)),maybe=open?[]:group(fit.filter(x=>x.c==null));
   const out=[];
   if(yes.length||maybe.length){
     const h=el('h2',{textContent:plural(yes.length,'cinema')+(open?'':` up to £${set.cost}`)});h.setAttribute('aria-live','polite');
-    const order={near:'Nearest first',time:'Earliest first',price:'Cheapest first',name:'A to Z'}[sort]+(set.dist&&place?`, within ${plural(set.dist,'mile')}`:'');
-    const quick=sort==='near'&&set.places.length&&el('select',{className:'near',id:'near',onchange:e=>{const k=keyed;measure(e.target.value);if(k)setTimeout(()=>$('near')?.focus({preventScroll:true}),300)}},
-      ...[{id:'auto',n:'me'},...set.places].map(p=>el('option',{value:p.id,textContent:'Nearest to '+p.n+(set.dist?`, within ${plural(set.dist,'mile')}`:''),selected:p.id===set.mode})));
-    if(quick)quick.setAttribute('aria-label','Measure distance from');
-    out.push(el('div',{className:'head'},h,quick||el('button',{className:'link',textContent:set.sort==='near'&&!place&&where!=='Finding you'?'A to Z. Set your location':order,onclick:openSettings})),...yes.map(venue));
+    const within=set.dist&&place?`, within ${plural(set.dist,'mile')}`:'',lost=set.sort==='near'&&!place&&where!=='Finding you',now=lost?'name':set.sort==='near'?'near '+set.mode:set.sort;
+    const order=el('select',{className:'near',id:'near',onchange:e=>{const v=e.target.value,k=keyed;reorder(v);if(k&&v!=='set')setTimeout(()=>$('near')?.focus({preventScroll:true}),300)}},
+      ...[['near auto','Nearest to me'],...set.places.map(p=>['near '+p.id,'Nearest to '+p.n]),['price','Cheapest'],['time','Earliest'],...(now==='name'?[['name','A to Z']]:[])]
+        .map(([v,t])=>el('option',{value:v,textContent:t+within,selected:v===now})),...(lost?[el('option',{value:'set',textContent:'Set a location'})]:[]));
+    order.setAttribute('aria-label','Order cinemas by');
+    out.push(el('div',{className:'head'},h,order),...yes.map(venue));
     if(maybe.length)out.push(el('details',{open:!yes.length},el('summary',{textContent:`${plural(maybe.length,'cinema')} with no known price`}),...maybe.map(venue)));
   }else if(!loading){
     const e=el('div',{className:'empty'});
