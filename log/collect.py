@@ -383,7 +383,7 @@ def main():
     for (venue, rate), price in latest.items():
         rates.setdefault(venue, {})[rate] = price
     # Like for like: same cinema, weekday (or bank holiday), part of day, screen and format. Latest sighting wins.
-    # Prices checked by hand or shared by visitors also stand, marked "about", for that cinema's other showings in the same band: Tuesday to
+    # Prices checked by hand, read from a page saved once, or shared by visitors also stand, marked "about", for that cinema's other showings in the same band: Tuesday to
     # Thursday or Friday to Sunday (and bank holidays), evening or daytime. Mondays are often cheap, so they stand alone.
     # The same goes for prices read from booking pages, once showings on two dates in the band share one. The commonest is used there,
     # because these cinemas mix cheap family and club screenings in with ordinary ones.
@@ -399,7 +399,7 @@ def main():
         mixed = r['cinema'] in BOOKING or r['cinema'] == BARBICAN
         if mixed and r['source'] != 'checked by hand' and not r['format']:
             bands.setdefault((r['cinema'], band), {})[r['show_date'], r['show_time'], r['screen']] = (price, r['seen_on'])
-        if r['source'] in ('checked by hand', 'shared') and not r['format'] and not mixed:
+        if r['source'] in ('checked by hand', 'saved page', 'shared') and not r['format'] and not mixed:
             about.setdefault(r['cinema'], {})[band] = [price, r['seen_on']]
         if not mixed:
             like.setdefault(r['cinema'], {})['|'.join((week, part, r['screen'], r['format']))] = [price, r['seen_on']]
