@@ -32,7 +32,7 @@ function firmPrice(s,date,time,standard){
   const log=typeof PRICE_LOG==='undefined'?{exact:{},like:{},rates:{}}:PRICE_LOG,v=s.v,rule=PRICES[v]||{},w=new Date(date+'T12:00:00Z').getUTCDay(),h=+time.slice(0,2),hol=BANK_HOLIDAYS.has(date);
   const exact=log.exact[v]?.[[date,time,s.scr].join('|')]; if(exact!=null)return exact;
   if(s.odd)return null; // sold at a price of its own, so the usual one would be wrong
-  const part=h>=18||h<5?'e':h>=12?'a':'d',format=s.tags.find(t=>/IMAX|4DX|ScreenX|Dolby|3D/.test(t))||'';
+  const part=h>=18||h<5?'e':h>=12?'a':'d',format=s.tags.find(t=>/IMAX|4DX|ScreenX|Dolby|3D|70mm/.test(t))||'';
   if(!s.special)for(const day of hol?['h']:[w]){const l=log.like[v];const hit=l&&(l[[day,part,s.scr,format].join('|')]||l[[day,part,'',format].join('|')]);if(hit)return hit[0]}
   if(!standard&&!(rule.threeD&&format==='3D'&&!s.special))return null;
   const c=rule.at&&rule.at(w,h,hol,s,log.rates[v]||{}); return Number.isFinite(c)?Math.round(c*100)/100:null;
@@ -46,14 +46,16 @@ const USUAL=Object.fromEntries(Object.entries({
   'south-woodford':{ord:7.95},streatham:{ord:7.95},'swiss-cottage':{ord:18.49,imax:24.49},'tottenham-court-road':{ord:14.49},
   uxbridge:{ord:10.99,imax:16.99,rooms:{1:15.99}},'west-end':{ord:19.5,dolby:24.5},wimbledon:{ord:10.99,imax:16.99,rooms:{7:12.99}},
 }).map(([k,x])=>['odeon.co.uk-'+k,x]));
+USUAL['lumiereromford.com']={ord:7.49}; // the same at four showings: weekday and weekend, afternoon and evening
 USUAL['cineworld.co.uk-enfield']={imax:21.99,imaxFrom:18}; // ordinary screens come from the log. IMAX was only checked in the evening
 /* How a chain's price moves through the week, worked out from a weekday evening price (p) at the same cinema. From checks by hand on
-   25 December 2026: Cineworld at four cinemas, the others at one each (Barnet, Ealing, Victoria). Shown as approximate, and only where
-   nobody has checked that part of the week. Mondays were only checked at Cineworld, in the evening, so the rest have no Monday price. */
+   25 December 2026: Cineworld at four cinemas, Picturehouse at Ealing with Mondays at Central and the Ritzy, Everyman at Barnet, Curzon at
+   Victoria. Shown as approximate, and only where nobody has checked that part of the week. Nobody has checked a Monday at Curzon, or at
+   Picturehouse's cheaper cinemas, where the same £6 off is unlikely. */
 const CHAINS=[
-  [/^cineworld\./,(p,b)=>b==='peak|d'?p-1:b==='mid|d'?p-(p>=16?2.5:p>=12.5?2:1.5):b==='mon|d'?null:p],
-  [/^everymancinema\./,(p,b)=>b==='mid|d'?p-3:b.startsWith('peak')?p+1.5:null],
-  [/^picturehouses\./,(p,b)=>b.startsWith('mon')?null:p],
+  [/^cineworld\./,(p,b)=>b==='peak|d'?p-1:b.endsWith('|d')?p-(p>=16?2.5:p>=12.5?2:1.5):p],
+  [/^everymancinema\./,(p,b)=>b.startsWith('peak')?p+1.5:b.endsWith('|d')?p-3:p],
+  [/^picturehouses\./,(p,b)=>!b.startsWith('mon')?p:p>=16?p-6:null],
   [/^curzon\./,(p,b)=>b==='mid|d'?p-3.45:b==='peak|e'?p+1:b==='peak|d'?p:null],
 ];
 /* Otherwise the latest hand-checked price at that cinema for the same part of the week, shown with ≈. See log/collect.py. */
