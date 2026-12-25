@@ -379,6 +379,15 @@ def main():
     save('sightings.csv', SIGHT, sightings)
     (HERE / 'status.json').write_text(json.dumps(status, indent=1, sort_keys=True) + '\n')
 
+    write_site(status, latest, sightings)
+    old = [v for v, s in status.items() if not s['last_read'] and v != 'shared by visitors' or s['last_read'] and (NOW.date() - dt.date.fromisoformat(s['last_read'])).days > 7]
+    if old:
+        print('Not read for over a week: ' + ', '.join(old))
+    return bool(old)
+
+
+def write_site(status, latest, sightings):
+    """Write price-log.js from what has been collected."""
     rates = {}
     for (venue, rate), price in latest.items():
         rates.setdefault(venue, {})[rate] = price
@@ -395,16 +404,18 @@ def main():
         part = 'e' if hour >= 18 or hour < 5 else 'a' if hour >= 12 else 'd'
         week = 'h' if r['show_date'] in HOLIDAYS else str(day.isoweekday() % 7)
         price = float(r['price'])
+        if day >= NOW.date():
+            exact.setdefault(r['cinema'], {})['|'.join((r['show_date'], r['show_time'], r['screen']))] = price
+        if r['source'].endswith('this film only'):  # a film sold at its own price says nothing about the others
+            continue
         band = band_of(r['show_date'], r['show_time'])
         mixed = r['cinema'] in BOOKING or r['cinema'] == BARBICAN
         if mixed and r['source'] != 'checked by hand' and not r['format']:
             bands.setdefault((r['cinema'], band), {})[r['show_date'], r['show_time'], r['screen']] = (price, r['seen_on'])
-        if r['source'] in ('checked by hand', 'saved page', 'shared') and not r['format'] and not mixed:
+        if r['source'] in ('checked by hand', 'saved page', 'shared') and not r['format'] and not mixed and not r['screen'].startswith('EPIC'):
             about.setdefault(r['cinema'], {})[band] = [price, r['seen_on']]
         if not mixed:
             like.setdefault(r['cinema'], {})['|'.join((week, part, r['screen'], r['format']))] = [price, r['seen_on']]
-        if day >= NOW.date():
-            exact.setdefault(r['cinema'], {})['|'.join((r['show_date'], r['show_time'], r['screen']))] = price
     for (venue, band), seen in bands.items():
         price = collections.Counter(p for p, _ in seen.values()).most_common(1)[0][0]
         if len({k[0] for k, (p, _) in seen.items() if p == price}) > 1:
@@ -412,10 +423,6 @@ def main():
     read = [s['last_read'] for v, s in status.items() if v != 'shared by visitors' and s['last_read']]
     data = {'checked': max(read) if read else None, 'rates': rates, 'like': like, 'about': about, 'exact': exact}
     (HERE.parent / 'price-log.js').write_text('/* Made by log/collect.py. Do not edit. */\nconst PRICE_LOG=' + json.dumps(data, sort_keys=True, separators=(',', ':')) + ';\n')
-    old = [v for v, s in status.items() if not s['last_read'] and v != 'shared by visitors' or s['last_read'] and (NOW.date() - dt.date.fromisoformat(s['last_read'])).days > 7]
-    if old:
-        print('Not read for over a week: ' + ', '.join(old))
-    return bool(old)
 
 
 if __name__ == '__main__':

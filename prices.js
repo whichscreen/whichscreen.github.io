@@ -7,8 +7,9 @@ const BANK_HOLIDAYS=new Set(['2026-12-25','2026-12-26','2026-12-28','2027-01-01'
 const flat=p=>()=>p, weekend=(w,hol)=>w===0||w===6||hol;
 const PRICES={
   // Seen on 24 December 2026, one evening showing at each. Not logged automatically: Vue's terms do not allow it.
+  // Eight showings at Islington on 25 December: the day and time made no difference, but the EPIC room cost more. No price for EPIC rooms not checked.
   ...Object.fromEntries(Object.entries({bromley:9.99,'croydon-purley-way':9.49,dagenham:4.99,eltham:7.49,'finchley-road':7.99,'fulham-broadway':7.49,harrow:8.99,islington:9.99,
-    'leicester-square':9.99,'north-finchley':7.49,romford:4.99,westfield:8.49,'westfield-stratford-city':7.49,'wood-green':6.99}).map(([k,p])=>['myvue.com-'+k,{from:true,at:flat(p)}])),
+    'leicester-square':9.99,'north-finchley':7.49,romford:4.99,westfield:8.49,'westfield-stratford-city':7.49,'wood-green':6.99}).map(([k,p])=>['myvue.com-'+k,{from:true,at:(w,h,hol,s)=>!/^EPIC\b/.test(s.scr||'')?p:k!=='islington'||w===5&&!hol?NaN:weekend(w,hol)?14.99:13.99}])),
   // From the daily log. Garden, Arzner, Phoenix and Barbican need no rule: the log has the price of each showing
   'thegardencinema.co.uk':{},'thearzner.com':{},'barbican.org.uk':{},
   'thelexicinema.co.uk':{at:(w,h,hol,s,r)=>{const next=r.peak2027&&dayOf(s.t)>='2027'; // no rate is published for Tuesday to Thursday daytime, or Friday 5 to 6pm
@@ -35,15 +36,22 @@ function firmPrice(s,date,time,standard){
   if(!standard&&!(rule.threeD&&format==='3D'&&!s.special))return null;
   const c=rule.at&&rule.at(w,h,hol,s,log.rates[v]||{}); return Number.isFinite(c)?Math.round(c*100)/100:null;
 }
-/* The usual price in a cinema's Dolby room, where a regular has told us it. Shown as approximate, on any day.
-   Other premium formats and one-off events there still have no price. */
-const DOLBY={'odeon.co.uk-west-end':24.5}; // told to us 25 December 2026
+/* What a cinema usually charges, from someone trying many showings there or from a regular. Shown as approximate.
+   room is '' for an ordinary screen, or 'IMAX' or 'Dolby Cinema'. Anything not checked gives nothing. */
+const USUAL={
+  'odeon.co.uk-west-end':(w,h,hol,room)=>room==='Dolby Cinema'?24.5:null, // told to us 25 December 2026
+  // Ten showings, 25 December 2026: the day, time, film and ordinary screen made no difference
+  'odeon.co.uk-greenwich':(w,h,hol,room)=>room==='IMAX'?18.99:room?null:12.99,
+  // Nine showings, 25 December 2026: ordinary screens come from the log. IMAX was only checked in the evening
+  'cineworld.co.uk-enfield':(w,h,hol,room)=>room==='IMAX'&&h>=18?21.99:null,
+};
 /* Otherwise the latest hand-checked price at that cinema for the same part of the week, shown with ≈. See log/collect.py. */
 function aboutPrice(s,date,time,standard){
-  if(DOLBY[s.v]&&!s.special&&s.tags.includes('Dolby Cinema')&&!s.tags.some(t=>/IMAX|4DX|ScreenX|Q&A|Premiere|Live score|conversation|Panel|Multi-film|3D/.test(t)))return DOLBY[s.v];
-  if(!standard||s.special||typeof PRICE_LOG==='undefined')return null;
+  if(s.special||/^EPIC\b/.test(s.scr||''))return null; // Vue's big rooms cost more than its others
   const w=new Date(date+'T12:00:00Z').getUTCDay(),h=+time.slice(0,2),e=h>=18||h<5;
   const band=BANK_HOLIDAYS.has(date)||w===0||w===6||(w===5&&e)?'peak':w===1?'mon':'mid';
-  return PRICE_LOG.about?.[s.v]?.[band+(e?'|e':'|d')]?.[0]??null;
+  const seen=standard&&typeof PRICE_LOG!=='undefined'?PRICE_LOG.about?.[s.v]?.[band+(e?'|e':'|d')]?.[0]:null;if(seen!=null)return seen;
+  const extra=s.tags.filter(t=>/IMAX|4DX|ScreenX|Dolby|Q&A|Premiere|Live score|conversation|Panel|Multi-film|3D/.test(t)),room=standard?'':extra.length===1?extra[0]:'?';
+  return USUAL[s.v]?.(w,h,BANK_HOLIDAYS.has(date),room)??null;
 }
 const priceOf=(...x)=>firmPrice(...x)??aboutPrice(...x);
