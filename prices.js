@@ -7,9 +7,9 @@ const BANK_HOLIDAYS=new Set(['2026-12-25','2026-12-26','2026-12-28','2027-01-01'
 const flat=p=>()=>p, weekend=(w,hol)=>w===0||w===6||hol;
 const PRICES={
   // Seen on 24 December 2026, one evening showing at each. Not logged automatically: Vue's terms do not allow it.
-  // Eight showings at Islington on 25 December: the day and time made no difference, but the EPIC room cost more. No price for EPIC rooms not checked.
+  // Eight showings at Islington on 25 December: the day and time made no difference, but the EPIC room cost more. No price for EPIC rooms or days not checked.
   ...Object.fromEntries(Object.entries({bromley:9.99,'croydon-purley-way':9.49,dagenham:4.99,eltham:7.49,'finchley-road':7.99,'fulham-broadway':7.49,harrow:8.99,islington:9.99,
-    'leicester-square':9.99,'north-finchley':7.49,romford:4.99,westfield:8.49,'westfield-stratford-city':7.49,'wood-green':6.99}).map(([k,p])=>['myvue.com-'+k,{from:true,at:(w,h,hol,s)=>!/^EPIC\b/.test(s.scr||'')?p:k!=='islington'||w===5&&!hol?NaN:weekend(w,hol)?14.99:13.99}])),
+    'leicester-square':9.99,'north-finchley':7.49,piccadilly:9.99,romford:4.99,westfield:8.49,'westfield-stratford-city':7.49,'wood-green':6.99}).map(([k,p])=>['myvue.com-'+k,{from:true,at:(w,h,hol,s)=>!/^EPIC\b/.test(s.scr||'')?p:k==='leicester-square'?weekend(w,hol)||w===5?NaN:13.99:k!=='islington'||w===5&&!hol?NaN:weekend(w,hol)?14.99:13.99}])),
   // From the daily log. Garden, Arzner, Phoenix and Barbican need no rule: the log has the price of each showing
   'thegardencinema.co.uk':{},'thearzner.com':{},'barbican.org.uk':{},
   'thelexicinema.co.uk':{at:(w,h,hol,s,r)=>{const next=r.peak2027&&dayOf(s.t)>='2027'; // no rate is published for Tuesday to Thursday daytime, or Friday 5 to 6pm
@@ -47,14 +47,25 @@ const USUAL=Object.fromEntries(Object.entries({
   uxbridge:{ord:10.99,imax:16.99,rooms:{1:15.99}},'west-end':{ord:19.5,dolby:24.5},wimbledon:{ord:10.99,imax:16.99,rooms:{7:12.99}},
 }).map(([k,x])=>['odeon.co.uk-'+k,x]));
 USUAL['cineworld.co.uk-enfield']={imax:21.99,imaxFrom:18}; // ordinary screens come from the log. IMAX was only checked in the evening
+/* How a chain's price moves through the week, worked out from a weekday evening price (p) at the same cinema. From checks by hand on
+   25 December 2026: Cineworld at four cinemas, the others at one each (Barnet, Ealing, Victoria). Shown as approximate, and only where
+   nobody has checked that part of the week. Mondays were only checked at Cineworld, in the evening, so the rest have no Monday price. */
+const CHAINS=[
+  [/^cineworld\./,(p,b)=>b==='peak|d'?p-1:b==='mid|d'?p-(p>=16?2.5:p>=12.5?2:1.5):b==='mon|d'?null:p],
+  [/^everymancinema\./,(p,b)=>b==='mid|d'?p-3:b.startsWith('peak')?p+1.5:null],
+  [/^picturehouses\./,(p,b)=>b.startsWith('mon')?null:p],
+  [/^curzon\./,(p,b)=>b==='mid|d'?p-3.45:b==='peak|e'?p+1:b==='peak|d'?p:null],
+];
 /* Otherwise the latest hand-checked price at that cinema for the same part of the week, shown with ≈. See log/collect.py. */
 function aboutPrice(s,date,time,standard){
-  if(s.special||s.odd||/^EPIC\b/.test(s.scr||''))return null; // Vue's big rooms cost more than its others
+  if(s.special||s.odd||s.tags.includes('70mm')||/^EPIC\b/.test(s.scr||''))return null; // Vue's big rooms cost more than its others
   const w=new Date(date+'T12:00:00Z').getUTCDay(),h=+time.slice(0,2),e=h>=18||h<5;
   const band=BANK_HOLIDAYS.has(date)||w===0||w===6||(w===5&&e)?'peak':w===1?'mon':'mid';
   const u=USUAL[s.v]||{};if(standard&&u.rooms&&s.scr in u.rooms)return u.rooms[s.scr];
   const seen=standard&&typeof PRICE_LOG!=='undefined'?PRICE_LOG.about?.[s.v]?.[band+(e?'|e':'|d')]?.[0]:null;if(seen!=null)return seen;
-  if(standard)return u.ord??null;
+  if(standard){if(u.ord!=null)return u.ord;
+    const base=typeof PRICE_LOG!=='undefined'?PRICE_LOG.about?.[s.v]?.['mid|e']?.[0]:null,c=base!=null&&CHAINS.find(([on])=>on.test(s.v))?.[1](base,band+(e?'|e':'|d'));
+    return c?Math.round(c*100)/100:null}
   const extra=s.tags.filter(t=>/IMAX|4DX|ScreenX|Dolby|Q&A|Premiere|Live score|conversation|Panel|Multi-film|3D/.test(t));
   return extra.length>1?null:extra[0]==='IMAX'&&h>=(u.imaxFrom||0)?u.imax??null:extra[0]==='Dolby Cinema'?u.dolby??null:null;
 }

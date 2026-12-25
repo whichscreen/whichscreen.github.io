@@ -400,7 +400,7 @@ footer p{margin:0 0 4px}
 </form></dialog>
 <div id="toast" role="status"></div>
 <script src="price-log.js"></script>
-<script src="prices.js?8"></script>
+<script src="prices.js?9"></script>
 <script src="members.js?2"></script>
 <script src="screens.js?1"></script>
 <script src="site.js?1"></script>
@@ -447,14 +447,15 @@ function tagsOf(p){
 // Showings only a cinema's members can book, from the wording cinemas use in the title or notes
 const MEMBERS='Members only',membersOnly=(title,notes)=>/\bunlimited screening\b|\bmember(?:s|s['’]|['’]s)?[\s-]+(?:only|exclusive|preview|screening)/i.test(title)
   ||/\bmember(?:s|s['’]|['’]s)?[\s-]+(?:only|exclusive|preview)\b|\bonly (?:available )?to [\w\s]{0,40}\bmembers\b/i.test(notes||'');
-const ODD=/^odeon\./; // ODEON marks cheap family showings, films in other languages and live events, which have their own prices
+// Chains mark showings that have their own prices: cheap family, over-60s and club ones, live events, films in other languages and Superscreens
+const ODD=/^(odeon|cineworld|everymancinema|picturehouses|curzon)\./,OWN=/£\d+ (?:web|Family)|\(Audio\)|Event Cinema|\b[A-Z][a-z]+ language\b|Superscreen|Reduced ticket price|complimentary popcorn|Toddler Time|Kids['’] Club|Watch with Baby|Silver Screen|Screen Arts|Satellite|Dochouse|Dementia|Dog Days|Discover\b/;
 // Only listing facts are kept. The TMDB details in these files are not ours to reuse, so only the id is used, to group titles.
 function compact(vid,list){
   const rows=[];
   for(const s of list){
     const id=s.themoviedb&&s.themoviedb.id, multi=(s.themoviedbs||[]).map(m=>m.id).filter(Boolean);
     if(!id&&!multi.length&&!FILMISH.has(s.category))continue;
-    const p=(s.performances||[]).map(p=>[p.time,p.bookingUrl||s.url,!!(p.status&&p.status.soldOut),[...(membersOnly(s.title,p.notes)?[MEMBERS]:[]),...tagsOf(p)],p.screen||'',...(ODD.test(vid)&&/£\d+ web|\(Audio\)|Event Cinema/.test(p.notes||'')?[1]:[])]);
+    const p=(s.performances||[]).map(p=>[p.time,p.bookingUrl||s.url,!!(p.status&&p.status.soldOut),[...(membersOnly(s.title,p.notes)?[MEMBERS]:[]),...tagsOf(p)],p.screen||'',...(ODD.test(vid)&&OWN.test(p.notes||'')?[1]:[])]);
     const dirs=(s.overview&&Array.isArray(s.overview.directors)?s.overview.directors:[]).filter(x=>typeof x==='string'&&x.trim()&&x.length<60).slice(0,6);
     if(p.length)rows.push({v:vid,c:s.category,t:s.title,y:(s.overview&&s.overview.year)||'',id:id||0,m:multi,p,...(dirs.length?{d:dirs}:{})});
   }
@@ -514,7 +515,7 @@ async function json(path,tries=2){
 }
 async function load(){
   loading=true;failed=0;stale=false;status('Getting the latest listings',0);
-  let old=null;try{old=await db('readonly',s=>s.get('data5'))}catch{}
+  let old=null;try{old=await db('readonly',s=>s.get('data6'))}catch{}
   if(old){V=old.V;ROWS=old.R;published=old.published;rebuild();render()}
   try{
     const rel=(await json('latest.json')).releases.data;
@@ -534,7 +535,7 @@ async function load(){
     await Promise.all(Array.from({length:10},work));
     if(failed>ids.length/4)throw Error('too many failures');
     V=nv;ROWS=rows;published=rel.publishedAt;loading=false;rebuild();
-    if(!failed)db('readwrite',s=>s.delete('data')&&s.delete('data2')&&s.delete('data3')&&s.delete('data4')&&s.put({tag:rel.tag,published,V,R:ROWS},'data5')).catch(()=>{});
+    if(!failed)db('readwrite',s=>s.delete('data')&&s.delete('data2')&&s.delete('data3')&&s.delete('data4')&&s.delete('data5')&&s.put({tag:rel.tag,published,V,R:ROWS},'data6')).catch(()=>{});
   }catch(e){console.error(e);stale=true;loading=false;if(old){V=old.V;ROWS=old.R;rebuild()}}
   finish();
 }
