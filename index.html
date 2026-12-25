@@ -196,7 +196,9 @@ footer p{margin:0 0 4px}
 .line>.opt,.line>span{flex:1;min-width:0;overflow-wrap:anywhere}
 .line small{color:var(--soft);font-size:.88rem}
 .line>button{flex:0 0 40px;height:40px;padding:0;border:0;border-radius:6px;background:none;color:var(--soft);font-size:1.25rem;line-height:1}
-.line>button:hover{color:var(--hi);background:var(--lift)}
+#favs .line{padding:7px 0;line-height:1.3;border-top:1px solid var(--line)}#favs .line:first-child{border-top:0}#favs:not(:empty){margin-bottom:10px}
+.line>.local{flex:0 0 auto;height:34px;padding:0 11px;border:1px solid var(--edge);font-size:.86rem;font-weight:600}.line>.local[aria-pressed=true]{background:var(--pick);border-color:var(--pick);color:var(--pickink)}
+.line>button:not([aria-pressed=true]):hover{color:var(--hi);background:var(--lift)}
 #newplace{display:grid;grid-template-columns:1fr 1.25fr auto;gap:8px;margin-top:4px}
 #fhits button{display:block;width:100%;min-height:42px;padding:6px 12px;border:0;border-bottom:1px solid var(--line);background:none;text-align:left}
 #fhits button:hover{background:var(--lift)}#fhits small{color:var(--soft)}
@@ -348,6 +350,7 @@ footer p{margin:0 0 4px}
   <div class="pane" id="p-favs" hidden>
   <div class="sub"><button type="button" class="back" data-back aria-label="Back to settings">‹</button><h2 id="h-favs">Favourite cinemas</h2></div>
   <p class="hint top0">Favourites come first in the results, and the wand compares them. You can also tap the star beside a cinema.</p>
+  <p class="hint">Choose one as your local to see everything on there in its own row on the front page.</p>
   <ul id="favs"></ul>
   <input type="text" id="fq" autocomplete="off" placeholder="Add a cinema" aria-label="Find a cinema to add to favourites">
   <ul id="fhits"></ul>
@@ -414,7 +417,7 @@ footer p{margin:0 0 4px}
 <script src="members.js?2"></script>
 <script src="screens.js?1"></script>
 <script src="site.js?1"></script>
-<script src="sync.js?11"></script>
+<script src="sync.js?12"></script>
 <script>
 'use strict';
 const BASE='https://clusterflick.com/datasets/';
@@ -660,7 +663,7 @@ addEventListener('resize',()=>document.querySelector('.story')?.fit?.());
 /* ---------- State: day and film live in the address so a search can be sent to someone ---------- */
 const MAXCOST=30,OPEN=25; // At 25 or more, cinemas with no known price stay in the main list, so none in the West End are hidden.
 let day='',film='',pickTime='',pickSize='';
-let set={mode:'auto',place:null,dist:0,sort:'near',cost:MAXCOST,font:'avenir',approx:'ish',size:false,formats:false,tint:100,nolan:false,about:true,director:undefined,rows:null,skin:'default',accts:null,motion:null,places:[],favs:[],mem:{},v:2};
+let set={mode:'auto',place:null,dist:0,sort:'near',cost:MAXCOST,font:'avenir',approx:'ish',size:false,formats:false,tint:100,nolan:false,about:true,director:undefined,rows:null,skin:'default',accts:null,motion:null,places:[],favs:[],local:'',mem:{},v:2};
 try{const old=JSON.parse(localStorage.getItem('settings')||'{}');if(old.v!==2)delete old.cost;set={...set,...old,v:2};
   if(typeof set.director!=='boolean')set.director=set.about!==false; // these two were one switch at first
   for(const k of['places','favs'])if(!Array.isArray(set[k]))set[k]=[];
@@ -709,7 +712,7 @@ if('scrollRestoration'in history){history.scrollRestoration='manual';addEventLis
 addEventListener('popstate',()=>{const was=film;read();render();if(film&&film!==was)scrollTo(0,0)});
 const plural=(n,w)=>`${n} ${w}${n===1?'':'s'}`, shortDay=d=>say(d,{weekday:'short',day:'numeric',month:'short'});
 const firstDay=f=>{const m=daysFor(f),t=today();return day&&m.has(day)?day:!day&&[t,addDays(t,1)].find(d=>m.has(d))||''};
-const open=f=>glide(()=>{go({film:f.key,day:firstDay(f)});scrollTo(0,0);$('ftitle')?.focus({preventScroll:true})},document.querySelector('.hero'),()=>$('film'));
+const open=(f,d)=>glide(()=>{go({film:f.key,day:d||firstDay(f)});scrollTo(0,0);$('ftitle')?.focus({preventScroll:true})},document.querySelector('.hero'),()=>$('film'));
 
 /* ---------- Days ---------- */
 function drawDays(f){
@@ -739,13 +742,19 @@ function stats(){ // every film with showings on the chosen day, or in the next 
     out.push({f,n:v.size,all,first,imax})}
   return out.sort((a,b)=>b.n-a.n||b.all-a.all||a.f.title.localeCompare(b.f.title));
 }
-function card({f,n,first},rank){const b=el('button',{className:'card',onclick:()=>open(f)});
+function card({f,n,first,next},rank){const b=el('button',{className:'card',onclick:()=>open(f,next&&dayOf(next))}),note=next?nextAt(next):n?plural(n,'cinema'):'From '+shortDay(first);
   if(rank){const i=el('i',{textContent:rank});i.setAttribute('aria-hidden','true');b.append(i)}
-  const g=guise(f);if(g!==f)b.setAttribute('aria-label',`${g.title}, really ${f.title}, `+(n?plural(n,'cinema'):'from '+shortDay(first)));
+  const g=guise(f);if(g!==f)b.setAttribute('aria-label',`${g.title}, really ${f.title}, `+note.replace('From','from'));
   b.append(poster(f,false,g),el('strong',{textContent:g.title+(yearOf(g)&&yearOf(g)<new Date().getFullYear()-1?` (${yearOf(g)})`:'')}),
-    el('span',{className:'note',textContent:n?plural(n,'cinema'):'From '+shortDay(first)}));return el('li',{},b)}
-const HOMEROWS={top:'Top 10',soon:'Coming soon',fresh:'More new films',horror:'Horror',imax:'On in IMAX',classic:'Classics',bros:'For the Film Bros'};
-const rowOrder=()=>[...new Set([...(Array.isArray(set.rows)?set.rows:[]).map(k=>({family:'horror',stage:'bros'})[k]||k).filter(k=>Object.hasOwn(HOMEROWS,k)),...Object.keys(HOMEROWS)])];
+    el('span',{className:'note',textContent:note}));return el('li',{},b)}
+/* Your local: one of the favourites, with a front page row of everything on there, the next to start first */
+const localName=()=>{const n=V[set.local]?.n||set.favs.find(f=>f.v===set.local)?.n||'';return n.replace(/\s*\(.*\)\s*$/,'').replace(/(\S)\s+Cinema$/i,'$1')};
+const nextAt=t=>{const d=dayOf(t),now=today();return(d===now?'Today':d===addDays(now,1)?'Tomorrow':d<addDays(now,7)?say(d,{weekday:'short'}):shortDay(d))+' '+fTime.format(t)};
+const atLocal=list=>!set.local?[]:list.map(x=>({...x,next:Math.min(...x.f.shows.filter(s=>s.v===set.local&&!s.sold&&s.t>Date.now()&&(!day||dayOf(s.t)===day)).map(s=>s.t))})).filter(x=>Number.isFinite(x.next)).sort((a,b)=>a.next-b.next).slice(0,40);
+const rowName=k=>k==='local'&&set.local?'On at '+localName():HOMEROWS[k];
+const HOMEROWS={top:'Top 10',soon:'Coming soon',local:'Your local',fresh:'More new films',horror:'Horror',imax:'On in IMAX',classic:'Classics',bros:'For the Film Bros'};
+const rowOrder=()=>{const l=(Array.isArray(set.rows)?set.rows:[]).map(k=>({family:'horror',stage:'bros'})[k]||k).filter(k=>Object.hasOwn(HOMEROWS,k));if(l.length&&!l.includes('local'))l.splice(2,0,'local'); // an order saved before there was a local
+  return[...new Set([...l,...Object.keys(HOMEROWS)])]};
 function row(title,list,big,ranked){ // the first row has the big posters, with numbers if it is the Top 10
   const strip=el(ranked?'ol':'ul',{className:'strip'+(big?' big':'')+(ranked?' ranked':'')},...list.map((x,i)=>card(x,ranked&&i+1)));
   const arrow=(c,t,l,d)=>{const b=el('button',{className:'arrow '+c,textContent:t,onclick:()=>strip.scrollBy({left:d*strip.clientWidth*.85,behavior:moving()?'smooth':'auto'})});b.setAttribute('aria-label',l+title);return b};
@@ -790,8 +799,8 @@ function drawHome(){
     horror:['Horror',[...now,...later].filter(x=>horror.has(x.f.id)&&!stage(x)).slice(0,24)],
     imax:['On in IMAX',now.filter(x=>x.imax&&!stage(x)).slice(0,24)],
     classic:['Classics back on the big screen',now.filter(x=>old(x)&&!stage(x)&&!cult.includes(x)).slice(0,30)],
-    bros:['For the Film Bros',cult]};
-  $('out').replaceChildren(...rowOrder().filter(k=>lists[k][1].length>=3).flatMap((k,i)=>row(...lists[k],!i,!i&&k==='top')));
+    bros:['For the Film Bros',cult],local:[rowName('local'),atLocal(all)]};
+  $('out').replaceChildren(...rowOrder().filter(k=>lists[k][1].length>=(k==='local'?1:3)).flatMap((k,i)=>row(...lists[k],!i,!i&&k==='top')));
   for(const r of document.querySelectorAll('.row')){const s=r.querySelector('.strip'),x=at.get(r.firstChild.textContent+s.className);if(x)s.scrollLeft=x}
 }
 
@@ -861,9 +870,11 @@ $('pn').onkeydown=$('pc').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();a
 
 /* Favourites: [{v: cinema id, n: its name}] */
 const isFav=v=>set.favs.some(f=>f.v===v);
-function favour(v,n){set.favs=isFav(v)?set.favs.filter(f=>f.v!==v):[...set.favs,{v,n}];keep();drawFavs()}
+function favour(v,n){set.favs=isFav(v)?set.favs.filter(f=>f.v!==v):[...set.favs,{v,n}];if(!isFav(set.local))set.local='';keep();drawFavs()}
+function localButton(f){const on=set.local===f.v,n=V[f.v]?.n||f.n,b=el('button',{type:'button',className:'chip local',textContent:on?'Your local':'Local',onclick:()=>{set.local=on?'':f.v;keep();drawFavs();render();
+    $('favs').querySelector(`[data-v="${CSS.escape(f.v)}"]`)?.focus({preventScroll:true})}});b.dataset.v=f.v;b.setAttribute('aria-pressed',on);b.setAttribute('aria-label',(on?'Your local: ':'Local: ')+n);return b}
 function drawFavs(){
-  $('favs').replaceChildren(...[...set.favs].sort((a,b)=>a.n.localeCompare(b.n)).map(f=>el('li',{className:'line'},el('span',{textContent:V[f.v]?.n||f.n}),cross('Remove '+f.n,()=>{favour(f.v);if(film)render()}))));
+  $('favs').replaceChildren(...[...set.favs].sort((a,b)=>a.n.localeCompare(b.n)).map(f=>el('li',{className:'line'},el('span',{textContent:V[f.v]?.n||f.n}),localButton(f),cross('Remove '+f.n,()=>{favour(f.v);render()}))));
   const words=norm($('fq').value).split(' ').filter(Boolean);
   $('fhits').replaceChildren(...(words.length?Object.entries(V).filter(([k,x])=>!isFav(k)&&words.every(w=>(' '+norm(x.n+' '+(x.a||''))).includes(' '+w)))
     .sort(([,a],[,b])=>(b.k==='Cinema')-(a.k==='Cinema')||norm(b.n).includes(words[0])-norm(a.n).includes(words[0])||a.n.localeCompare(b.n)).slice(0,6)
@@ -909,8 +920,8 @@ $('sabout').onchange=e=>{set.about=e.target.checked;keep();render()};
 $('sdirector').onchange=e=>{set.director=e.target.checked;keep();render()};
 function drawRows(key,dir){
   const now=rowOrder(),usual=Object.keys(HOMEROWS),put=l=>{set.rows=l.join()===usual.join()?null:l;keep();if(!film)render()};
-  $('rows').replaceChildren(...now.map((k,i)=>{const move=d=>{const b=el('button',{type:'button',textContent:d<0?'↑':'↓',disabled:!now[i+d],onclick:()=>{const l=[...now];[l[i],l[i+d]]=[l[i+d],l[i]];put(l);drawRows(k,d);$('rowshint').textContent=HOMEROWS[k]+(i+d?' is now number '+(i+d+1):' is now the top row')}});
-      b.dataset.d=d;b.setAttribute('aria-label',`Move ${HOMEROWS[k]} ${d<0?'up':'down'}`);return b},li=el('li',{},el('span',{},HOMEROWS[k],...(i?[]:[el('small',{textContent:'big posters'})])),move(-1),move(1));li.dataset.k=k;return li}));
+  $('rows').replaceChildren(...now.map((k,i)=>{const move=d=>{const b=el('button',{type:'button',textContent:d<0?'↑':'↓',disabled:!now[i+d],onclick:()=>{const l=[...now];[l[i],l[i+d]]=[l[i+d],l[i]];put(l);drawRows(k,d);$('rowshint').textContent=rowName(k)+(i+d?' is now number '+(i+d+1):' is now the top row')}});
+      b.dataset.d=d;b.setAttribute('aria-label',`Move ${rowName(k)} ${d<0?'up':'down'}`);return b},li=el('li',{},el('span',{},rowName(k),...(k==='local'&&!set.local?[el('small',{textContent:'choose it in Favourite cinemas'})]:i?[]:[el('small',{textContent:'big posters'})])),move(-1),move(1));li.dataset.k=k;return li}));
   $('rowshint').textContent='The top row gets the big posters. A row is skipped when it has fewer than three films.';$('rowsback').hidden=now.join()===usual.join();
   if(key){const li=$('rows').querySelector(`[data-k="${key}"]`);(li.querySelector(`[data-d="${dir}"]:enabled`)||li.querySelector('button:enabled')).focus({preventScroll:true})}}
 $('rowsback').onclick=()=>{set.rows=null;keep();if(!film)render();drawRows();$('rows').querySelector('button:enabled').focus({preventScroll:true})};
@@ -1026,7 +1037,7 @@ function drawFilm(f){
   const far=k=>place&&V[k].g?miles(place.g,V[k].g):null;
   const group=list=>{const g=new Map();for(const x of list)g.has(x.s.v)?g.get(x.s.v).push(x):g.set(x.s.v,[x]);
     return[...g].map(([k,s])=>({v:V[k],v0:k,s,d:far(k),c:Math.min(...s.map(x=>x.s.sold?1e9:x.c??1e9)),t:(s.find(x=>!x.s.sold&&!shut(x.s))||s[0]).s.t+(s.every(x=>x.s.sold||shut(x.s))?1e12:0)}))
-      .sort((p,q)=>isFav(q.v0)-isFav(p.v0)||(sort==='near'?(p.d??1e9)-(q.d??1e9):sort==='time'?p.t-q.t:sort==='price'?p.c-q.c:0)||p.v.n.localeCompare(q.v.n))};
+      .sort((p,q)=>(q.v0===set.local)-(p.v0===set.local)||isFav(q.v0)-isFav(p.v0)||(sort==='near'?(p.d??1e9)-(q.d??1e9):sort==='time'?p.t-q.t:sort==='price'?p.c-q.c:0)||p.v.n.localeCompare(q.v.n))};
   if(wand)return compare(group(all.filter(s=>isFav(s.v)).map(s=>({s,c:price(s)}))),f);
   const fit=all.filter(s=>{let h=+fTime.format(s.t).slice(0,2);if(h<5)h+=24;return h>=a&&h<b&&sizeFits(s,pickSize)&&(!set.dist||!place||(far(s.v)??1e9)<=set.dist)}).map(s=>({s,c:price(s)}));
   const open=set.cost>=OPEN,any=set.cost>=MAXCOST,sure=x=>x.c==null?open:any||x.c<=set.cost,split=l=>[group(l.filter(sure)),open?[]:group(l.filter(x=>x.c==null))],[yes,maybe]=split(fit);
