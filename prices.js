@@ -35,8 +35,12 @@ function firmPrice(s,date,time,standard){
   if(!standard&&!(rule.threeD&&format==='3D'&&!s.special))return null;
   const c=rule.at&&rule.at(w,h,hol,s,log.rates[v]||{}); return Number.isFinite(c)?Math.round(c*100)/100:null;
 }
+/* The usual price in a cinema's Dolby room, where a regular has told us it. Shown as approximate, on any day.
+   Other premium formats and one-off events there still have no price. */
+const DOLBY={'odeon.co.uk-west-end':24.5}; // told to us 25 December 2026
 /* Otherwise the latest hand-checked price at that cinema for the same part of the week, shown with ≈. See log/collect.py. */
 function aboutPrice(s,date,time,standard){
+  if(DOLBY[s.v]&&!s.special&&s.tags.includes('Dolby Cinema')&&!s.tags.some(t=>/IMAX|4DX|ScreenX|Q&A|Premiere|Live score|conversation|Panel|Multi-film|3D/.test(t)))return DOLBY[s.v];
   if(!standard||s.special||typeof PRICE_LOG==='undefined')return null;
   const w=new Date(date+'T12:00:00Z').getUTCDay(),h=+time.slice(0,2),e=h>=18||h<5;
   const band=BANK_HOLIDAYS.has(date)||w===0||w===6||(w===5&&e)?'peak':w===1?'mon':'mid';
