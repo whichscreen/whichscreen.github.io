@@ -31,27 +31,31 @@ const PRICES={
 function firmPrice(s,date,time,standard){
   const log=typeof PRICE_LOG==='undefined'?{exact:{},like:{},rates:{}}:PRICE_LOG,v=s.v,rule=PRICES[v]||{},w=new Date(date+'T12:00:00Z').getUTCDay(),h=+time.slice(0,2),hol=BANK_HOLIDAYS.has(date);
   const exact=log.exact[v]?.[[date,time,s.scr].join('|')]; if(exact!=null)return exact;
+  if(s.odd)return null; // sold at a price of its own, so the usual one would be wrong
   const part=h>=18||h<5?'e':h>=12?'a':'d',format=s.tags.find(t=>/IMAX|4DX|ScreenX|Dolby|3D/.test(t))||'';
   if(!s.special)for(const day of hol?['h']:[w]){const l=log.like[v];const hit=l&&(l[[day,part,s.scr,format].join('|')]||l[[day,part,'',format].join('|')]);if(hit)return hit[0]}
   if(!standard&&!(rule.threeD&&format==='3D'&&!s.special))return null;
   const c=rule.at&&rule.at(w,h,hol,s,log.rates[v]||{}); return Number.isFinite(c)?Math.round(c*100)/100:null;
 }
-/* What a cinema usually charges, from someone trying many showings there or from a regular. Shown as approximate.
-   room is '' for an ordinary screen, or 'IMAX' or 'Dolby Cinema'. Anything not checked gives nothing. */
-const USUAL={
-  'odeon.co.uk-west-end':(w,h,hol,room)=>room==='Dolby Cinema'?24.5:null, // told to us 25 December 2026
-  // Ten showings, 25 December 2026: the day, time, film and ordinary screen made no difference
-  'odeon.co.uk-greenwich':(w,h,hol,room)=>room==='IMAX'?18.99:room?null:12.99,
-  // Nine showings, 25 December 2026: ordinary screens come from the log. IMAX was only checked in the evening
-  'cineworld.co.uk-enfield':(w,h,hol,room)=>room==='IMAX'&&h>=18?21.99:null,
-};
+/* What a cinema usually charges, from checks by hand on 25 December 2026. Shown as approximate.
+   At all but one ODEON checked, an ordinary screen cost the same on a Sunday afternoon as on a Tuesday evening (Islington did not, so it is left out).
+   ord = ordinary screens, imax and dolby = those formats, rooms = named bigger screens by number (iSense, XL), null where nobody has checked. */
+const USUAL=Object.fromEntries(Object.entries({
+  acton:{ord:10.99,rooms:{1:15.99}},greenwich:{ord:12.99,imax:18.99},haymarket:{ord:18.49},holloway:{ord:9.99},kingston:{ord:10.99,imax:16.99,rooms:{13:null}},
+  'lee-valley':{ord:12.5,rooms:{7:null}},'leicester-square':{ord:17.5,dolby:27.5},orpington:{ord:8.95,rooms:{4:null}},putney:{ord:18.49},richmond:{ord:8.95},
+  'south-woodford':{ord:7.95},streatham:{ord:7.95},'swiss-cottage':{ord:18.49,imax:24.49},'tottenham-court-road':{ord:14.49},
+  uxbridge:{ord:10.99,imax:16.99,rooms:{1:15.99}},'west-end':{ord:19.5,dolby:24.5},wimbledon:{ord:10.99,imax:16.99,rooms:{7:12.99}},
+}).map(([k,x])=>['odeon.co.uk-'+k,x]));
+USUAL['cineworld.co.uk-enfield']={imax:21.99,imaxFrom:18}; // ordinary screens come from the log. IMAX was only checked in the evening
 /* Otherwise the latest hand-checked price at that cinema for the same part of the week, shown with ≈. See log/collect.py. */
 function aboutPrice(s,date,time,standard){
-  if(s.special||/^EPIC\b/.test(s.scr||''))return null; // Vue's big rooms cost more than its others
+  if(s.special||s.odd||/^EPIC\b/.test(s.scr||''))return null; // Vue's big rooms cost more than its others
   const w=new Date(date+'T12:00:00Z').getUTCDay(),h=+time.slice(0,2),e=h>=18||h<5;
   const band=BANK_HOLIDAYS.has(date)||w===0||w===6||(w===5&&e)?'peak':w===1?'mon':'mid';
+  const u=USUAL[s.v]||{};if(standard&&u.rooms&&s.scr in u.rooms)return u.rooms[s.scr];
   const seen=standard&&typeof PRICE_LOG!=='undefined'?PRICE_LOG.about?.[s.v]?.[band+(e?'|e':'|d')]?.[0]:null;if(seen!=null)return seen;
-  const extra=s.tags.filter(t=>/IMAX|4DX|ScreenX|Dolby|Q&A|Premiere|Live score|conversation|Panel|Multi-film|3D/.test(t)),room=standard?'':extra.length===1?extra[0]:'?';
-  return USUAL[s.v]?.(w,h,BANK_HOLIDAYS.has(date),room)??null;
+  if(standard)return u.ord??null;
+  const extra=s.tags.filter(t=>/IMAX|4DX|ScreenX|Dolby|Q&A|Premiere|Live score|conversation|Panel|Multi-film|3D/.test(t));
+  return extra.length>1?null:extra[0]==='IMAX'&&h>=(u.imaxFrom||0)?u.imax??null:extra[0]==='Dolby Cinema'?u.dolby??null:null;
 }
 const priceOf=(...x)=>firmPrice(...x)??aboutPrice(...x);
