@@ -1,58 +1,58 @@
 {
  "actonecinema.co.uk": {
-  "last_read": "2026-12-24",
+  "last_read": "2026-12-25",
   "problem": null
  },
  "arthousecrouchend.co.uk": {
-  "last_read": "2026-12-24",
+  "last_read": "2026-12-25",
   "problem": null
  },
  "barbican.org.uk": {
-  "last_read": "2026-12-24",
+  "last_read": "2026-12-25",
   "problem": null
  },
  "castlesidcup.com": {
-  "last_read": "2026-12-24",
+  "last_read": "2026-12-25",
   "problem": null
  },
  "davidleancinema.org.uk": {
-  "last_read": "2026-12-24",
+  "last_read": "2026-12-25",
   "problem": null
  },
  "forestcinema.co.uk": {
-  "last_read": "2026-12-24",
+  "last_read": "2026-12-25",
   "problem": null
  },
  "genesiscinema.co.uk": {
-  "last_read": "2026-12-24",
+  "last_read": "2026-12-25",
   "problem": null
  },
  "institut-francais.org.uk": {
-  "last_read": "2026-12-24",
+  "last_read": "2026-12-25",
   "problem": null
  },
  "omniplex.co.uk-sutton": {
   "last_read": "2026-12-24",
-  "problem": null
+  "problem": "ValueError: no showings with prices found, the page may have changed"
  },
  "peckhamplex.london": {
-  "last_read": "2026-12-24",
+  "last_read": "2026-12-25",
   "problem": null
  },
  "phoenixcinema.co.uk booking": {
-  "last_read": "2026-12-24",
+  "last_read": "2026-12-25",
   "problem": null
  },
  "princecharlescinema.com": {
-  "last_read": "2026-12-24",
+  "last_read": "2026-12-25",
   "problem": null
  },
  "richmix.org.uk": {
-  "last_read": "2026-12-24",
+  "last_read": "2026-12-25",
   "problem": null
  },
  "riocinema.org.uk": {
-  "last_read": "2026-12-24",
+  "last_read": "2026-12-25",
   "problem": null
  },
  "shared by visitors": {
@@ -60,19 +60,19 @@
   "problem": "HTTPError: HTTP Error 403: Forbidden"
  },
  "thearzner.com booking": {
-  "last_read": "2026-12-24",
+  "last_read": "2026-12-25",
   "problem": null
  },
  "thegardencinema.co.uk booking": {
-  "last_read": "2026-12-24",
+  "last_read": "2026-12-25",
   "problem": null
  },
  "thelexicinema.co.uk": {
-  "last_read": "2026-12-24",
+  "last_read": "2026-12-25",
   "problem": null
  },
  "thelexicinema.co.uk booking": {
-  "last_read": "2026-12-24",
+  "last_read": "2026-12-25",
   "problem": null
  }
 }
