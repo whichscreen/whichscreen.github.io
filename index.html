@@ -148,8 +148,8 @@ progress{display:block;width:100%;height:6px;accent-color:var(--red);margin-top:
 .stub small{display:block;font-size:.82rem;color:var(--soft);line-height:1.35}
 .stub small.price{color:var(--ink)}
 .stub.sold b{color:var(--soft);text-decoration:line-through}
-/* Special formats, when switched on in Settings for Nerds: --f is the format's colour at the chosen strength and --t its text, both set by paintFormats */
-.stub .fm{display:inline-block;margin:4px 5px 1px 0;padding:1px 7px;border-radius:3px;background:var(--f);color:var(--t);font-size:.78rem;font-weight:700;line-height:1.45}
+/* Special formats, when switched on in Settings for Nerds: --f is the format's colour at the chosen strength and --t the text on it, both set by paintFormats */
+.stub .fm{display:inline-block;margin:4px 5px 1px 0;padding:1px 7px;border-radius:3px;background:var(--f);color:var(--t);text-shadow:var(--tshade);font-size:.78rem;font-weight:700;line-height:1.45}
 .duo{display:inline-block;white-space:nowrap}.duo .fm:first-child{margin-right:0;border-radius:3px 0 0 3px}.duo .fm:last-child{border-radius:0 3px 3px 0}
 .stub.lit{--line:var(--f)}.stub.sold .fm{opacity:.55}
 #tintbox{display:flex;gap:12px;align-items:center;min-height:44px}#tintbox output{flex:0 0 48px;font-weight:600;font-variant-numeric:tabular-nums}#tintbox[hidden]{display:none}#tintshow{margin:2px 0 8px;display:flex;flex-wrap:wrap}#tintshow[hidden]{display:none}
@@ -923,7 +923,7 @@ $('sskin').append(...Object.entries(SKINS).map(([value,textContent])=>el('option
 function drawSkin(){if(!Object.hasOwn(SKINS,set.skin))set.skin='default';const on=set.skin!=='default',h=document.documentElement;if(on)h.dataset.skin=set.skin;else delete h.dataset.skin;
   $('sskin').value=set.skin;
   if(typeof skinFx==='function')skinFx(set.skin);else if(on&&!document.querySelector('script[src^="skins.js"]'))document.head.append(el('script',{src:'skins.js?5',onerror:e=>e.target.remove()})); // textures and glows, only for those who use them
-  document.querySelector('meta[name=theme-color]').content=getComputedStyle(h).getPropertyValue('--page').trim();if(document.getElementById('tints'))paintFormats()}
+  document.querySelector('meta[name=theme-color]').content=getComputedStyle(h).getPropertyValue('--page').trim()}
 $('sskin').onchange=e=>{set.skin=e.target.value;keep();drawSkin();render();$('sform').onsubmit(e)}; // then the same as pressing Done
 drawSkin();
 $('snolan').onchange=e=>{set.nolan=e.target.checked;keep();if(!set.nolan)return render();
@@ -975,12 +975,9 @@ drawAccounts();
 const LOOKS={IMAX:['imax','58a8ff'],'IMAX 70mm':['imax70','58a8ff'],'70mm':['70mm','ffcb3d'],'35mm':['35mm','ff9248'],'16mm':['16mm','c9e750'],'Dolby Cinema':['dolby','b9a0ff'],
   '4DX':['4dx','45dd88'],ScreenX:['screenx','35d8d2'],'3D':['3d','ff80c8'],Nitrate:['nitrate','f3ebd8'],VHS:['vhs','b7c1cc'],EPIC:['epic','ff8d86']}; // formats with a colour of their own, the same in every theme
 const TINT=100,strength=()=>{const n=Math.round(+set.tint);return n>=10&&n<=100?n:TINT};
-/* The label's text is black or white, whichever is clearer on that colour at that strength over this theme's tickets */
-function paintFormats(){const a=strength()/100,hex=x=>[0,2,4].map(i=>parseInt(x.slice(i,i+2),16)),card=hex((getComputedStyle(document.documentElement).getPropertyValue('--card').trim().replace('#','')+'000000').slice(0,6)),
-    lum=c=>{const[x,y,z]=c.map(v=>(v/=255)<=.03928?v/12.92:((v+.055)/1.055)**2.4);return .2126*x+.7152*y+.0722*z},rgba=c=>`rgba(${hex(c)},${a})`,
-    clear=(c,t)=>{const l=lum(hex(c).map((v,i)=>v*a+card[i]*(1-a)));return t?1.05/(l+.05):(l+.05)/.05};
-  let s=document.getElementById('tints');if(!s)document.head.append(s=el('style',{id:'tints'}));
-  s.textContent=Object.values(LOOKS).map(([k,c])=>`.f-${k}{--f:${rgba(c)};--t:${clear(c,true)>clear(c,false)?'#fff':'#000'}}`).join('')}
+/* At 60% or less every label's text turns white together, with a faint shadow to keep it clear on the paler colours */
+function paintFormats(){const n=strength(),white=n<=60;let s=document.getElementById('tints');if(!s)document.head.append(s=el('style',{id:'tints'}));
+  s.textContent=`:root{--t:${white?'#fff':'#000'};--tshade:${white?'0 0 2px rgba(0,0,0,.75),0 1px 1px rgba(0,0,0,.5)':'none'}}`+Object.values(LOOKS).map(([k,c])=>`.f-${k}{--f:rgba(${[0,2,4].map(i=>parseInt(c.slice(i,i+2),16))},${n/100})}`).join('')}
 const label=t=>t==='IMAX 70mm'?el('span',{className:'duo'},label('IMAX'),label('70mm')):el('span',{className:'fm f-'+LOOKS[t][0],textContent:t}); // IMAX 70mm is half of each
 function drawTint(){const on=set.formats===true;$('sformats').checked=on;$('tintbox').hidden=$('tintshow').hidden=!on;$('tint').value=strength();$('tintout').textContent=strength()+'%';$('tint').setAttribute('aria-valuetext',strength()+' per cent');paintFormats();
   $('tintshow').replaceChildren(...['IMAX','70mm','35mm','Dolby Cinema'].map(t=>el('div',{className:'stub lit f-'+LOOKS[t][0]},el('small',{},label(t)))))}
