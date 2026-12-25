@@ -148,11 +148,12 @@ progress{display:block;width:100%;height:6px;accent-color:var(--red);margin-top:
 .stub small{display:block;font-size:.82rem;color:var(--soft);line-height:1.35}
 .stub small.price{color:var(--ink)}
 .stub.sold b{color:var(--soft);text-decoration:line-through}
-/* Special formats: --f is the format's own colour, used for its label and the ticket's outline. The same in every theme, so they can be learnt */
-.stub .fm{display:inline-block;margin:4px 5px 1px 0;padding:1px 7px;border-radius:3px;background:var(--fill,var(--f));color:#111;font-size:.78rem;font-weight:700;line-height:1.45}
+/* Special formats, when switched on in Settings for Nerds: --f is the format's colour at the chosen strength and --t its text, both set by paintFormats */
+.stub .fm{display:inline-block;margin:4px 5px 1px 0;padding:1px 7px;border-radius:3px;background:var(--f);color:var(--t);font-size:.78rem;font-weight:700;line-height:1.45}
+.duo{display:inline-block;white-space:nowrap}.duo .fm:first-child{margin-right:0;border-radius:3px 0 0 3px}.duo .fm:last-child{border-radius:0 3px 3px 0}
 .stub.lit{--line:var(--f)}.stub.sold .fm{opacity:.55}
-.f-imax{--f:#58a8ff}.f-imax70{--f:#58a8ff;--fill:linear-gradient(100deg,#58a8ff 45%,#ffcb3d 55%)}.f-70mm{--f:#ffcb3d}.f-35mm{--f:#ff9248}.f-16mm{--f:#c9e750}.f-dolby{--f:#b9a0ff}
-.f-4dx{--f:#45dd88}.f-screenx{--f:#35d8d2}.f-3d{--f:#ff80c8}.f-nitrate{--f:#f3ebd8}.f-vhs{--f:#b7c1cc}.f-epic{--f:#ff8d86}
+#tintbox{display:flex;gap:12px;align-items:center;min-height:44px}#tintbox output{flex:0 0 48px;font-weight:600;font-variant-numeric:tabular-nums}#tintbox[hidden]{display:none}#tintshow{margin:2px 0 8px;display:flex;flex-wrap:wrap}#tintshow[hidden]{display:none}
+#tintshow .stub::before,#tintshow .stub::after{display:none}#tintshow .stub{min-width:0;margin:0 8px 8px 0;padding:3px 12px 6px}
 details{border-top:1px solid var(--line);padding:14px 0}
 summary{cursor:pointer;font-weight:600;padding:6px 0}
 .empty{padding:28px 0}.empty p{margin:0 0 12px}
@@ -373,6 +374,10 @@ footer p{margin:0 0 4px}
   <fieldset><label class="switch">Animations<input type="checkbox" role="switch" id="smove"></label></fieldset>
   <fieldset><label class="switch">Screen size filter<input type="checkbox" role="switch" id="ssize" aria-describedby="sizehint"></label>
     <p class="hint" id="sizehint">Finds the big screens when you look at a film. It knows London's best-known ones, using sizes from an <a href="https://web.archive.org/web/20240508011006/https://en.wikipedia.org/wiki/List_of_premium_large_format_cinema_screens_in_the_UK" target="_blank" rel="noopener noreferrer">archived Wikipedia list</a>.</p></fieldset>
+  <fieldset><label class="switch">Format colours<input type="checkbox" role="switch" id="sformats" aria-describedby="formathint"></label>
+    <div id="tintbox" hidden><output id="tintout" for="tint"></output><input type="range" id="tint" min="10" max="100" step="5" aria-label="Strength of the format colours"></div>
+    <div id="tintshow" aria-hidden="true" hidden></div>
+    <p class="hint" id="formathint">Gives IMAX, 70mm, 35mm and other special formats their own colours on the tickets.</p></fieldset>
   <fieldset><label class="switch">Synopsis<input type="checkbox" role="switch" id="sabout" aria-describedby="abouthint"></label>
     <label class="switch">Director<input type="checkbox" role="switch" id="sdirector" aria-describedby="abouthint"></label>
     <p class="hint" id="abouthint">Shown at the top of each film's page.</p></fieldset>
@@ -409,7 +414,7 @@ footer p{margin:0 0 4px}
 <script src="members.js?2"></script>
 <script src="screens.js?1"></script>
 <script src="site.js?1"></script>
-<script src="sync.js?10"></script>
+<script src="sync.js?11"></script>
 <script>
 'use strict';
 const BASE='https://clusterflick.com/datasets/';
@@ -655,7 +660,7 @@ addEventListener('resize',()=>document.querySelector('.story')?.fit?.());
 /* ---------- State: day and film live in the address so a search can be sent to someone ---------- */
 const MAXCOST=30,OPEN=25; // At 25 or more, cinemas with no known price stay in the main list, so none in the West End are hidden.
 let day='',film='',pickTime='',pickSize='';
-let set={mode:'auto',place:null,dist:0,sort:'near',cost:MAXCOST,font:'avenir',approx:'ish',size:false,nolan:false,about:true,director:undefined,rows:null,skin:'default',accts:null,motion:null,places:[],favs:[],mem:{},v:2};
+let set={mode:'auto',place:null,dist:0,sort:'near',cost:MAXCOST,font:'avenir',approx:'ish',size:false,formats:false,tint:100,nolan:false,about:true,director:undefined,rows:null,skin:'default',accts:null,motion:null,places:[],favs:[],mem:{},v:2};
 try{const old=JSON.parse(localStorage.getItem('settings')||'{}');if(old.v!==2)delete old.cost;set={...set,...old,v:2};
   if(typeof set.director!=='boolean')set.director=set.about!==false; // these two were one switch at first
   for(const k of['places','favs'])if(!Array.isArray(set[k]))set[k]=[];
@@ -909,13 +914,16 @@ function drawRows(key,dir){
   $('rowshint').textContent='The top row gets the big posters. A row is skipped when it has fewer than three films.';$('rowsback').hidden=now.join()===usual.join();
   if(key){const li=$('rows').querySelector(`[data-k="${key}"]`);(li.querySelector(`[data-d="${dir}"]:enabled`)||li.querySelector('button:enabled')).focus({preventScroll:true})}}
 $('rowsback').onclick=()=>{set.rows=null;keep();if(!film)render();drawRows();$('rows').querySelector('button:enabled').focus({preventScroll:true})};
+$('sformats').onchange=e=>{set.formats=e.target.checked;keep();drawTint();render()};
+$('tint').oninput=e=>{set.tint=+e.target.value;$('tintout').textContent=strength()+'%';e.target.setAttribute('aria-valuetext',strength()+' per cent');paintFormats()};
+$('tint').onchange=keep;
 $('ssize').onchange=e=>{set.size=e.target.checked;pickSize='';keep();render()};
 const SKINS={default:'Default',noir:'Neo-noir',horror:'Horror',scifi:'Sci-fi',cyberpunk:'Cyberpunk',western:'Western',romance:'Romance',musical:'Musical',fantasy:'Fantasy'};
 $('sskin').append(...Object.entries(SKINS).map(([value,textContent])=>el('option',{value,textContent})));
 function drawSkin(){if(!Object.hasOwn(SKINS,set.skin))set.skin='default';const on=set.skin!=='default',h=document.documentElement;if(on)h.dataset.skin=set.skin;else delete h.dataset.skin;
   $('sskin').value=set.skin;
   if(typeof skinFx==='function')skinFx(set.skin);else if(on&&!document.querySelector('script[src^="skins.js"]'))document.head.append(el('script',{src:'skins.js?5',onerror:e=>e.target.remove()})); // textures and glows, only for those who use them
-  document.querySelector('meta[name=theme-color]').content=getComputedStyle(h).getPropertyValue('--page').trim()}
+  document.querySelector('meta[name=theme-color]').content=getComputedStyle(h).getPropertyValue('--page').trim();if(document.getElementById('tints'))paintFormats()}
 $('sskin').onchange=e=>{set.skin=e.target.value;keep();drawSkin();render();$('sform').onsubmit(e)}; // then the same as pressing Done
 drawSkin();
 $('snolan').onchange=e=>{set.nolan=e.target.checked;keep();if(!set.nolan)return render();
@@ -925,7 +933,7 @@ async function nolan(){ // only when the switch is turned on by hand, and never 
   try{await Promise.race([i.decode(),new Promise((_,no)=>setTimeout(no,3000))])}catch{return}
   if(!set.nolan||$('nolan'))return;box.setAttribute('aria-hidden','true');box.onanimationend=e=>{if(e.target===box)box.remove()};document.body.append(box)}
 $('smove').onchange=e=>{set.motion=e.target.checked;keep();dress()};
-const switches=()=>{$('smove').checked=moving();$('ssize').checked=!!set.size;$('sabout').checked=set.about!==false;$('sdirector').checked=set.director!==false;drawRows();$('snolan').checked=!!set.nolan};
+const switches=()=>{$('smove').checked=moving();$('ssize').checked=!!set.size;drawTint();$('sabout').checked=set.about!==false;$('sdirector').checked=set.director!==false;drawRows();$('snolan').checked=!!set.nolan};
 const openSettings=to=>{where=where==='Finding you'||set.mode==='auto'&&!set.place?where:'';$('fq').value=$('pn').value=$('pc').value='';showAdd(false);drawSettings();switches();pane(typeof to==='string'?to:'main');$('settings').showModal();pull(2e3)};
 $('cog').onclick=openSettings;
 $('sdist').onchange=e=>{set.dist=+e.target.value;keep();render()};
@@ -964,15 +972,27 @@ function drawAccounts(focus){
   if(focus)$('acgrid').querySelector(`[data-k="${focus}"]`)?.focus({preventScroll:true})}
 let said='';const say6=t=>{said=t};
 drawAccounts();
-const LOOKS={IMAX:'imax','IMAX 70mm':'imax70','70mm':'70mm','35mm':'35mm','16mm':'16mm','Dolby Cinema':'dolby','4DX':'4dx',ScreenX:'screenx','3D':'3d',Nitrate:'nitrate',VHS:'vhs',EPIC:'epic'}; // formats with their own colour
+const LOOKS={IMAX:['imax','58a8ff'],'IMAX 70mm':['imax70','58a8ff'],'70mm':['70mm','ffcb3d'],'35mm':['35mm','ff9248'],'16mm':['16mm','c9e750'],'Dolby Cinema':['dolby','b9a0ff'],
+  '4DX':['4dx','45dd88'],ScreenX:['screenx','35d8d2'],'3D':['3d','ff80c8'],Nitrate:['nitrate','f3ebd8'],VHS:['vhs','b7c1cc'],EPIC:['epic','ff8d86']}; // formats with a colour of their own, the same in every theme
+const TINT=100,strength=()=>{const n=Math.round(+set.tint);return n>=10&&n<=100?n:TINT};
+/* The label's text is black or white, whichever is clearer on that colour at that strength over this theme's tickets */
+function paintFormats(){const a=strength()/100,hex=x=>[0,2,4].map(i=>parseInt(x.slice(i,i+2),16)),card=hex((getComputedStyle(document.documentElement).getPropertyValue('--card').trim().replace('#','')+'000000').slice(0,6)),
+    lum=c=>{const[x,y,z]=c.map(v=>(v/=255)<=.03928?v/12.92:((v+.055)/1.055)**2.4);return .2126*x+.7152*y+.0722*z},rgba=c=>`rgba(${hex(c)},${a})`,
+    clear=(c,t)=>{const l=lum(hex(c).map((v,i)=>v*a+card[i]*(1-a)));return t?1.05/(l+.05):(l+.05)/.05};
+  let s=document.getElementById('tints');if(!s)document.head.append(s=el('style',{id:'tints'}));
+  s.textContent=Object.values(LOOKS).map(([k,c])=>`.f-${k}{--f:${rgba(c)};--t:${clear(c,true)>clear(c,false)?'#fff':'#000'}}`).join('')}
+const label=t=>t==='IMAX 70mm'?el('span',{className:'duo'},label('IMAX'),label('70mm')):el('span',{className:'fm f-'+LOOKS[t][0],textContent:t}); // IMAX 70mm is half of each
+function drawTint(){const on=set.formats===true;$('sformats').checked=on;$('tintbox').hidden=$('tintshow').hidden=!on;$('tint').value=strength();$('tintout').textContent=strength()+'%';$('tint').setAttribute('aria-valuetext',strength()+' per cent');paintFormats();
+  $('tintshow').replaceChildren(...['IMAX','70mm','35mm','Dolby Cinema'].map(t=>el('div',{className:'stub lit f-'+LOOKS[t][0]},el('small',{},label(t)))))}
+paintFormats();
 function stub({s,c},name){
   const w=set.size?screenSize(s):null,tags=w?[...s.tags,w==='EPIC'?w:Math.round(w)+'m wide']:s.tags;
   const a=el('a',{className:'stub'+(s.sold?' sold':''),...away(s.u)},el('b',{textContent:fTime.format(s.t)}));
   if(s.sold)a.append(el('small',{textContent:'Sold out'}));else{const d=deal(s),was=d&&d.c!=null&&usual(s);
     if(c!=null)a.append(el('small',{className:'price'},...(was&&was>c?[el('s',{textContent:'£'+(Number.isInteger(was)?was:was.toFixed(2))})]:[]),money(s,c)));
     if(d&&d.t&&d.t!=='Included'){a.append(el('small',{className:'deal',textContent:d.t}));name+=', '+d.t}}
-  const looks=tags.filter(t=>Object.hasOwn(LOOKS,t)),rest=tags.filter(t=>!looks.includes(t));
-  if(looks.length){a.append(el('small',{},...looks.map(t=>el('span',{className:'fm f-'+LOOKS[t],textContent:t}))));if(!s.sold)a.classList.add('lit','f-'+LOOKS[looks[0]])}
+  const looks=set.formats===true?tags.filter(t=>Object.hasOwn(LOOKS,t)):[],rest=tags.filter(t=>!looks.includes(t));
+  if(looks.length){a.append(el('small',{},...looks.map(label)));if(!s.sold)a.classList.add('lit','f-'+LOOKS[looks[0]][0])}
   if(rest.length)a.append(el('small',{textContent:rest.join(', ')}));
   a.setAttribute('aria-label',`${fTime.format(s.t)}${s.sold?', sold out':', book'} at ${name}${c!=null&&!s.sold?', '+money(s,c,true):''}${tags.length?', '+tags.join(', '):''} (opens in a new tab)`);return a;
 }
