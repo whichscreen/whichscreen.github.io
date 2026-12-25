@@ -148,6 +148,11 @@ progress{display:block;width:100%;height:6px;accent-color:var(--red);margin-top:
 .stub small{display:block;font-size:.82rem;color:var(--soft);line-height:1.35}
 .stub small.price{color:var(--ink)}
 .stub.sold b{color:var(--soft);text-decoration:line-through}
+/* Special formats: --f is the format's own colour, used for its label and the ticket's outline. The same in every theme, so they can be learnt */
+.stub .fm{display:inline-block;margin:4px 5px 1px 0;padding:1px 7px;border-radius:3px;background:var(--fill,var(--f));color:#111;font-size:.78rem;font-weight:700;line-height:1.45}
+.stub.lit{--line:var(--f)}.stub.sold .fm{opacity:.55}
+.f-imax{--f:#58a8ff}.f-imax70{--f:#58a8ff;--fill:linear-gradient(100deg,#58a8ff 45%,#ffcb3d 55%)}.f-70mm{--f:#ffcb3d}.f-35mm{--f:#ff9248}.f-16mm{--f:#c9e750}.f-dolby{--f:#b9a0ff}
+.f-4dx{--f:#45dd88}.f-screenx{--f:#35d8d2}.f-3d{--f:#ff80c8}.f-nitrate{--f:#f3ebd8}.f-vhs{--f:#b7c1cc}.f-epic{--f:#ff8d86}
 details{border-top:1px solid var(--line);padding:14px 0}
 summary{cursor:pointer;font-weight:600;padding:6px 0}
 .empty{padding:28px 0}.empty p{margin:0 0 12px}
@@ -909,7 +914,7 @@ const SKINS={default:'Default',noir:'Neo-noir',horror:'Horror',scifi:'Sci-fi',cy
 $('sskin').append(...Object.entries(SKINS).map(([value,textContent])=>el('option',{value,textContent})));
 function drawSkin(){if(!Object.hasOwn(SKINS,set.skin))set.skin='default';const on=set.skin!=='default',h=document.documentElement;if(on)h.dataset.skin=set.skin;else delete h.dataset.skin;
   $('sskin').value=set.skin;
-  if(typeof skinFx==='function')skinFx(set.skin);else if(on&&!document.querySelector('script[src^="skins.js"]'))document.head.append(el('script',{src:'skins.js?4',onerror:e=>e.target.remove()})); // textures and glows, only for those who use them
+  if(typeof skinFx==='function')skinFx(set.skin);else if(on&&!document.querySelector('script[src^="skins.js"]'))document.head.append(el('script',{src:'skins.js?5',onerror:e=>e.target.remove()})); // textures and glows, only for those who use them
   document.querySelector('meta[name=theme-color]').content=getComputedStyle(h).getPropertyValue('--page').trim()}
 $('sskin').onchange=e=>{set.skin=e.target.value;keep();drawSkin();render();$('sform').onsubmit(e)}; // then the same as pressing Done
 drawSkin();
@@ -959,13 +964,16 @@ function drawAccounts(focus){
   if(focus)$('acgrid').querySelector(`[data-k="${focus}"]`)?.focus({preventScroll:true})}
 let said='';const say6=t=>{said=t};
 drawAccounts();
+const LOOKS={IMAX:'imax','IMAX 70mm':'imax70','70mm':'70mm','35mm':'35mm','16mm':'16mm','Dolby Cinema':'dolby','4DX':'4dx',ScreenX:'screenx','3D':'3d',Nitrate:'nitrate',VHS:'vhs',EPIC:'epic'}; // formats with their own colour
 function stub({s,c},name){
   const w=set.size?screenSize(s):null,tags=w?[...s.tags,w==='EPIC'?w:Math.round(w)+'m wide']:s.tags;
   const a=el('a',{className:'stub'+(s.sold?' sold':''),...away(s.u)},el('b',{textContent:fTime.format(s.t)}));
   if(s.sold)a.append(el('small',{textContent:'Sold out'}));else{const d=deal(s),was=d&&d.c!=null&&usual(s);
     if(c!=null)a.append(el('small',{className:'price'},...(was&&was>c?[el('s',{textContent:'£'+(Number.isInteger(was)?was:was.toFixed(2))})]:[]),money(s,c)));
     if(d&&d.t&&d.t!=='Included'){a.append(el('small',{className:'deal',textContent:d.t}));name+=', '+d.t}}
-  if(tags.length)a.append(el('small',{textContent:tags.join(', ')}));
+  const looks=tags.filter(t=>Object.hasOwn(LOOKS,t)),rest=tags.filter(t=>!looks.includes(t));
+  if(looks.length){a.append(el('small',{},...looks.map(t=>el('span',{className:'fm f-'+LOOKS[t],textContent:t}))));if(!s.sold)a.classList.add('lit','f-'+LOOKS[looks[0]])}
+  if(rest.length)a.append(el('small',{textContent:rest.join(', ')}));
   a.setAttribute('aria-label',`${fTime.format(s.t)}${s.sold?', sold out':', book'} at ${name}${c!=null&&!s.sold?', '+money(s,c,true):''}${tags.length?', '+tags.join(', '):''} (opens in a new tab)`);return a;
 }
 const STAR='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2l2.7 5.6 6.1.8-4.5 4.3 1.1 6.1L12 17.1 6.6 20l1.1-6.1L3.2 9.6l6.1-.8z"/></svg>';
