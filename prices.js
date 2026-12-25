@@ -38,11 +38,11 @@ function firmPrice(s,date,time,standard){
   const c=rule.at&&rule.at(w,h,hol,s,log.rates[v]||{}); return Number.isFinite(c)?Math.round(c*100)/100:null;
 }
 /* What a cinema usually charges, from checks by hand on 25 December 2026. Shown as approximate.
-   At all but one ODEON checked, an ordinary screen cost the same on a Sunday afternoon as on a Tuesday evening (Islington did not, so it is left out).
+   At all but one ODEON checked, an ordinary screen cost the same on a Sunday afternoon as on a Tuesday evening (Islington was 27.50 and 12.49, so its prices come from the log).
    ord = ordinary screens, imax and dolby = those formats, rooms = named bigger screens by number (iSense, XL), null where nobody has checked. */
 const USUAL=Object.fromEntries(Object.entries({
   acton:{ord:10.99,rooms:{1:15.99}},greenwich:{ord:12.99,imax:18.99},haymarket:{ord:18.49},holloway:{ord:9.99},kingston:{ord:10.99,imax:16.99,rooms:{13:null}},
-  'lee-valley':{ord:12.5,rooms:{7:null}},'leicester-square':{ord:17.5,dolby:27.5},orpington:{ord:8.95,rooms:{4:null}},putney:{ord:18.49},richmond:{ord:8.95},
+  'lee-valley':{ord:12.5,rooms:{7:null}},'leicester-square':{ord:17.5,dolby:27.5},orpington:{ord:8.95,rooms:{4:20.95}},putney:{ord:18.49},richmond:{ord:8.95},
   'south-woodford':{ord:7.95},streatham:{ord:7.95},'swiss-cottage':{ord:18.49,imax:24.49},'tottenham-court-road':{ord:14.49},
   uxbridge:{ord:10.99,imax:16.99,rooms:{1:15.99}},'west-end':{ord:19.5,dolby:24.5},wimbledon:{ord:10.99,imax:16.99,rooms:{7:12.99}},
 }).map(([k,x])=>['odeon.co.uk-'+k,x]));
