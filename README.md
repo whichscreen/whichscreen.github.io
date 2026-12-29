@@ -9,7 +9,7 @@ and keeps the download on their device until a new release is out.
 - Screening data from [Clusterflick](https://clusterflick.com) (CC BY 4.0). The credit in the footer must stay.
 - TMDB metadata in those files is not covered by that licence, so only the TMDB id is used, to group titles.
 - Clusterflick's `data-combined` file is not licensed for reuse. Do not switch to it.
-- Posters, film years, synopses and missing directors come from TMDB. For films it lacks, or if its list is missing, the
+- Posters, film years, synopses, running times and missing directors come from TMDB. For films it lacks, or if its list is missing, the
   visitor's browser asks Wikipedia, finding the article through Wikidata by film id.
 - That job also picks the films for two front page rows: Horror, and For the Film Bros (points for noted directors, cult and
   art house films, age, language, acclaim and showings from real film; see `bro` in `log/posters.py`).

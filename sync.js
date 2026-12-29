@@ -22,12 +22,14 @@ const cloud=()=>cloudReady||=connect().then(c=>liveCloud=c).catch(e=>{cloudReady
 
 /* What is synced. Never the location a device finds for itself. Anything malformed is dropped. */
 const text=(x,n)=>typeof x==='string'&&x.length>0&&x.length<=n;
+const HIDDEN=300,yesNo=x=>typeof x==='boolean'?x:null; // null: saved by a version of the page from before there was this setting
+const cleanHidden=l=>!Array.isArray(l)?null:[...new Map(l.filter(x=>typeof x==='string'&&/^[tn][^|]{1,200}\|.{1,80}$/.test(x)).map(x=>[x.slice(0,x.indexOf('|')),x])).values()].slice(-HIDDEN);
 function cleanSet(o){
   o=o&&typeof o==='object'?o:{};const list=(x,ok,n)=>(Array.isArray(x)?x:[]).filter(i=>i&&ok(i)).slice(0,n);
   const places=list(o.places,p=>text(p.id,40)&&p.id!=='auto'&&text(p.n,40)&&text(p.p,12)&&Array.isArray(p.g)&&p.g.length===2&&p.g.every(Number.isFinite),20).map(({id,n,p,g})=>({id,n,p,g}));
   const favs=list(o.favs,f=>text(f.v,120)&&text(f.n,200),100).map(({v,n})=>({v,n}));
   return{mode:places.some(p=>p.id===o.mode)?o.mode:'auto',dist:[0,1,3,5,10].includes(o.dist)?o.dist:0,sort:['near','time','price','name'].includes(o.sort)?o.sort:'near',
-    cost:o.cost>=5&&o.cost<=30?+o.cost:30,font:text(o.font,20)?o.font:'avenir',approx:o.approx==='sign'?'sign':'ish',size:o.size===true,formats:o.formats===true,tint:+o.tint>=10&&+o.tint<=100?Math.round(+o.tint):100,nolan:o.nolan===true,about:o.about!==false,director:typeof o.director==='boolean'?o.director:o.about!==false,rows:Array.isArray(o.rows)?[...new Set(list(o.rows,k=>typeof k==='string'&&/^[a-z]{2,10}$/.test(k),12))]:null,skin:/^[a-z]{3,12}$/.test(o.skin)?o.skin:'default',
+    cost:o.cost>=5&&o.cost<=30?+o.cost:30,font:text(o.font,20)?o.font:'avenir',approx:o.approx==='sign'?'sign':'ish',size:o.size===true,formats:o.formats===true,tint:+o.tint>=10&&+o.tint<=100?Math.round(+o.tint):100,nolan:o.nolan===true,about:o.about!==false,director:typeof o.director==='boolean'?o.director:o.about!==false,runtime:yesNo(o.runtime),hidden:cleanHidden(o.hidden),hidetop:yesNo(o.hidetop),rows:Array.isArray(o.rows)?[...new Set(list(o.rows,k=>typeof k==='string'&&/^[a-z]{2,10}$/.test(k),12))]:null,skin:/^[a-z]{3,12}$/.test(o.skin)?o.skin:'default',
     accts:Array.isArray(o.accts)?list(o.accts,k=>text(k,30),6):null,motion:typeof o.motion==='boolean'?o.motion:null,places,
     favs,local:favs.some(f=>f.v===o.local)?o.local:'',boxd:cleanBoxd(o.boxd),
     mem:Object.fromEntries(MEMBERSHIPS.filter(m=>o.mem&&typeof o.mem==='object'&&Object.hasOwn(o.mem,m.id)&&text(o.mem[m.id],30)&&Object.hasOwn(m.tiers,o.mem[m.id])).map(m=>[m.id,o.mem[m.id]])),stubs:cleanStubs(o.stubs)}}
@@ -39,6 +41,7 @@ const pack=o=>JSON.stringify(cleanSet(o)),unpack=s=>{try{return cleanSet(JSON.pa
 
 /* Joins this device's settings with the saved ones. base is what both had at the last sync: whatever changed here since wins,
    everything else comes from the saved copy. With no base (first time) nothing is lost: lists are added together. */
+const hidKey=x=>x.slice(0,x.indexOf('|'));
 function join(base,here,saved){
   const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b),one=(b,h,s)=>b===undefined?(s===undefined?h:s):same(h,b)?s:h;
   const maps=(b,h,s)=>{const out={};for(const k of new Set([...Object.keys(s),...Object.keys(h)])){const v=one(b[k],h[k],s[k]);if(v!==undefined)out[k]=v}return out};
@@ -46,6 +49,8 @@ function join(base,here,saved){
   for(const k of Object.keys(saved))out[k]=k==='favs'?Object.values(maps(by(b.favs,'v'),by(here.favs,'v'),by(saved.favs,'v')))
     :k==='places'?Object.values(maps(by(b.places,'id'),by(here.places,'id'),by(saved.places,'id'))):k==='stubs'?(saved.stubs?Object.values(maps(by(b.stubs,stubKey),by(here.stubs,stubKey),by(saved.stubs,stubKey))):here.stubs)
     :k==='boxd'?(saved.boxd&&(base||saved.boxd.list.length)?one(b.boxd,here.boxd,saved.boxd):here.boxd) // null is a copy saved by an older version
+    :k==='hidden'?(saved.hidden?Object.values(maps(by(b.hidden,hidKey),by(here.hidden,hidKey),by(saved.hidden,hidKey))):here.hidden)
+    :(k==='runtime'||k==='hidetop')&&saved[k]===null?here[k]
     :k==='mem'?maps(b.mem||{},here.mem,saved.mem):one(b[k],here[k],saved[k]);
   if(!base){ // the same place, added on both devices, becomes one. Two postcodes under one name are both kept
     const seen=[];for(const p of out.places){const twin=seen.find(q=>q.n.toLowerCase()===p.n.toLowerCase());
