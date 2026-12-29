@@ -126,7 +126,7 @@ function drawStubs(){ // fields stay in place while they are used: only what is 
     el('div',{className:'end'},...(y.p!=null?[el('b',{textContent:'£'+(+y.p).toFixed(2)})]:[]),cross('Remove '+(y.f||y.n),()=>{setStubs(set.stubs.filter(z=>stubKey(z)!==stubKey(y)));stubNote='Removed.';drawStubs();counts()})))))}
 $('sb-file').onchange=async e=>{const f=e.target.files[0];if(f)await readFile(f);e.target.value=''};
 addEventListener('dragover',e=>{if([...e.dataTransfer.types].includes('Files'))e.preventDefault()});
-addEventListener('drop',async e=>{const f=e.dataTransfer.files[0];if(!f)return;e.preventDefault();showStubs();stubNote='Reading the file…';drawStubs();await listingsIn();readFile(f)});
+addEventListener('drop',async e=>{const f=e.dataTransfer.files[0];if(!f)return;e.preventDefault();if(/\.(zip|csv)$/i.test(f.name)){if($('settings').open)pane('boxd');else openSettings('boxd');return readBoxd(f)}showStubs();stubNote='Reading the file…';drawStubs();await listingsIn();readFile(f)});
 $('sb-paste').oninput=e=>{const t=e.target.value;if(t.length>40){e.target.value='';e.target.hidden=true;gotMail(t)}};
 $('p-stubs').onkeydown=e=>{if(e.key==='Enter'&&e.target.matches('input'))e.preventDefault()};
 addEventListener('hashchange',fromLink);fromLink();

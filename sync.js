@@ -29,7 +29,7 @@ function cleanSet(o){
   return{mode:places.some(p=>p.id===o.mode)?o.mode:'auto',dist:[0,1,3,5,10].includes(o.dist)?o.dist:0,sort:['near','time','price','name'].includes(o.sort)?o.sort:'near',
     cost:o.cost>=5&&o.cost<=30?+o.cost:30,font:text(o.font,20)?o.font:'avenir',approx:o.approx==='sign'?'sign':'ish',size:o.size===true,formats:o.formats===true,tint:+o.tint>=10&&+o.tint<=100?Math.round(+o.tint):100,nolan:o.nolan===true,about:o.about!==false,director:typeof o.director==='boolean'?o.director:o.about!==false,rows:Array.isArray(o.rows)?[...new Set(list(o.rows,k=>typeof k==='string'&&/^[a-z]{2,10}$/.test(k),12))]:null,skin:/^[a-z]{3,12}$/.test(o.skin)?o.skin:'default',
     accts:Array.isArray(o.accts)?list(o.accts,k=>text(k,30),6):null,motion:typeof o.motion==='boolean'?o.motion:null,places,
-    favs,local:favs.some(f=>f.v===o.local)?o.local:'',
+    favs,local:favs.some(f=>f.v===o.local)?o.local:'',boxd:cleanBoxd(o.boxd),
     mem:Object.fromEntries(MEMBERSHIPS.filter(m=>o.mem&&typeof o.mem==='object'&&Object.hasOwn(o.mem,m.id)&&text(o.mem[m.id],30)&&Object.hasOwn(m.tiers,o.mem[m.id])).map(m=>[m.id,o.mem[m.id]])),stubs:cleanStubs(o.stubs)}}
 /* Ticket stubs, newest first. null means there is no list at all, as in a copy saved by an older version, which is not the same as an empty one */
 const stubKey=x=>[x.v,x.d,x.h].join('|');
@@ -45,6 +45,7 @@ function join(base,here,saved){
   const by=(l,k)=>Object.fromEntries((l||[]).map(x=>['_'+(typeof k==='string'?x[k]:k(x)),x])),b=base||{},out={};
   for(const k of Object.keys(saved))out[k]=k==='favs'?Object.values(maps(by(b.favs,'v'),by(here.favs,'v'),by(saved.favs,'v')))
     :k==='places'?Object.values(maps(by(b.places,'id'),by(here.places,'id'),by(saved.places,'id'))):k==='stubs'?(saved.stubs?Object.values(maps(by(b.stubs,stubKey),by(here.stubs,stubKey),by(saved.stubs,stubKey))):here.stubs)
+    :k==='boxd'?(saved.boxd&&(base||saved.boxd.list.length)?one(b.boxd,here.boxd,saved.boxd):here.boxd) // null is a copy saved by an older version
     :k==='mem'?maps(b.mem||{},here.mem,saved.mem):one(b[k],here[k],saved[k]);
   if(!base){ // the same place, added on both devices, becomes one. Two postcodes under one name are both kept
     const seen=[];for(const p of out.places){const twin=seen.find(q=>q.n.toLowerCase()===p.n.toLowerCase());

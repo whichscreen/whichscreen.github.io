@@ -126,6 +126,7 @@ dialog .two{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:18
 #rows{list-style:none;margin:0;padding:0}#rows li{display:flex;align-items:center;gap:8px;min-height:46px;border-top:1px solid var(--line)}#rows li:first-child{border-top:0}#rows span{flex:1;min-width:0}#rows small{color:var(--soft);margin-left:6px}
 #rows button{width:42px;height:40px;padding:0;border:1px solid var(--edge);border-radius:6px;background:var(--page);font-size:1.05rem}#rows button:hover{border-color:var(--hi)}#rows button:disabled{opacity:.3;cursor:default}#rowsback[hidden]{display:none}
 #syncbox p{margin:0 0 12px;overflow-wrap:anywhere}.btns{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center}#syncbox button:disabled{opacity:.55;cursor:default}
+ol.steps{list-style:decimal;padding-left:1.4em;margin:10px 0 16px}.steps li{margin:4px 0}.boxdsum{margin:0 0 12px}.boxdsum small{display:block;color:var(--soft);font-size:.88rem;margin-top:2px}.boxdmiss{margin:0;padding:0 0 0 1.1em;max-height:240px;overflow:auto;font-size:.92rem;color:var(--soft)}.nothing{margin:4px 0 0;color:var(--soft)}
 .hint{margin:6px 0 0;color:var(--soft);font-size:.88rem}
 .head{display:flex;flex-wrap:wrap;gap:2px 14px;align-items:center;justify-content:space-between;color:var(--soft);font-size:.95rem;margin:0 0 8px}
 .head h2{margin:0;font:600 1rem/1.4 system-ui,sans-serif;color:var(--ink)}
@@ -342,6 +343,7 @@ footer p{margin:0 0 4px}
   <div class="menu">
   <button type="button" class="more" data-pane="favs">Favourite cinemas<span id="nfavs"></span></button>
   <button type="button" class="more" data-pane="mem">Memberships<span id="nmem"></span></button>
+  <button type="button" class="more" data-pane="boxd">Letterboxd watchlist<span id="nboxd"></span></button>
   <button type="button" class="more" data-pane="stubs">Ticket stubs<span id="nstubs"></span></button>
   <button type="button" class="more" data-pane="nerd">Settings for Nerds<span></span></button>
   <button type="button" class="more" data-pane="sync">Sync across devices<span id="nsync"></span></button>
@@ -359,6 +361,15 @@ footer p{margin:0 0 4px}
   <div class="sub"><button type="button" class="back" data-back aria-label="Back to settings">‹</button><h2 id="h-mem">Memberships</h2></div>
   <p class="hint top0">Prices then show what one member pays. Checked 24 December 2026.</p>
   <div id="mems"></div>
+  </div>
+  <div class="pane" id="p-boxd" hidden>
+  <div class="sub"><button type="button" class="back" data-back aria-label="Back to settings">‹</button><h2 id="h-boxd">Letterboxd watchlist</h2></div>
+  <p class="hint top0">Load your watchlist to see which of those films are on in London, in their own row on the front page.</p>
+  <ol class="hint steps"><li>On Letterboxd's website, open <a href="https://letterboxd.com/settings/data/" target="_blank" rel="noopener noreferrer">Settings, then Data</a>. It may not be in their app.</li><li>Choose Export your data. You get a ZIP.</li><li>Come back here and choose it. No need to unzip it.</li></ol>
+  <div id="boxdbox"></div>
+  <input type="file" id="bx-file" accept=".zip,.csv,application/zip,application/x-zip-compressed,text/csv" hidden>
+  <p class="hint" id="boxdsay" role="status"></p>
+  <p class="hint">The ZIP is read on this device. Only the titles and years on your watchlist are kept. Which Screen is not connected with Letterboxd.</p>
   </div>
   <div class="pane" id="p-stubs" hidden>
   <div class="sub"><button type="button" class="back" data-back aria-label="Back to settings">‹</button><h2 id="h-stubs">Ticket stubs</h2></div>
@@ -417,7 +428,8 @@ footer p{margin:0 0 4px}
 <script src="members.js?2"></script>
 <script src="screens.js?1"></script>
 <script src="site.js?1"></script>
-<script src="sync.js?12"></script>
+<script src="sync.js?13"></script>
+<script src="letterboxd.js?1"></script>
 <script>
 'use strict';
 const BASE='https://clusterflick.com/datasets/';
@@ -663,11 +675,11 @@ addEventListener('resize',()=>document.querySelector('.story')?.fit?.());
 /* ---------- State: day and film live in the address so a search can be sent to someone ---------- */
 const MAXCOST=30,OPEN=25; // At 25 or more, cinemas with no known price stay in the main list, so none in the West End are hidden.
 let day='',film='',pickTime='',pickSize='';
-let set={mode:'auto',place:null,dist:0,sort:'near',cost:MAXCOST,font:'avenir',approx:'ish',size:false,formats:false,tint:100,nolan:false,about:true,director:undefined,rows:null,skin:'default',accts:null,motion:null,places:[],favs:[],local:'',mem:{},v:2};
+let set={mode:'auto',place:null,dist:0,sort:'near',cost:MAXCOST,font:'avenir',approx:'ish',size:false,formats:false,tint:100,nolan:false,about:true,director:undefined,rows:null,skin:'default',accts:null,motion:null,places:[],favs:[],local:'',boxd:null,mem:{},v:2};
 try{const old=JSON.parse(localStorage.getItem('settings')||'{}');if(old.v!==2)delete old.cost;set={...set,...old,v:2};
   if(typeof set.director!=='boolean')set.director=set.about!==false; // these two were one switch at first
   for(const k of['places','favs'])if(!Array.isArray(set[k]))set[k]=[];
-  if(!set.mem||typeof set.mem!=='object')set.mem={};
+  if(!set.mem||typeof set.mem!=='object')set.mem={};set.boxd=cleanBoxd(set.boxd);
   if(set.mode==='postcode'){const p=set.place;if(p&&p.n){set.places=[{id:'p1',n:p.n,p:p.n,g:p.g}];set.mode='p1'}else set.mode='auto'} // from before places had names
   else if(set.mode!=='auto'&&!set.places.some(p=>p.id===set.mode)){set.mode='auto';set.place=null}
 localStorage.removeItem('place')}catch{}
@@ -752,8 +764,8 @@ const localName=()=>{const n=V[set.local]?.n||set.favs.find(f=>f.v===set.local)?
 const nextAt=t=>{const d=dayOf(t),now=today();return(d===now?'Today':d===addDays(now,1)?'Tomorrow':d<addDays(now,7)?say(d,{weekday:'short'}):shortDay(d))+' '+fTime.format(t)};
 const atLocal=list=>!set.local?[]:list.map(x=>({...x,next:Math.min(...x.f.shows.filter(s=>s.v===set.local&&!s.sold&&s.t>Date.now()&&(!day||dayOf(s.t)===day)).map(s=>s.t))})).filter(x=>Number.isFinite(x.next)).sort((a,b)=>a.next-b.next).slice(0,40);
 const rowName=k=>k==='local'&&set.local?'On at '+localName():HOMEROWS[k];
-const HOMEROWS={top:'Top 10',soon:'Coming soon',local:'Your local',fresh:'More new films',horror:'Horror',imax:'On in IMAX',classic:'Classics',bros:'For the Film Bros'};
-const rowOrder=()=>{const l=(Array.isArray(set.rows)?set.rows:[]).map(k=>({family:'horror',stage:'bros'})[k]||k).filter(k=>Object.hasOwn(HOMEROWS,k));if(l.length&&!l.includes('local'))l.splice(2,0,'local'); // an order saved before there was a local
+const HOMEROWS={top:'Top 10',soon:'Coming soon',local:'Your local',boxd:'Your Letterboxd',fresh:'More new films',horror:'Horror',imax:'On in IMAX',classic:'Classics',bros:'For the Film Bros'};
+const rowOrder=()=>{const l=(Array.isArray(set.rows)?set.rows:[]).map(k=>({family:'horror',stage:'bros'})[k]||k).filter(k=>Object.hasOwn(HOMEROWS,k));if(l.length&&!l.includes('local'))l.splice(2,0,'local');if(l.length&&!l.includes('boxd'))l.splice(l.indexOf('local')+1,0,'boxd'); // an order saved before there were these two
   return[...new Set([...l,...Object.keys(HOMEROWS)])]};
 function row(title,list,big,ranked){ // the first row has the big posters, with numbers if it is the Top 10
   const strip=el(ranked?'ol':'ul',{className:'strip'+(big?' big':'')+(ranked?' ranked':'')},...list.map((x,i)=>card(x,ranked&&i+1)));
@@ -799,9 +811,9 @@ function drawHome(){
     horror:['Horror',[...now,...later].filter(x=>horror.has(x.f.id)&&!stage(x)).slice(0,24)],
     imax:['On in IMAX',now.filter(x=>x.imax&&!stage(x)).slice(0,24)],
     classic:['Classics back on the big screen',now.filter(x=>old(x)&&!stage(x)&&!cult.includes(x)).slice(0,30)],
-    bros:['For the Film Bros',cult],local:[rowName('local'),atLocal(all)]};
-  $('out').replaceChildren(...rowOrder().filter(k=>lists[k][1].length>=(k==='local'?1:3)).flatMap((k,i)=>row(...lists[k],!i,!i&&k==='top')));
-  for(const r of document.querySelectorAll('.row')){const s=r.querySelector('.strip'),x=at.get(r.firstChild.textContent+s.className);if(x)s.scrollLeft=x}
+    bros:['For the Film Bros',cult],local:[rowName('local'),atLocal(all)],boxd:[HOMEROWS.boxd,boxdFilms(all).slice(0,60)]};
+  $('out').replaceChildren(...rowOrder().filter(k=>k==='boxd'?boxdOn()&&(lists[k][1].length||!loading):lists[k][1].length>=(k==='local'?1:3)).flatMap((k,i)=>!lists[k][1].length?boxdNone():row(...lists[k],!i,!i&&k==='top')));
+  for(const r of document.querySelectorAll('.row')){const s=r.querySelector('.strip'),x=s&&at.get(r.firstChild.textContent+s.className);if(x)s.scrollLeft=x}
 }
 
 /* ---------- One film: filters and settings ---------- */
@@ -909,8 +921,8 @@ drawFonts();
 let shownPane='main';
 function pane(id,turn){const from=shownPane;shownPane=id;stubForm=null;stubNote='';sureWipe=false;$('settings').setAttribute('aria-labelledby','h-'+id);$('settings').scrollTop=0;
   for(const p of document.querySelectorAll('.pane')){p.hidden=p.id!=='p-'+id;p.classList.toggle('turn',!!turn);p.style.setProperty('--from',id==='main'?'-26px':'26px')}
-  counts();drawSync();drawStubs();if(turn)(id==='main'?document.querySelector(`[data-pane="${from}"]`):$('p-'+id).querySelector('[data-back]')).focus({preventScroll:true})}
-function counts(){$('nfavs').textContent=set.favs.length||'';$('nstubs').textContent=(set.stubs||[]).length||'';$('nmem').textContent=Object.keys(set.mem).length||''}
+  boxdSay='';boxdSure=false;counts();drawSync();drawStubs();drawBoxd();if(turn)(id==='main'?document.querySelector(`[data-pane="${from}"]`):$('p-'+id).querySelector('[data-back]')).focus({preventScroll:true})}
+function counts(){$('nboxd').textContent=set.boxd?.list.length||'';$('nfavs').textContent=set.favs.length||'';$('nstubs').textContent=(set.stubs||[]).length||'';$('nmem').textContent=Object.keys(set.mem).length||''}
 for(const b of document.querySelectorAll('[data-pane]'))b.onclick=()=>pane(b.dataset.pane,true);
 for(const b of document.querySelectorAll('[data-back]'))b.onclick=()=>pane('main',true);
 function drawApprox(){if(set.approx!=='sign')set.approx='ish';for(const b of $('approx').children)b.setAttribute('aria-pressed',b.dataset.a===set.approx)}
@@ -921,7 +933,7 @@ $('sdirector').onchange=e=>{set.director=e.target.checked;keep();render()};
 function drawRows(key,dir){
   const now=rowOrder(),usual=Object.keys(HOMEROWS),put=l=>{set.rows=l.join()===usual.join()?null:l;keep();if(!film)render()};
   $('rows').replaceChildren(...now.map((k,i)=>{const move=d=>{const b=el('button',{type:'button',textContent:d<0?'↑':'↓',disabled:!now[i+d],onclick:()=>{const l=[...now];[l[i],l[i+d]]=[l[i+d],l[i]];put(l);drawRows(k,d);$('rowshint').textContent=rowName(k)+(i+d?' is now number '+(i+d+1):' is now the top row')}});
-      b.dataset.d=d;b.setAttribute('aria-label',`Move ${rowName(k)} ${d<0?'up':'down'}`);return b},li=el('li',{},el('span',{},rowName(k),...(k==='local'&&!set.local?[el('small',{textContent:'choose it in Favourite cinemas'})]:i?[]:[el('small',{textContent:'big posters'})])),move(-1),move(1));li.dataset.k=k;return li}));
+      b.dataset.d=d;b.setAttribute('aria-label',`Move ${rowName(k)} ${d<0?'up':'down'}`);return b},li=el('li',{},el('span',{},rowName(k),...(k==='local'&&!set.local?[el('small',{textContent:'choose it in Favourite cinemas'})]:k==='boxd'&&!boxdOn()?[el('small',{textContent:'load it in Settings'})]:i?[]:[el('small',{textContent:'big posters'})])),move(-1),move(1));li.dataset.k=k;return li}));
   $('rowshint').textContent='The top row gets the big posters. A row is skipped when it has fewer than three films.';$('rowsback').hidden=now.join()===usual.join();
   if(key){const li=$('rows').querySelector(`[data-k="${key}"]`);(li.querySelector(`[data-d="${dir}"]:enabled`)||li.querySelector('button:enabled')).focus({preventScroll:true})}}
 $('rowsback').onclick=()=>{set.rows=null;keep();if(!film)render();drawRows();$('rows').querySelector('button:enabled').focus({preventScroll:true})};
@@ -1097,6 +1109,6 @@ if(syncing())addEventListener('load',()=>setTimeout(runSync,600)); // the listin
 /* The Christmas greeting, only for someone arriving from /luke/. The address is tidied at once, so refreshing or saving it gives the normal page. */
 if(location.search==='?luke'){history.replaceState(history.state,'',location.pathname+location.hash);document.head.append(el('script',{src:'luke/snow.js'}))}
 </script>
-<script src="stubs.js?5"></script>
+<script src="stubs.js?6"></script>
 </body>
 </html>
