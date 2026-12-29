@@ -73,6 +73,7 @@ function drawBoxd(){
       el('summary',{textContent:`Not on at the moment (${n-here.size})`}),ul);out.push(d)}
   }
   const btn=(t,c,fn)=>el('button',{type:'button',className:c,textContent:t,onclick:fn}),pick=()=>document.getElementById('bx-file').click();
+  if(!boxdSure)out.push(el('div',{className:'btns'},el('a',{className:'plain out',href:'https://letterboxd.com/settings/data/',target:'_blank',rel:'noopener noreferrer',textContent:'Export watchlist ↗'})));
   out.push(el('div',{className:'btns'},...(boxdSure?[el('span',{textContent:'Remove your watchlist from Which Screen?'}),btn('Remove','main',()=>{boxdSure=false;set.boxd={at:'',list:[]};keep();boxdSay='Removed.';drawBoxd();counts();render()}),btn('Cancel','plain',()=>{boxdSure=false;drawBoxd()})]
     :[btn(on?'Load a new ZIP':'Choose your ZIP',on?'plain':'main',pick),...(on?[btn('Remove','link',()=>{boxdSure=true;boxdSay='';drawBoxd()})]:[])])));
   document.getElementById('boxdbox').replaceChildren(...out);document.getElementById('boxdsay').textContent=boxdSay}

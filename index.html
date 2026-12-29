@@ -126,7 +126,7 @@ dialog .two{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:18
 #rows{list-style:none;margin:0;padding:0}#rows li{display:flex;align-items:center;gap:8px;min-height:46px;border-top:1px solid var(--line)}#rows li:first-child{border-top:0}#rows span{flex:1;min-width:0}#rows small{color:var(--soft);margin-left:6px}
 #rows button{width:42px;height:40px;padding:0;border:1px solid var(--edge);border-radius:6px;background:var(--page);font-size:1.05rem}#rows button:hover{border-color:var(--hi)}#rows button:disabled{opacity:.3;cursor:default}#rowsback[hidden]{display:none}
 #syncbox p{margin:0 0 12px;overflow-wrap:anywhere}.btns{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center}#syncbox button:disabled{opacity:.55;cursor:default}
-ol.steps{list-style:decimal;padding-left:1.4em;margin:10px 0 16px}.steps li{margin:4px 0}.boxdsum{margin:0 0 12px}.boxdsum small{display:block;color:var(--soft);font-size:.88rem;margin-top:2px}.boxdmiss{margin:0;padding:0 0 0 1.1em;max-height:240px;overflow:auto;font-size:.92rem;color:var(--soft)}.nothing{margin:4px 0 0;color:var(--soft)}
+ol.steps{list-style:decimal;padding-left:1.4em;margin:10px 0 16px}.steps li{margin:4px 0}.boxdsum{margin:0 0 12px}#boxdbox .btns+.btns{margin-top:10px}a.plain.out{display:inline-flex;align-items:center;text-decoration:none}.boxdsum small{display:block;color:var(--soft);font-size:.88rem;margin-top:2px}.boxdmiss{margin:0;padding:0 0 0 1.1em;max-height:240px;overflow:auto;font-size:.92rem;color:var(--soft)}.nothing{margin:4px 0 0;color:var(--soft)}
 .hint{margin:6px 0 0;color:var(--soft);font-size:.88rem}
 .head{display:flex;flex-wrap:wrap;gap:2px 14px;align-items:center;justify-content:space-between;color:var(--soft);font-size:.95rem;margin:0 0 8px}
 .head h2{margin:0;font:600 1rem/1.4 system-ui,sans-serif;color:var(--ink)}
@@ -365,7 +365,7 @@ footer p{margin:0 0 4px}
   <div class="pane" id="p-boxd" hidden>
   <div class="sub"><button type="button" class="back" data-back aria-label="Back to settings">‹</button><h2 id="h-boxd">Letterboxd watchlist</h2></div>
   <p class="hint top0">Load your watchlist to see which of those films are on in London, in their own row on the front page.</p>
-  <ol class="hint steps"><li>On Letterboxd's website, open <a href="https://letterboxd.com/settings/data/" target="_blank" rel="noopener noreferrer">Settings, then Data</a>. It may not be in their app.</li><li>Choose Export your data. You get a ZIP.</li><li>Come back here and choose it. No need to unzip it.</li></ol>
+  <ol class="hint steps"><li>Tap Export watchlist and sign in to Letterboxd. If their app opens instead, hold the button down and open it in your browser.</li><li>Choose Export your data. You get a ZIP. On an iPhone it goes to Downloads in Files.</li><li>Come back here and choose the ZIP.</li></ol>
   <div id="boxdbox"></div>
   <input type="file" id="bx-file" accept=".zip,.csv,application/zip,application/x-zip-compressed,text/csv" hidden>
   <p class="hint" id="boxdsay" role="status"></p>
@@ -429,7 +429,7 @@ footer p{margin:0 0 4px}
 <script src="screens.js?1"></script>
 <script src="site.js?1"></script>
 <script src="sync.js?13"></script>
-<script src="letterboxd.js?1"></script>
+<script src="letterboxd.js?2"></script>
 <script>
 'use strict';
 const BASE='https://clusterflick.com/datasets/';
