@@ -100,10 +100,15 @@ h1,h2,h3{margin:0;overflow-wrap:anywhere}
 .ranked .card>strong,.ranked .card>span.note{grid-column:2}
 .ranked li:last-child{flex-basis:calc(var(--art)*1.6)}
 .strip li{position:relative}
-/* Not interested: always there on a phone, and on a computer when the pointer is over the film */
-.nope{position:absolute;top:0;right:0;width:42px;height:42px;padding:0;border:0;background:none;display:grid;place-items:center;border-radius:6px}
-.nope svg{box-sizing:border-box;width:26px;height:26px;padding:7px;border-radius:50%;background:rgba(0,0,0,.62);fill:none;stroke:#fff;stroke-width:2.4;stroke-linecap:round}.nope:hover svg{background:#000}
-@media (hover:hover) and (pointer:fine){.nope{opacity:0}li:hover>.nope,.nope:focus-visible{opacity:1}}
+/* Not interested. With a mouse the cross eases in when the pointer rests on a film. On a phone the film is held and flicked up, and the cross only shows after a hold with no flick */
+.nope{position:absolute;top:0;right:0;width:42px;height:42px;padding:0;border:0;background:none;display:grid;place-items:center;border-radius:6px;opacity:0;pointer-events:none}
+.nope svg{box-sizing:border-box;width:22px;height:22px;padding:6.5px;border-radius:50%;background:rgba(0,0,0,.4);fill:none;stroke:rgba(255,255,255,.88);stroke-width:1.5;stroke-linecap:round}
+.held>.nope,.nope:focus-visible{opacity:1;pointer-events:auto}
+.move .nope{transform:scale(.6);transition:opacity .2s,transform .28s cubic-bezier(.2,.8,.2,1)}.move :is(.held>.nope,.nope:focus-visible){transform:none}
+@media (hover:hover) and (pointer:fine){.nope{pointer-events:auto}li:hover>.nope{opacity:1}.nope:hover svg{background:rgba(0,0,0,.8);stroke:#fff}
+  .move .nope svg{transition:background-color .2s}.move li:hover>.nope{transform:translate(1px,-7px);transition-delay:.14s}}
+.strip .card{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}.strip li.lift .poster{visibility:hidden}
+.ghost{position:fixed;z-index:8;margin:0;pointer-events:none;box-shadow:0 18px 36px rgba(0,0,0,.6)}.move .ghost.ease{transition:transform .22s cubic-bezier(.2,.8,.2,1),opacity .22s}
 .strip li.gone{opacity:0;transform:scale(.8);pointer-events:none}.move .strip li.gone{transition:opacity .18s,transform .18s}
 .arrow{position:absolute;top:0;width:38px;height:34px;padding:0;border:1px solid var(--line);background:var(--card);border-radius:6px;font-size:1.2rem;line-height:1}
 .arrow.l{right:46px}.arrow.r{right:0}.arrow:hover{border-color:var(--hi)}
@@ -382,7 +387,7 @@ footer p{margin:0 0 4px}
   </div>
   <div class="pane" id="p-nope" hidden>
   <div class="sub"><button type="button" class="back" data-back aria-label="Back to settings">‹</button><h2 id="h-nope">Not interested</h2></div>
-  <p class="hint top0">Tap the cross on a film to take it off your front page. You can still find it by searching.</p>
+  <p class="hint top0">To take a film off your front page on a phone, hold its poster for a moment, then flick it up. On a computer, point at the film and click the cross. You can still find it by searching.</p>
   <fieldset><label class="switch">Use it on the Top 10 too<input type="checkbox" role="switch" id="shidetop" aria-describedby="hidetophint"></label>
     <p class="hint" id="hidetophint">When you take a film out, the next one moves up and the numbers go.</p></fieldset>
   <ul id="nopes"></ul>
@@ -796,6 +801,30 @@ function nopeButton(f){
     toast('Hidden: '+f.title,()=>bringBack(f.key));
     setTimeout(()=>{if(film)return;render();if(byKey){const all=[...document.querySelectorAll('.row')].find(r=>r.dataset.k===k)?.querySelectorAll('.nope');(all?.[Math.min(i,all.length-1)]||document.querySelector('.nope'))?.focus()}},moving()?180:0)}});
   b.innerHTML='<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M1 1l10 10M11 1L1 11"/></svg>';b.title='Not interested';b.setAttribute('aria-label','Not interested in '+f.title);return b}
+/* Holding a film on a phone lifts its poster, and flicking it up takes it away. The hold is what tells it from scrolling the page, which is the same movement */
+let hold=null;
+function letGo(){if(!hold)return;clearTimeout(hold.t);hold.ghost?.remove();hold.li.classList.remove('lift');hold=null}
+function lift(){
+  const h=hold,p=h.li.querySelector('.poster'),q=p.getBoundingClientRect(),g=h.ghost=p.cloneNode(true);g.classList.add('ghost','ease');for(const i of g.querySelectorAll('img'))i.className='';
+  Object.assign(g.style,{left:q.left+'px',top:q.top+'px',width:q.width+'px',height:q.height+'px'});document.body.append(g);h.li.classList.add('lift');g.offsetWidth;g.style.transform='translateY(-6px) scale(1.05)'}
+document.addEventListener('touchstart',e=>{
+  letGo();const li=e.target.closest?.('.strip li');for(const x of document.querySelectorAll('.held'))if(x!==li)x.classList.remove('held');
+  if(!li||e.touches.length>1||!li.querySelector('.nope')||e.target.closest('.nope'))return;
+  const t=e.touches[0];hold={li,x:t.clientX,y:t.clientY,dy:0,way:[[e.timeStamp,t.clientY]],t:setTimeout(lift,280)}},{passive:true});
+$('out').addEventListener('touchmove',e=>{
+  if(!hold)return;const t=e.touches[0],h=hold;
+  if(!h.ghost){if(Math.hypot(t.clientX-h.x,t.clientY-h.y)>9)letGo();return} // moved before the hold was up: they are scrolling
+  if(e.cancelable)e.preventDefault();const d=t.clientY-h.y;h.dy=d;h.way.push([e.timeStamp,t.clientY]);h.ghost.classList.remove('ease');
+  h.ghost.style.transform=`translateY(${(d<0?d:d/5)-6}px) scale(1.05)`;h.ghost.style.opacity=d<0?Math.max(.35,1+d/260):1},{passive:false});
+$('out').addEventListener('touchend',e=>{
+  const h=hold;if(!h)return;if(!h.ghost)return letGo();
+  if(e.cancelable)e.preventDefault();hold=null; // so that it does not open the film as well
+  const way=h.way.filter(([t])=>e.timeStamp-t<110),speed=way.length>1?(way[way.length-1][1]-way[0][1])/Math.max(1,way[way.length-1][0]-way[0][0]):0,away=h.dy<-80||h.dy<-18&&speed<-.35,g=h.ghost;
+  g.classList.add('ease');g.offsetWidth;
+  if(away){g.style.transform=`translateY(${h.dy-160}px) scale(.9)`;g.style.opacity=0;h.li.querySelector('.nope').click()}else{g.style.transform='none';g.style.opacity=1;h.li.classList.add('held')}
+  setTimeout(()=>{g.remove();if(!away)h.li.classList.remove('lift')},moving()?220:0)},{passive:false});
+document.addEventListener('touchcancel',letGo);
+document.addEventListener('contextmenu',e=>{if(hold&&e.target.closest?.('.strip li'))e.preventDefault()});
 function drawNopes(){const l=[...(set.hidden||[])].reverse();$('shidetop').checked=!!set.hidetop;$('nopesay').textContent=l.length?'':'You have not hidden any films.';
   $('nopes').replaceChildren(...l.map(x=>{const i=x.indexOf('|'),t=x.slice(i+1),b=el('button',{type:'button',className:'chip local back2',textContent:'Bring back',onclick:()=>{const n=[...$('nopes').children].indexOf(b.parentElement);bringBack(x.slice(0,i));($('nopes').children[Math.min(n,$('nopes').children.length-1)]?.querySelector('button')||$('p-nope').querySelector('[data-back]')).focus({preventScroll:true})}});
     b.setAttribute('aria-label','Bring back '+t);return el('li',{className:'line'},el('span',{textContent:t}),b)}))}
@@ -822,6 +851,7 @@ function hero(f,line,btn){
 // Every film Christopher Nolan has directed, by TMDB id, for the Nolan switch. Double bills count if one of theirs is in it
 const NOLAN=new Set([43629,11660,77,320,272,1124,155,27205,49026,157336,352114,374720,577922,872585,1368337]),isNolan=f=>NOLAN.has(f.id)||[...f.m].some(i=>NOLAN.has(i));
 function drawHome(){
+  letGo();
   $('q').placeholder=set.nolan?'Search Nolan films':'Search for a film';
   const words=norm($('q').value).split(' ').filter(Boolean),found=stats();
   if(words.length||set.nolan){
