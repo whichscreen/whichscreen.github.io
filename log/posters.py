@@ -1,9 +1,9 @@
-"""Collects poster, year, synopsis and directors from TMDB for every listed film, and writes them to small files.
+"""Collects poster, year, synopsis, directors and running time from TMDB for every listed film, and writes them to small files.
 
 python3 log/posters.py FOLDER      (needs TMDB_KEY, TMDB's API Read Access Token or API key)
 
-posters.json has the posters and years, and which films belong in two of the rows, which the front page needs. about/0.json to about/19.json have the synopses and
-directors: a film's page fetches only the one its id falls in. Films TMDB has nothing for are looked up on Wikipedia by the page.
+posters.json has the posters and years, and which films belong in two of the rows, which the front page needs. about/0.json to about/19.json have the synopses,
+directors and running times in minutes: a film's page fetches only the one its id falls in. Films TMDB has nothing for are looked up on Wikipedia by the page.
 
 Run each morning by .github/workflows/posters.yml, which replaces the `posters` branch with the result. TMDB's terms
 allow nothing of theirs to be kept for more than 6 months, so the files are made afresh each time and never go in main.
@@ -111,6 +111,7 @@ def pick(x):
     crew = [c.get('name') for c in (x.get('credits') or {}).get('crew') or [] if c.get('job') == 'Director' and c.get('name')]
     return {'p': path if PATH.fullmatch(path) else '', 'y': int(date[:4]) if re.match(r'(19|20)\d\d-', date) else 0,
             't': short(x.get('overview')), 'd': list(dict.fromkeys(crew))[:6],
+            'm': x['runtime'] if isinstance(x.get('runtime'), int) and 0 < x['runtime'] < 1000 else 0,
             'g': [g['id'] for g in x.get('genres') or []], 'l': x.get('original_language') or '', 'v': x.get('vote_count') or 0,
             'a': x.get('vote_average') or 0,
             'k': [k['name'] for k in (x.get('keywords') or {}).get('keywords') or []]}
@@ -164,7 +165,7 @@ def main(folder):
         got = first + list(pool.map(one, ask[1:]))
     failed, films = sum(x is None for _, x in got), {i: x for i, x in got if x}
     posters = {str(i): x['p'] for i, x in films.items() if x['p']}
-    print(len(posters), 'posters,', sum(bool(x['t']) for x in films.values()), 'synopses,', sum(bool(x['d']) for x in films.values()), 'with directors,', failed, 'lookups failed')
+    print(len(posters), 'posters,', sum(bool(x['t']) for x in films.values()), 'synopses,', sum(bool(x['d']) for x in films.values()), 'with directors,', sum(bool(x['m']) for x in films.values()), 'with running times,', failed, 'lookups failed')
     if failed > len(ask) / 10 or not posters:
         stop(f'Too little came back, so the last list is kept: {len(posters)} posters, {failed} of {len(ask)} lookups failed {dict(why)}')
     made = dt.date.today().isoformat()
@@ -178,7 +179,7 @@ def main(folder):
     print(len(horror), 'horror films,', len(bros), 'for the film bros')
     write('posters.json', {'posters': posters, 'years': {str(i): x['y'] for i, x in films.items() if x['y']}, 'horror': horror, 'bros': bros})
     for n in range(SHARDS):
-        write(f'about/{n}.json', {'films': {str(i): {k: x[k] for k in 'td' if x[k]} for i, x in films.items() if i % SHARDS == n and (x['t'] or x['d'])}})
+        write(f'about/{n}.json', {'films': {str(i): {k: x[k] for k in 'tdm' if x[k]} for i, x in films.items() if i % SHARDS == n and (x['t'] or x['d'] or x['m'])}})
 
 
 if __name__ == '__main__':
