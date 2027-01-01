@@ -910,3 +910,65 @@ seen_on,cinema,show_date,show_time,screen,format,price,source
 2026-12-31,thegardencinema.co.uk,2027-01-06,19:55,,,15,booking page
 2026-12-31,thegardencinema.co.uk,2027-01-06,20:25,,,15,booking page
 2026-12-31,thegardencinema.co.uk,2027-01-06,20:40,,,15,booking page
+2027-01-01,omniplex.co.uk-sutton,2027-01-01,16:00,8,,8.95,cinema page
+2027-01-01,omniplex.co.uk-sutton,2027-01-01,17:00,9,,6.95,cinema page
+2027-01-01,omniplex.co.uk-sutton,2027-01-01,18:30,DBOX 2,,13.95,cinema page
+2027-01-01,omniplex.co.uk-sutton,2027-01-01,19:00,3,,8.95,cinema page
+2027-01-01,omniplex.co.uk-sutton,2027-01-01,20:00,8,,8.95,cinema page
+2027-01-01,omniplex.co.uk-sutton,2027-01-01,20:20,9,,6.95,cinema page
+2027-01-01,omniplex.co.uk-sutton,2027-01-01,15:50,6,,6.95,cinema page
+2027-01-01,omniplex.co.uk-sutton,2027-01-01,16:50,7,,6.95,cinema page
+2027-01-01,omniplex.co.uk-sutton,2027-01-01,19:20,6,,6.95,cinema page
+2027-01-01,omniplex.co.uk-sutton,2027-01-01,20:20,7,,6.95,cinema page
+2027-01-01,omniplex.co.uk-sutton,2027-01-01,16:10,5,,6.95,cinema page
+2027-01-01,omniplex.co.uk-sutton,2027-01-01,16:10,11,,6.95,cinema page
+2027-01-01,omniplex.co.uk-sutton,2027-01-01,16:40,4,,6.95,cinema page
+2027-01-01,omniplex.co.uk-sutton,2027-01-01,19:10,11,,6.95,cinema page
+2027-01-01,omniplex.co.uk-sutton,2027-01-01,19:50,4,,6.95,cinema page
+2027-01-01,omniplex.co.uk-sutton,2027-01-01,18:30,5,,6.95,cinema page
+2027-01-01,omniplex.co.uk-sutton,2027-01-01,17:20,10,,6.95,cinema page
+2027-01-01,omniplex.co.uk-sutton,2027-01-01,18:50,1,,6.95,cinema page
+2027-01-01,omniplex.co.uk-sutton,2027-01-01,20:10,10,,6.95,cinema page
+2027-01-01,barbican.org.uk,2027-01-21,18:20,Cinema 2,event,15.5,cinema page
+2027-01-01,barbican.org.uk,2027-01-30,16:20,Cinema 3,event,15.5,cinema page
+2027-01-01,barbican.org.uk,2027-01-23,18:00,Cinema 2,event,15.5,cinema page
+2027-01-01,barbican.org.uk,2027-01-24,12:00,Cinema 3,,7.5,cinema page
+2027-01-01,barbican.org.uk,2027-01-24,15:00,Cinema 2,event,15.5,cinema page
+2027-01-01,thearzner.com,2027-01-15,21:15,Screening Room,,13,booking page
+2027-01-01,thearzner.com,2027-01-16,11:15,Screening Room,,13,booking page
+2027-01-01,thearzner.com,2027-01-16,13:45,Screening Room,,13,booking page
+2027-01-01,thearzner.com,2027-01-16,16:15,Screening Room,,13,booking page
+2027-01-01,thearzner.com,2027-01-16,18:45,Screening Room,,13,booking page
+2027-01-01,thearzner.com,2027-01-16,21:15,Screening Room,,13,booking page
+2027-01-01,thearzner.com,2027-01-17,11:15,Screening Room,,13,booking page
+2027-01-01,thearzner.com,2027-01-17,13:45,Screening Room,,13,booking page
+2027-01-01,thearzner.com,2027-01-17,16:00,Screening Room,,13,booking page
+2027-01-01,phoenixcinema.co.uk,2027-02-03,16:45,1,event,20,booking page
+2027-01-01,phoenixcinema.co.uk,2027-02-23,18:45,1,event,20,booking page
+2027-01-01,phoenixcinema.co.uk,2027-03-12,18:00,1,event,30,booking page
+2027-01-01,phoenixcinema.co.uk,2027-03-20,18:00,1,event,30,booking page
+2027-01-01,phoenixcinema.co.uk,2027-04-03,17:00,1,event,30,booking page
+2027-01-01,phoenixcinema.co.uk,2027-04-24,18:00,1,event,30,booking page
+2027-01-01,phoenixcinema.co.uk,2027-04-29,18:00,1,,13,booking page
+2027-01-01,thelexicinema.co.uk,2027-01-14,18:00,1,,14,booking page
+2027-01-01,thelexicinema.co.uk,2027-01-14,18:10,2,,14,booking page
+2027-01-01,thelexicinema.co.uk,2027-01-14,20:40,1,,14,booking page
+2027-01-01,thelexicinema.co.uk,2027-01-15,15:00,1,,11,booking page
+2027-01-01,thelexicinema.co.uk,2027-01-15,15:20,2,,11,booking page
+2027-01-01,thelexicinema.co.uk,2027-01-15,18:10,1,,17,booking page
+2027-01-01,thelexicinema.co.uk,2027-01-15,20:50,1,,17,booking page
+2027-01-01,thelexicinema.co.uk,2027-01-16,11:45,1,,9,booking page
+2027-01-01,thelexicinema.co.uk,2027-01-16,15:40,1,,17,booking page
+2027-01-01,thelexicinema.co.uk,2027-01-16,18:05,1,,17,booking page
+2027-01-01,thegardencinema.co.uk,2027-01-07,14:50,,,8.5,booking page
+2027-01-01,thegardencinema.co.uk,2027-01-07,15:15,,,8.5,booking page
+2027-01-01,thegardencinema.co.uk,2027-01-07,16:15,,,8.5,booking page
+2027-01-01,thegardencinema.co.uk,2027-01-07,17:45,,,15,booking page
+2027-01-01,thegardencinema.co.uk,2027-01-07,18:00,,,15,booking page
+2027-01-01,thegardencinema.co.uk,2027-01-07,18:30,,,15,booking page
+2027-01-01,thegardencinema.co.uk,2027-01-07,20:00,,,15,booking page
+2027-01-01,thegardencinema.co.uk,2027-01-07,20:30,,,15,booking page
+2027-01-01,thegardencinema.co.uk,2027-01-07,20:45,,,15,booking page
+2027-01-01,thegardencinema.co.uk,2027-01-08,14:45,,,8.5,booking page
+2027-01-01,thegardencinema.co.uk,2027-01-08,15:10,,,8.5,booking page
+2027-01-01,thegardencinema.co.uk,2027-01-08,17:45,,,15,booking page
